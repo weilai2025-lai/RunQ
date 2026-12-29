@@ -129,8 +129,8 @@
         "完整前向運算"
       ],
       "description": [
-        "Start here. Follow the numbered handoffs through the layer loop.",
-        "建議從這裡開始，按編號追蹤每層的資料傳遞。"
+        "Follow the numbered steps in forward.h. The float pointer preserves the RunQ software interface. For RTL, follow i23_next across layer boundaries. When a prediction is needed, the sampler reads c26_next from the integer classifier, not the floating-point copy of the scores.",
+        "從 forward.h 的編號追蹤資料流。函式保留原始 RunQ 的浮點指標介面；設計 RTL 時，跨層傳遞的是 i23_next 中的固定點編碼。需要選出下一個詞元時，取樣器讀取整數分類器算出的 c26_next，不使用浮點分數副本。"
       ],
       "path": "decoder/src/static_kv8/forward.h",
       "line": 4,
@@ -709,8 +709,8 @@
         "完整前向運算"
       ],
       "description": [
-        "Start here. Follow the numbered handoffs through the layer loop.",
-        "建議從這裡開始，按編號追蹤每層的資料傳遞。"
+        "Follow the numbered steps in forward.h. The float pointer preserves the RunQ software interface. For RTL, follow i23_next across layer boundaries. When a prediction is needed, the sampler reads c26_next from the integer classifier, not the floating-point copy of the scores.",
+        "從 forward.h 的編號追蹤資料流。函式保留原始 RunQ 的浮點指標介面；設計 RTL 時，跨層傳遞的是 i23_next 中的固定點編碼。需要選出下一個詞元時，取樣器讀取整數分類器算出的 c26_next，不使用浮點分數副本。"
       ],
       "path": "decoder/src/static_kv10/forward.h",
       "line": 4,
@@ -1289,8 +1289,8 @@
         "完整前向運算"
       ],
       "description": [
-        "Start here. Follow the numbered handoffs through the layer loop.",
-        "建議從這裡開始，按編號追蹤每層的資料傳遞。"
+        "Follow the numbered steps in forward.h. The float pointer preserves the RunQ software interface. For RTL, follow i23_next across layer boundaries. When a prediction is needed, the sampler reads c26_next from the integer classifier, not the floating-point copy of the scores.",
+        "從 forward.h 的編號追蹤資料流。函式保留原始 RunQ 的浮點指標介面；設計 RTL 時，跨層傳遞的是 i23_next 中的固定點編碼。需要選出下一個詞元時，取樣器讀取整數分類器算出的 c26_next，不使用浮點分數副本。"
       ],
       "path": "decoder/src/direct24_kv8/forward.h",
       "line": 4,
@@ -1869,8 +1869,8 @@
         "完整前向運算"
       ],
       "description": [
-        "Start here. Follow the numbered handoffs through the layer loop.",
-        "建議從這裡開始，按編號追蹤每層的資料傳遞。"
+        "Follow the numbered steps in forward.h. The float pointer preserves the RunQ software interface. For RTL, follow i23_next across layer boundaries. When a prediction is needed, the sampler reads c26_next from the integer classifier, not the floating-point copy of the scores.",
+        "從 forward.h 的編號追蹤資料流。函式保留原始 RunQ 的浮點指標介面；設計 RTL 時，跨層傳遞的是 i23_next 中的固定點編碼。需要選出下一個詞元時，取樣器讀取整數分類器算出的 c26_next，不使用浮點分數副本。"
       ],
       "path": "decoder/src/direct24_kv10/forward.h",
       "line": 4,

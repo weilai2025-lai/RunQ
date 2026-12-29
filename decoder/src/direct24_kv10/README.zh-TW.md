@@ -34,7 +34,7 @@ python3 runq.py build --config direct24_kv10
 
 | # | 前往 C | 輸入與輸出 | 實驗 |
 |---:|:---|:---|:---|
-| 08 | [完整前向運算](forward.h#L4) | 建議從這裡開始，按編號追蹤每層的資料傳遞。 |  |
+| 08 | [完整前向運算](forward.h#L4) | 從 forward.h 的編號追蹤資料流。函式保留原始 RunQ 的浮點指標介面；設計 RTL 時，跨層傳遞的是 i23_next 中的固定點編碼。需要選出下一個詞元時，取樣器讀取整數分類器算出的 c26_next，不使用浮點分數副本。 |  |
 | 09 | [詞嵌入](model/embedding16.h#L42) | 同一列權重分別產生正規化和殘差所需編碼。 | [E16](https://weilai2025-lai.github.io/RunQ/#e16/direct24) |
 | 10 | [層間交接](residual/interlayer23_path.h#L6) | 前一層輸出分別對齊正規化與殘差支路的格式。 | [E23](https://weilai2025-lai.github.io/RunQ/#e23/direct24) |
 | 11 | [正規化](norm/rmsnorm.h#L11) | 注意力與前饋網路前的正規化各有自己的數值表。 | [E02](https://weilai2025-lai.github.io/RunQ/#e02) |

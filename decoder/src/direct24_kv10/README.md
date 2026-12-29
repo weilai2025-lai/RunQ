@@ -34,7 +34,7 @@ Output: `work/bin/direct24_kv10`. For a new run, see [model files](../../../ACCE
 
 | # | Open C | What crosses the boundary | Study |
 |---:|:---|:---|:---|
-| 08 | [One forward pass](forward.h#L4) | Start here. Follow the numbered handoffs through the layer loop. |  |
+| 08 | [One forward pass](forward.h#L4) | Follow the numbered steps in forward.h. The float pointer preserves the RunQ software interface. For RTL, follow i23_next across layer boundaries. When a prediction is needed, the sampler reads c26_next from the integer classifier, not the floating-point copy of the scores. |  |
 | 09 | [Embedding](model/embedding16.h#L42) | One token row supplies separate normalization and residual codes. | [E16](https://weilai2025-lai.github.io/RunQ/#e16/direct24) |
 | 10 | [Layer entry](residual/interlayer23_path.h#L6) | Align the previous output separately for RMSNorm and the skip path. | [E23](https://weilai2025-lai.github.io/RunQ/#e23/direct24) |
 | 11 | [RMSNorm](norm/rmsnorm.h#L11) | Use separate tables for the attention and FFN normalization sites. | [E02](https://weilai2025-lai.github.io/RunQ/#e02) |
