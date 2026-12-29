@@ -1,0 +1,19 @@
+{
+  "generation_settings": {
+    "steps": 256,
+    "steps_semantics": "total prompt plus decode positions, not max_new_tokens",
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 1,
+    "context_cap": 4096,
+    "timeout_seconds": 180,
+    "system_prompt": "You are a helpful assistant. Answer clearly and briefly.",
+    "environment": {
+      "OMP_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "LC_ALL": "C"
+    }
+  },
+  "rounding": "Offline coefficient encoding: nearest integer, exact half ties away from zero. No product/sum narrowing; final output rounds to FP32.",
+  "selection_rule": "Smallest coefficient width with zero RoPE storage violations and zero inherited Q/K, KV, RMSNorm or int8 input violations across 12 texts. Freeze selection before one 20-question quality run; no quality-driven retuning."
+}

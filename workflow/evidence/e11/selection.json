@@ -1,0 +1,36 @@
+{
+  "protocol_id": "465feaec9ef6f3d10e52bb25eb94e9e8dbde7d2cbd12c95cc6186098be538fb4",
+  "bits": null,
+  "passed": false,
+  "candidates": [
+    {
+      "bits": 10,
+      "passed": false,
+      "outside": 0,
+      "tail": 0,
+      "exp_zero": 5916,
+      "max_abs": 1.3113021850585938e-06,
+      "mean_abs": 3.848011942694452e-09,
+      "row_l1": 1.412688106938731e-06,
+      "row_sum": 2.654269337654114e-07,
+      "count": 19949664,
+      "row_count": 506016,
+      "summary_sha256": "3e718593b1b3ae93d9ab6f79d5241e34d2163caa070c59c0d73220a09e67a800"
+    },
+    {
+      "bits": 12,
+      "passed": false,
+      "outside": 0,
+      "tail": 0,
+      "exp_zero": 5904,
+      "max_abs": 1.3113021850585938e-06,
+      "mean_abs": 3.759604361138042e-09,
+      "row_l1": 1.4161951185087673e-06,
+      "row_sum": 2.654269337654114e-07,
+      "count": 19949664,
+      "row_count": 506016,
+      "summary_sha256": "125285c493a231512f72af309464cf857351c46ef8d155975db38cf00928f936"
+    }
+  ],
+  "formats_sha256": "05dfea79bf4d113a7f08c93ca4c48ffdc130bc3278e7a92ee1de79de4041ab3f"
+}

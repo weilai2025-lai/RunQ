@@ -1,0 +1,784 @@
+{
+  "signals": {
+    "K": {
+      "n": 21590016,
+      "selected": {
+        "bits": 24,
+        "different_vs32": 3,
+        "different_vs_double": 3,
+        "different_vs_old_fp32": 5,
+        "clips": 0,
+        "unrounded_code_error_max": 3.6608906128776653e-06,
+        "unrounded_code_error_mean": 1.2698969819570097e-07
+      },
+      "same_source_candidates": [
+        {
+          "bits": 16,
+          "different_vs32": 601,
+          "different_vs_double": 601,
+          "different_vs_old_fp32": 603,
+          "clips": 0,
+          "unrounded_code_error_max": 0.0008848146697744141,
+          "unrounded_code_error_mean": 2.6306069286668083e-05
+        },
+        {
+          "bits": 24,
+          "different_vs32": 3,
+          "different_vs_double": 3,
+          "different_vs_old_fp32": 5,
+          "clips": 0,
+          "unrounded_code_error_max": 3.6608906128776653e-06,
+          "unrounded_code_error_mean": 1.2698969819570097e-07
+        },
+        {
+          "bits": 32,
+          "different_vs32": 0,
+          "different_vs_double": 0,
+          "different_vs_old_fp32": 8,
+          "clips": 0,
+          "unrounded_code_error_max": 1.626160894829809e-08,
+          "unrounded_code_error_mean": 5.435780284540399e-10
+        }
+      ]
+    },
+    "V": {
+      "n": 21590016,
+      "selected": {
+        "bits": 24,
+        "different_vs32": 3,
+        "different_vs_double": 3,
+        "different_vs_old_fp32": 6,
+        "clips": 0,
+        "unrounded_code_error_max": 4.759505344509307e-06,
+        "unrounded_code_error_mean": 1.4213202562296478e-07
+      },
+      "same_source_candidates": [
+        {
+          "bits": 16,
+          "different_vs32": 1050,
+          "different_vs_double": 1050,
+          "different_vs_old_fp32": 1053,
+          "clips": 0,
+          "unrounded_code_error_max": 0.001302852441824598,
+          "unrounded_code_error_mean": 5.049702522469503e-05
+        },
+        {
+          "bits": 24,
+          "different_vs32": 3,
+          "different_vs_double": 3,
+          "different_vs_old_fp32": 6,
+          "clips": 0,
+          "unrounded_code_error_max": 4.759505344509307e-06,
+          "unrounded_code_error_mean": 1.4213202562296478e-07
+        },
+        {
+          "bits": 32,
+          "different_vs32": 0,
+          "different_vs_double": 0,
+          "different_vs_old_fp32": 5,
+          "clips": 0,
+          "unrounded_code_error_max": 1.683572747879225e-08,
+          "unrounded_code_error_mean": 5.475717738820431e-10
+        }
+      ]
+    }
+  },
+  "ranges": {
+    "rms": 0,
+    "bridge": 0,
+    "wo_input": 0,
+    "attention_q": 0,
+    "attention_cache_mismatch": 0,
+    "softmax_tail": 0,
+    "qk": 0,
+    "silu": 0,
+    "kv": 0,
+    "weighted_v": 0,
+    "lut": 0,
+    "attention": 0,
+    "encoder": 0,
+    "ffn18": 0,
+    "product": 0,
+    "w2": 0,
+    "softmax": 0,
+    "residual_x": 0,
+    "residual_wo": 0,
+    "residual_h": 0,
+    "res21_h": 0,
+    "res21_z": 0,
+    "res21_output": 0,
+    "h_to_rms": 0,
+    "interlayer_rms": 0,
+    "interlayer_skip": 0,
+    "kv24": 0
+  },
+  "cache_exceptions": [],
+  "whole_path_cache_stream_differing_groups": [
+    {
+      "id": "val_medium_probability",
+      "layer": 11,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 12,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 12,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 13,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 13,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 14,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 14,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 15,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 15,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 16,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 16,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 17,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 17,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 18,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 18,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 19,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 19,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 20,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 20,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 21,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 21,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 22,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 22,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 23,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 23,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 24,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 24,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 25,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 25,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 26,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 26,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 27,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_probability",
+      "layer": 27,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 3,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 4,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 4,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 5,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 5,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 6,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 6,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 7,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 7,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 8,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 8,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 9,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 9,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 10,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 10,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 11,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 11,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 12,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 12,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 13,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 13,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 14,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 14,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 15,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 15,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 16,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 16,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 17,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 17,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 18,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 18,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 19,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 19,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 20,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 20,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 21,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 21,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 22,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 22,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 23,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 23,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 24,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 24,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 25,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 25,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 26,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 26,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 27,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "layer": 27,
+      "signal": "V"
+    },
+    {
+      "id": "val_structured_comparison",
+      "layer": 17,
+      "signal": "V"
+    },
+    {
+      "id": "val_structured_comparison",
+      "layer": 18,
+      "signal": "K"
+    },
+    {
+      "id": "val_structured_comparison",
+      "layer": 18,
+      "signal": "V"
+    },
+    {
+      "id": "val_structured_comparison",
+      "layer": 19,
+      "signal": "K"
+    },
+    {
+      "id": "val_structured_comparison",
+      "layer": 19,
+      "signal": "V"
+    },
+    {
+      "id": "val_structured_comparison",
+      "layer": 20,
+      "signal": "K"
+    },
+    {
+      "id": "val_structured_comparison",
+      "layer": 20,
+      "signal": "V"
+    },
+    {
+      "id": "val_structured_comparison",
+      "layer": 21,
+      "signal": "K"
+    },
+    {
+      "id": "val_structured_comparison",
+      "layer": 21,
+      "signal": "V"
+    },
+    {
+      "id": "val_structured_comparison",
+      "layer": 22,
+      "signal": "K"
+    },
+    {
+      "id": "val_structured_comparison",
+      "layer": 22,
+      "signal": "V"
+    },
+    {
+      "id": "val_structured_comparison",
+      "layer": 23,
+      "signal": "K"
+    },
+    {
+      "id": "val_structured_comparison",
+      "layer": 23,
+      "signal": "V"
+    },
+    {
+      "id": "val_structured_comparison",
+      "layer": 24,
+      "signal": "K"
+    },
+    {
+      "id": "val_structured_comparison",
+      "layer": 24,
+      "signal": "V"
+    },
+    {
+      "id": "val_structured_comparison",
+      "layer": 25,
+      "signal": "K"
+    },
+    {
+      "id": "val_structured_comparison",
+      "layer": 25,
+      "signal": "V"
+    },
+    {
+      "id": "val_structured_comparison",
+      "layer": 26,
+      "signal": "K"
+    },
+    {
+      "id": "val_structured_comparison",
+      "layer": 26,
+      "signal": "V"
+    },
+    {
+      "id": "val_structured_comparison",
+      "layer": 27,
+      "signal": "K"
+    },
+    {
+      "id": "val_structured_comparison",
+      "layer": 27,
+      "signal": "V"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 13,
+      "signal": "V"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 14,
+      "signal": "K"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 14,
+      "signal": "V"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 15,
+      "signal": "K"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 15,
+      "signal": "V"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 16,
+      "signal": "K"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 16,
+      "signal": "V"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 17,
+      "signal": "K"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 17,
+      "signal": "V"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 18,
+      "signal": "K"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 18,
+      "signal": "V"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 19,
+      "signal": "K"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 19,
+      "signal": "V"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 20,
+      "signal": "K"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 20,
+      "signal": "V"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 21,
+      "signal": "K"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 21,
+      "signal": "V"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 22,
+      "signal": "K"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 22,
+      "signal": "V"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 23,
+      "signal": "K"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 23,
+      "signal": "V"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 24,
+      "signal": "K"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 24,
+      "signal": "V"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 25,
+      "signal": "K"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 25,
+      "signal": "V"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 26,
+      "signal": "K"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 26,
+      "signal": "V"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 27,
+      "signal": "K"
+    },
+    {
+      "id": "val_long_project_handoff",
+      "layer": 27,
+      "signal": "V"
+    },
+    {
+      "id": "val_long_numeric_audit",
+      "layer": 27,
+      "signal": "K"
+    }
+  ],
+  "stream_hash_scope": "One 64-bit diagnostic checksum per prompt/layer/signal over all ordered cache writes; not an elementwise difference count or cryptographic proof."
+}

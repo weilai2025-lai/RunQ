@@ -1,0 +1,35 @@
+{
+  "protocol_id": "3be936f48fc3121cd7bb47f9c3ecd8dd09f49c44b3388febf8badb310b43842f",
+  "margin": 1.25,
+  "worst": {
+    "layer": 24,
+    "site": "att",
+    "occupancy_pct": 94.20709132399084
+  },
+  "outside": 0,
+  "passed": true,
+  "inherited_kv": {
+    "layer": 21,
+    "tensor": "V",
+    "count": 771072,
+    "outside": 0,
+    "scale": 0.05066249892115593,
+    "min": -5.316287517547607,
+    "max": 3.3372538089752197,
+    "max_abs": 5.316287517547607,
+    "max_error": 0.025331199169158936,
+    "error_sum": 9715.54966988692,
+    "error_sumsq": 163.65961480150375,
+    "occupancy_pct": 82.62626701335645,
+    "mae": 0.012600055079015862,
+    "rmse": 0.014568783715089025
+  },
+  "parameters": {
+    "tools/runq_precision_experiments/runs/sequence_headroom85_20261002/parameters/kv_margin_1.40.csv": "fd143037881fb311931d80f60d225c23af4c610f6c0c4bcf308de59a01e8eac9",
+    "tools/runq_precision_experiments/runs/sequence_headroom85_20261002/parameters/rms.csv": "4928f42cadb7a1052ad3dd8d642ea0124f876a87c62c545feb73e48d7d9a9a66",
+    "tools/runq_precision_experiments/runs/sequence_headroom85_20261002/parameters/rtl.csv": "740ec0eec24d98332bf18cc2eb366b6d2db0c5925dd15f33369eb73ceaa9ce37",
+    "tools/runq_precision_experiments/runs/sequence_headroom85_20261002/parameters/bridge_margin_1.25/qkv.csv": "d2d4ffd599bf73ed4a0008d086ba6dd0b3dcecc32fa72fea178d7cb763cbd1cd",
+    "tools/runq_precision_experiments/runs/sequence_headroom85_20261002/parameters/bridge_margin_1.25/ffn.csv": "73a538dd74ebb47f001c841eff26ac28de19350b44f7f001f3a817a0d2348bcb"
+  },
+  "selected_before_quality": true
+}

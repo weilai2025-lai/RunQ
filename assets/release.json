@@ -1,0 +1,35 @@
+{
+  "tag": "v1.0.0",
+  "base_url": "https://github.com/weilai2025-lai/RunQ/releases/download/v1.0.0/",
+  "archives": [
+    {
+      "name": "Llama-3.2-3B-Instruct-RunQ-Q8-01.zip",
+      "bytes": 1570571022,
+      "sha256": "caa8a1e22ae2abcbd6181a3c01a25497800ba104ffbf73e7e15dff7138b81af2",
+      "members": [
+        "model/llama3_2_3b_instruct_q8.bin.part1"
+      ]
+    },
+    {
+      "name": "Llama-3.2-3B-Instruct-RunQ-Q8-02.zip",
+      "bytes": 1574618377,
+      "sha256": "ef2f01f67ca519faeb8d5b2e81f25dc72eef2da09ddea2118777bc9536afe7db",
+      "members": [
+        "model/llama3_2_3b_instruct_q8.bin.part2"
+      ]
+    },
+    {
+      "name": "Llama-3.2-3B-Instruct-RunQ-Q8-Parameters.zip",
+      "bytes": 103117481,
+      "sha256": "4a15de4b40ad89a559893effac315f35eea806ab1871c5d7c5e2bdc9a44c3aab",
+      "members": [
+        "model/tokenizer.bin",
+        "decoder/params/shared/classifier.bin",
+        "decoder/params/shared/embedding.bin",
+        "decoder/params/shared/w2.bin",
+        "decoder/params/static/wo.bin",
+        "decoder/params/direct24/wo.bin"
+      ]
+    }
+  ]
+}

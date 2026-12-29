@@ -1,0 +1,26 @@
+{
+  "n": 64770048,
+  "overflow": [
+    0,
+    0,
+    0
+  ],
+  "mean": 1.478937551344105e-07,
+  "maximum": 3.0517578125e-05,
+  "inherited": {
+    "kv": 0,
+    "rms": 0,
+    "bridge": 2,
+    "encoder": 2,
+    "qk": 0,
+    "attention": 0,
+    "weighted_v": 0,
+    "softmax": 0,
+    "attention_q": 0,
+    "attention_cache_checks": 21590016,
+    "attention_cache_mismatch": 0,
+    "softmax_tail": 0,
+    "wo_input": 0
+  },
+  "passed": false
+}

@@ -1,0 +1,79 @@
+{
+  "protocol_sha256": "75196bd329cf26c3face0d7c0f77be7254184d66d41b7356dae5e363ea6db77f",
+  "numeric_summary_sha256": "f3b519a7099e0ca1bbb10a5d72f21f560f76d5d9b9a26fb6af2d28ff3b20dcb8",
+  "selected": {
+    "static": 32,
+    "direct24": 24
+  },
+  "range_checks": {
+    "static": [
+      {
+        "bits": 32,
+        "totals": {
+          "kv": 0,
+          "rms": 0,
+          "bridge": 0,
+          "encoder": 0,
+          "qk": 0,
+          "attention": 0,
+          "weighted_v": 0,
+          "softmax": 0,
+          "attention_q": 0,
+          "attention_cache_checks": 21590016,
+          "attention_cache_mismatch": 0,
+          "softmax_tail": 0,
+          "wo_input": 0
+        },
+        "passed": true,
+        "records_sha256": {
+          "output/runq_wo_fixed14_width_20261102/ranges/u32/static/val_short_umbrella.json": "d80f8d200d8edc1e343acb00ca779d8fcf4f266d0115d9b3223704c0fb76508c",
+          "output/runq_wo_fixed14_width_20261102/ranges/u32/static/val_short_temperature.json": "250cab8bbbd694191217511fdec16aebb8e1a4d5d7b18f2c0af8a5e00094b2ee",
+          "output/runq_wo_fixed14_width_20261102/ranges/u32/static/val_short_deadline.json": "44561cd00baf9f7818f2c7ffa83e6df0ff42649fb492565632df810cc4fa9b97",
+          "output/runq_wo_fixed14_width_20261102/ranges/u32/static/val_medium_factory_debug.json": "b21371490268b2e2fdfd6a2cb0a5d46022039c13c68b5eae76eb5f7e66565ff3",
+          "output/runq_wo_fixed14_width_20261102/ranges/u32/static/val_medium_storage_tradeoff.json": "8d3180ddba647e534e98ffacd183a3cbb1c272c7cac5b387bb0f9725262499fe",
+          "output/runq_wo_fixed14_width_20261102/ranges/u32/static/val_medium_probability.json": "1e9aeeea6b7929a35363b2020d7e1317b85cc3c779cde61a2c38024c3f739c63",
+          "output/runq_wo_fixed14_width_20261102/ranges/u32/static/val_medium_policy_summary.json": "784b3376d72e8fc683f809300316877ddf67680a09aa939baf68e06c128db985",
+          "output/runq_wo_fixed14_width_20261102/ranges/u32/static/val_structured_incident.json": "728376bcc47b8599ee9d782b896ad0c0a475c3bac8ff8be25dc467808aa1fdce",
+          "output/runq_wo_fixed14_width_20261102/ranges/u32/static/val_structured_comparison.json": "79af3c22f2e6b5bb35217672c847c5e28ea2a889e56d2246ec40769ec74d46a8",
+          "output/runq_wo_fixed14_width_20261102/ranges/u32/static/val_long_project_handoff.json": "96735342a3a9a18f0533f3cc59c403404fcec123b9d37109e0c209edaf8b9ce1",
+          "output/runq_wo_fixed14_width_20261102/ranges/u32/static/val_long_schedule_reasoning.json": "f66ca47c334290dc170583279916113164c8af6990ef304a4f7d99eb0ca98079",
+          "output/runq_wo_fixed14_width_20261102/ranges/u32/static/val_long_numeric_audit.json": "c9dd6a481b53bd2584dd9d09a7aadc41d9d1e3097f68aba39cf4bc810b7e507f"
+        }
+      }
+    ],
+    "direct24": [
+      {
+        "bits": 24,
+        "totals": {
+          "kv": 0,
+          "rms": 0,
+          "bridge": 0,
+          "encoder": 0,
+          "qk": 0,
+          "attention": 0,
+          "weighted_v": 0,
+          "softmax": 0,
+          "attention_q": 0,
+          "attention_cache_checks": 21590016,
+          "attention_cache_mismatch": 0,
+          "softmax_tail": 0
+        },
+        "passed": true,
+        "records_sha256": {
+          "output/runq_wo_fixed14_width_20261102/ranges/u24/direct24/val_short_umbrella.json": "7f1baa03e0eac6a168cef283675b6859aa4650b15e9b43490564439ab04a2fca",
+          "output/runq_wo_fixed14_width_20261102/ranges/u24/direct24/val_short_temperature.json": "f43d503fc8ef25eb006cab7c412b9be50b8a826364c2e90e469764b83aa1e7e7",
+          "output/runq_wo_fixed14_width_20261102/ranges/u24/direct24/val_short_deadline.json": "21c14210f057c9c6e127f0e110c43dc645af3a4a6997d873d63e34b7f35a135a",
+          "output/runq_wo_fixed14_width_20261102/ranges/u24/direct24/val_medium_factory_debug.json": "36f0134d1d498c440f3905eae0d9aa984e4652b7e7c33a8763e9246a4e8df54f",
+          "output/runq_wo_fixed14_width_20261102/ranges/u24/direct24/val_medium_storage_tradeoff.json": "9ac88a746194010e3c075726a3908c3973d6e821709331a1b239992c009b1356",
+          "output/runq_wo_fixed14_width_20261102/ranges/u24/direct24/val_medium_probability.json": "1b29721d8977d12c5dc28a69d85ae03fed467408f7d2e3541b512d63c2743180",
+          "output/runq_wo_fixed14_width_20261102/ranges/u24/direct24/val_medium_policy_summary.json": "bef13a20658adfb349df8dcfc0ef8f9bb06e40ed3605d101a4c604857a493992",
+          "output/runq_wo_fixed14_width_20261102/ranges/u24/direct24/val_structured_incident.json": "eb16b2ce68c3b1addf7bd50b7b19a8239b6a384e06c343c001cce56ecaff3235",
+          "output/runq_wo_fixed14_width_20261102/ranges/u24/direct24/val_structured_comparison.json": "9f9bc7bbcbdec5beaf9fd6bb1ab65959b6e144e8967431a2d06bb6eae3b205eb",
+          "output/runq_wo_fixed14_width_20261102/ranges/u24/direct24/val_long_project_handoff.json": "eaef01fad1fbe29316712c94dac1fcbfb5564a9d346bb34ede6cd5483af0ff5a",
+          "output/runq_wo_fixed14_width_20261102/ranges/u24/direct24/val_long_schedule_reasoning.json": "58594199fa7bf398ef28cd8bcc815e09ac48a98096f3e84a174922505e9f2bf1",
+          "output/runq_wo_fixed14_width_20261102/ranges/u24/direct24/val_long_numeric_audit.json": "c86b4c02dffaf0d4be9538a406693fe0cb7207e3c3f96360be210400c2b50ab0"
+        }
+      }
+    ]
+  }
+}

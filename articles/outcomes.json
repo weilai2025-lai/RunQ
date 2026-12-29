@@ -1,0 +1,4002 @@
+[
+  {
+    "question_id": "q001",
+    "config_id": "origin",
+    "raw_sha256": "7f5c1a34a80caa16a9e3a22ebc4ebb5ee6c7095659825acbf77cd25327e18a93",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q001",
+    "config_id": "static_kv8",
+    "raw_sha256": "7f5c1a34a80caa16a9e3a22ebc4ebb5ee6c7095659825acbf77cd25327e18a93",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q001",
+    "config_id": "static_kv10",
+    "raw_sha256": "139ffcfc3d299042d6fd24bed5418d8edb38cad248fcd65a52950d95462703f8",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q001",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "7f5c1a34a80caa16a9e3a22ebc4ebb5ee6c7095659825acbf77cd25327e18a93",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q001",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "7f5c1a34a80caa16a9e3a22ebc4ebb5ee6c7095659825acbf77cd25327e18a93",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q002",
+    "config_id": "origin",
+    "raw_sha256": "139ffcfc3d299042d6fd24bed5418d8edb38cad248fcd65a52950d95462703f8",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q002",
+    "config_id": "static_kv8",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q002",
+    "config_id": "static_kv10",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q002",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "139ffcfc3d299042d6fd24bed5418d8edb38cad248fcd65a52950d95462703f8",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q002",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q003",
+    "config_id": "origin",
+    "raw_sha256": "9a2b01839978d59e8201d77545ae494de4ff7261032b6f0a20e5f9dd94712fd4",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q003",
+    "config_id": "static_kv8",
+    "raw_sha256": "9a2b01839978d59e8201d77545ae494de4ff7261032b6f0a20e5f9dd94712fd4",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q003",
+    "config_id": "static_kv10",
+    "raw_sha256": "9a2b01839978d59e8201d77545ae494de4ff7261032b6f0a20e5f9dd94712fd4",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q003",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "9a2b01839978d59e8201d77545ae494de4ff7261032b6f0a20e5f9dd94712fd4",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q003",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "9a2b01839978d59e8201d77545ae494de4ff7261032b6f0a20e5f9dd94712fd4",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q004",
+    "config_id": "origin",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q004",
+    "config_id": "static_kv8",
+    "raw_sha256": "8daac2b1c890a1c98ef8f1b3223c0a06be32684860997e28ee467e3c034d2635",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q004",
+    "config_id": "static_kv10",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q004",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q004",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q005",
+    "config_id": "origin",
+    "raw_sha256": "aaf458b3b76ec5162e6ac43bee3ea73000738a3f4fe5c0316852d2f99886fce3",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q005",
+    "config_id": "static_kv8",
+    "raw_sha256": "aaf458b3b76ec5162e6ac43bee3ea73000738a3f4fe5c0316852d2f99886fce3",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q005",
+    "config_id": "static_kv10",
+    "raw_sha256": "aaf458b3b76ec5162e6ac43bee3ea73000738a3f4fe5c0316852d2f99886fce3",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q005",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "aaf458b3b76ec5162e6ac43bee3ea73000738a3f4fe5c0316852d2f99886fce3",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q005",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "aaf458b3b76ec5162e6ac43bee3ea73000738a3f4fe5c0316852d2f99886fce3",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q006",
+    "config_id": "origin",
+    "raw_sha256": "1ac6ebab0ecea5c1958c566e1c7006651ce476ab70c4b739ecf3b91b20e5809a",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q006",
+    "config_id": "static_kv8",
+    "raw_sha256": "1ac6ebab0ecea5c1958c566e1c7006651ce476ab70c4b739ecf3b91b20e5809a",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q006",
+    "config_id": "static_kv10",
+    "raw_sha256": "b41596991ba128342e8eb9e998c2db84f65c7c719981449f20de4ff90b5a9cab",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q006",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "1ac6ebab0ecea5c1958c566e1c7006651ce476ab70c4b739ecf3b91b20e5809a",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q006",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "b41596991ba128342e8eb9e998c2db84f65c7c719981449f20de4ff90b5a9cab",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q007",
+    "config_id": "origin",
+    "raw_sha256": "2ee16148695a5a68823851cbd7debc62cd548ceee378e8808ba1493657855a8c",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q007",
+    "config_id": "static_kv8",
+    "raw_sha256": "2ee16148695a5a68823851cbd7debc62cd548ceee378e8808ba1493657855a8c",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q007",
+    "config_id": "static_kv10",
+    "raw_sha256": "2ee16148695a5a68823851cbd7debc62cd548ceee378e8808ba1493657855a8c",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q007",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "2ee16148695a5a68823851cbd7debc62cd548ceee378e8808ba1493657855a8c",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q007",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "2ee16148695a5a68823851cbd7debc62cd548ceee378e8808ba1493657855a8c",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q008",
+    "config_id": "origin",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q008",
+    "config_id": "static_kv8",
+    "raw_sha256": "2f9a2b7b0d0b84cb86170b19d7aa9b33508ee52e4c272e609e938d863ae908f9",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q008",
+    "config_id": "static_kv10",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q008",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q008",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "2f9a2b7b0d0b84cb86170b19d7aa9b33508ee52e4c272e609e938d863ae908f9",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q009",
+    "config_id": "origin",
+    "raw_sha256": "0e63ffa0279cc70d1d08d67fb99a3f59bcdc5288fa11c60eebba0939daf7ded7",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q009",
+    "config_id": "static_kv8",
+    "raw_sha256": "aaf458b3b76ec5162e6ac43bee3ea73000738a3f4fe5c0316852d2f99886fce3",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q009",
+    "config_id": "static_kv10",
+    "raw_sha256": "0e63ffa0279cc70d1d08d67fb99a3f59bcdc5288fa11c60eebba0939daf7ded7",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q009",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q009",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "f0fba71112ea3eb8c89b0315e7de0181fd6465f6a1169bf0a58e872511b2e0f1",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q010",
+    "config_id": "origin",
+    "raw_sha256": "d91654c6d4fcb5fcfa3e108c8e08e213d5af234fc5029443f862b923b0198b67",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q010",
+    "config_id": "static_kv8",
+    "raw_sha256": "d91654c6d4fcb5fcfa3e108c8e08e213d5af234fc5029443f862b923b0198b67",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q010",
+    "config_id": "static_kv10",
+    "raw_sha256": "d91654c6d4fcb5fcfa3e108c8e08e213d5af234fc5029443f862b923b0198b67",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q010",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "77c3c0745f5234715d80ce2cfb25399f71393cf4b419dd2299ae0539888ad6d9",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q010",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "d91654c6d4fcb5fcfa3e108c8e08e213d5af234fc5029443f862b923b0198b67",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q011",
+    "config_id": "origin",
+    "raw_sha256": "139ffcfc3d299042d6fd24bed5418d8edb38cad248fcd65a52950d95462703f8",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q011",
+    "config_id": "static_kv8",
+    "raw_sha256": "8528efdcd9517bf2fadf9246823b7efb8e9337fe59d897ad962d6952e556d973",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q011",
+    "config_id": "static_kv10",
+    "raw_sha256": "8528efdcd9517bf2fadf9246823b7efb8e9337fe59d897ad962d6952e556d973",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q011",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "8528efdcd9517bf2fadf9246823b7efb8e9337fe59d897ad962d6952e556d973",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q011",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "8528efdcd9517bf2fadf9246823b7efb8e9337fe59d897ad962d6952e556d973",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q012",
+    "config_id": "origin",
+    "raw_sha256": "1ac6ebab0ecea5c1958c566e1c7006651ce476ab70c4b739ecf3b91b20e5809a",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q012",
+    "config_id": "static_kv8",
+    "raw_sha256": "1ac6ebab0ecea5c1958c566e1c7006651ce476ab70c4b739ecf3b91b20e5809a",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q012",
+    "config_id": "static_kv10",
+    "raw_sha256": "1ac6ebab0ecea5c1958c566e1c7006651ce476ab70c4b739ecf3b91b20e5809a",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q012",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "1ac6ebab0ecea5c1958c566e1c7006651ce476ab70c4b739ecf3b91b20e5809a",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q012",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "aae2cf9881838c3b7fed6323dd3b12b774fef555c62797811cd73eb9300bc32f",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q013",
+    "config_id": "origin",
+    "raw_sha256": "aaf458b3b76ec5162e6ac43bee3ea73000738a3f4fe5c0316852d2f99886fce3",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q013",
+    "config_id": "static_kv8",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q013",
+    "config_id": "static_kv10",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q013",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "cca34c6c844c470a5622eca422ce342b0d5b59bf81fe19fd68b7f8732248ceff",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q013",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q014",
+    "config_id": "origin",
+    "raw_sha256": "4f0408c5551611ef6f9bec68e9a9c5515b9d691f96359bca7aadf101264d06bd",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q014",
+    "config_id": "static_kv8",
+    "raw_sha256": "1ac6ebab0ecea5c1958c566e1c7006651ce476ab70c4b739ecf3b91b20e5809a",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q014",
+    "config_id": "static_kv10",
+    "raw_sha256": "4f0408c5551611ef6f9bec68e9a9c5515b9d691f96359bca7aadf101264d06bd",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q014",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "1ac6ebab0ecea5c1958c566e1c7006651ce476ab70c4b739ecf3b91b20e5809a",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q014",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "1ac6ebab0ecea5c1958c566e1c7006651ce476ab70c4b739ecf3b91b20e5809a",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q015",
+    "config_id": "origin",
+    "raw_sha256": "aaf458b3b76ec5162e6ac43bee3ea73000738a3f4fe5c0316852d2f99886fce3",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q015",
+    "config_id": "static_kv8",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q015",
+    "config_id": "static_kv10",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q015",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q015",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q016",
+    "config_id": "origin",
+    "raw_sha256": "1ac6ebab0ecea5c1958c566e1c7006651ce476ab70c4b739ecf3b91b20e5809a",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q016",
+    "config_id": "static_kv8",
+    "raw_sha256": "526a08aa6a5ef3ae403f3a1e57d3d2d132f21186873459407b74c361da52503e",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q016",
+    "config_id": "static_kv10",
+    "raw_sha256": "526a08aa6a5ef3ae403f3a1e57d3d2d132f21186873459407b74c361da52503e",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q016",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "1ac6ebab0ecea5c1958c566e1c7006651ce476ab70c4b739ecf3b91b20e5809a",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q016",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "526a08aa6a5ef3ae403f3a1e57d3d2d132f21186873459407b74c361da52503e",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q017",
+    "config_id": "origin",
+    "raw_sha256": "139ffcfc3d299042d6fd24bed5418d8edb38cad248fcd65a52950d95462703f8",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q017",
+    "config_id": "static_kv8",
+    "raw_sha256": "c76c5d797f5c8897bd7e7bc4af28046bc2b1009fa36b17a5439b4d333209f2c5",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q017",
+    "config_id": "static_kv10",
+    "raw_sha256": "139ffcfc3d299042d6fd24bed5418d8edb38cad248fcd65a52950d95462703f8",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q017",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "139ffcfc3d299042d6fd24bed5418d8edb38cad248fcd65a52950d95462703f8",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q017",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "139ffcfc3d299042d6fd24bed5418d8edb38cad248fcd65a52950d95462703f8",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q018",
+    "config_id": "origin",
+    "raw_sha256": "1ac6ebab0ecea5c1958c566e1c7006651ce476ab70c4b739ecf3b91b20e5809a",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q018",
+    "config_id": "static_kv8",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q018",
+    "config_id": "static_kv10",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q018",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q018",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q019",
+    "config_id": "origin",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q019",
+    "config_id": "static_kv8",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q019",
+    "config_id": "static_kv10",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q019",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q019",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q020",
+    "config_id": "origin",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q020",
+    "config_id": "static_kv8",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q020",
+    "config_id": "static_kv10",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q020",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q020",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "3e9114b6df29561433c18b3a6abce2c635fbd8e9ff25b5fcee93149bfea52859",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q021",
+    "config_id": "origin",
+    "raw_sha256": "b0daf342c64baa739bc21347cad45c84a23b8d6d9965a1dd7a633fd59c859ad9",
+    "invalid_format": false,
+    "score": 0.7499999999999999,
+    "label": "C"
+  },
+  {
+    "question_id": "q021",
+    "config_id": "static_kv8",
+    "raw_sha256": "b0daf342c64baa739bc21347cad45c84a23b8d6d9965a1dd7a633fd59c859ad9",
+    "invalid_format": false,
+    "score": 0.7499999999999999,
+    "label": "C"
+  },
+  {
+    "question_id": "q021",
+    "config_id": "static_kv10",
+    "raw_sha256": "b0daf342c64baa739bc21347cad45c84a23b8d6d9965a1dd7a633fd59c859ad9",
+    "invalid_format": false,
+    "score": 0.7499999999999999,
+    "label": "C"
+  },
+  {
+    "question_id": "q021",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "b0daf342c64baa739bc21347cad45c84a23b8d6d9965a1dd7a633fd59c859ad9",
+    "invalid_format": false,
+    "score": 0.7499999999999999,
+    "label": "C"
+  },
+  {
+    "question_id": "q021",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "b0daf342c64baa739bc21347cad45c84a23b8d6d9965a1dd7a633fd59c859ad9",
+    "invalid_format": false,
+    "score": 0.7499999999999999,
+    "label": "C"
+  },
+  {
+    "question_id": "q022",
+    "config_id": "origin",
+    "raw_sha256": "da7d403b9d88b0594731a46c21c78c663777189a3818b6d8e8a0c93a74efc2f0",
+    "invalid_format": false,
+    "score": 0.19999999999999998,
+    "label": "C"
+  },
+  {
+    "question_id": "q022",
+    "config_id": "static_kv8",
+    "raw_sha256": "da7d403b9d88b0594731a46c21c78c663777189a3818b6d8e8a0c93a74efc2f0",
+    "invalid_format": false,
+    "score": 0.19999999999999998,
+    "label": "C"
+  },
+  {
+    "question_id": "q022",
+    "config_id": "static_kv10",
+    "raw_sha256": "3fdefa0115720bb5ce5c1be43e6f4fbc4a3a28f890883bce0c6d1e362c52a0b3",
+    "invalid_format": false,
+    "score": 0,
+    "label": "C"
+  },
+  {
+    "question_id": "q022",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "3fdefa0115720bb5ce5c1be43e6f4fbc4a3a28f890883bce0c6d1e362c52a0b3",
+    "invalid_format": false,
+    "score": 0,
+    "label": "C"
+  },
+  {
+    "question_id": "q022",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "3fdefa0115720bb5ce5c1be43e6f4fbc4a3a28f890883bce0c6d1e362c52a0b3",
+    "invalid_format": false,
+    "score": 0,
+    "label": "C"
+  },
+  {
+    "question_id": "q023",
+    "config_id": "origin",
+    "raw_sha256": "a89c434caf06776070973a36d0542e62c3560929a648d62497541d17a797f8b8",
+    "invalid_format": false,
+    "score": 0.7368421052631579,
+    "label": "C"
+  },
+  {
+    "question_id": "q023",
+    "config_id": "static_kv8",
+    "raw_sha256": "a89c434caf06776070973a36d0542e62c3560929a648d62497541d17a797f8b8",
+    "invalid_format": false,
+    "score": 0.7368421052631579,
+    "label": "C"
+  },
+  {
+    "question_id": "q023",
+    "config_id": "static_kv10",
+    "raw_sha256": "a89c434caf06776070973a36d0542e62c3560929a648d62497541d17a797f8b8",
+    "invalid_format": false,
+    "score": 0.7368421052631579,
+    "label": "C"
+  },
+  {
+    "question_id": "q023",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "a89c434caf06776070973a36d0542e62c3560929a648d62497541d17a797f8b8",
+    "invalid_format": false,
+    "score": 0.7368421052631579,
+    "label": "C"
+  },
+  {
+    "question_id": "q023",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "a89c434caf06776070973a36d0542e62c3560929a648d62497541d17a797f8b8",
+    "invalid_format": false,
+    "score": 0.7368421052631579,
+    "label": "C"
+  },
+  {
+    "question_id": "q024",
+    "config_id": "origin",
+    "raw_sha256": "c0074b84b3bb0f1ceee71537267cb3a793ee562a8721ce2456802a6eafb9bc26",
+    "invalid_format": false,
+    "score": 0.30769230769230765,
+    "label": "C"
+  },
+  {
+    "question_id": "q024",
+    "config_id": "static_kv8",
+    "raw_sha256": "74ea2eaa03252e0f912ab442abc7041618e280471b6bfdfa5fe24f92c8a3eae8",
+    "invalid_format": false,
+    "score": 0.3636363636363636,
+    "label": "C"
+  },
+  {
+    "question_id": "q024",
+    "config_id": "static_kv10",
+    "raw_sha256": "74ea2eaa03252e0f912ab442abc7041618e280471b6bfdfa5fe24f92c8a3eae8",
+    "invalid_format": false,
+    "score": 0.3636363636363636,
+    "label": "C"
+  },
+  {
+    "question_id": "q024",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "74ea2eaa03252e0f912ab442abc7041618e280471b6bfdfa5fe24f92c8a3eae8",
+    "invalid_format": false,
+    "score": 0.3636363636363636,
+    "label": "C"
+  },
+  {
+    "question_id": "q024",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "74ea2eaa03252e0f912ab442abc7041618e280471b6bfdfa5fe24f92c8a3eae8",
+    "invalid_format": false,
+    "score": 0.3636363636363636,
+    "label": "C"
+  },
+  {
+    "question_id": "q025",
+    "config_id": "origin",
+    "raw_sha256": "de764aab54e6a559d21834f920f64081e91ffaf051c39d215145d451b15554cf",
+    "invalid_format": false,
+    "score": 0.3870967741935484,
+    "label": "C"
+  },
+  {
+    "question_id": "q025",
+    "config_id": "static_kv8",
+    "raw_sha256": "de764aab54e6a559d21834f920f64081e91ffaf051c39d215145d451b15554cf",
+    "invalid_format": false,
+    "score": 0.3870967741935484,
+    "label": "C"
+  },
+  {
+    "question_id": "q025",
+    "config_id": "static_kv10",
+    "raw_sha256": "de764aab54e6a559d21834f920f64081e91ffaf051c39d215145d451b15554cf",
+    "invalid_format": false,
+    "score": 0.3870967741935484,
+    "label": "C"
+  },
+  {
+    "question_id": "q025",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "ba4c83538dcffc698c984159b92b0356764f9170632722cf8bccff8a80f560f1",
+    "invalid_format": false,
+    "score": 0.46153846153846156,
+    "label": "C"
+  },
+  {
+    "question_id": "q025",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "de764aab54e6a559d21834f920f64081e91ffaf051c39d215145d451b15554cf",
+    "invalid_format": false,
+    "score": 0.3870967741935484,
+    "label": "C"
+  },
+  {
+    "question_id": "q026",
+    "config_id": "origin",
+    "raw_sha256": "3505cdb8fe0fbbdd9baca7642a4feb28120dd17469119f223237f02e2291f537",
+    "invalid_format": false,
+    "score": 0,
+    "label": "W"
+  },
+  {
+    "question_id": "q026",
+    "config_id": "static_kv8",
+    "raw_sha256": "3505cdb8fe0fbbdd9baca7642a4feb28120dd17469119f223237f02e2291f537",
+    "invalid_format": false,
+    "score": 0,
+    "label": "W"
+  },
+  {
+    "question_id": "q026",
+    "config_id": "static_kv10",
+    "raw_sha256": "3505cdb8fe0fbbdd9baca7642a4feb28120dd17469119f223237f02e2291f537",
+    "invalid_format": false,
+    "score": 0,
+    "label": "W"
+  },
+  {
+    "question_id": "q026",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "3505cdb8fe0fbbdd9baca7642a4feb28120dd17469119f223237f02e2291f537",
+    "invalid_format": false,
+    "score": 0,
+    "label": "W"
+  },
+  {
+    "question_id": "q026",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "3505cdb8fe0fbbdd9baca7642a4feb28120dd17469119f223237f02e2291f537",
+    "invalid_format": false,
+    "score": 0,
+    "label": "W"
+  },
+  {
+    "question_id": "q027",
+    "config_id": "origin",
+    "raw_sha256": "183e65048dacdb04a185e5f346b1aecda88613b7ec520eee618d19f08add2bf8",
+    "invalid_format": false,
+    "score": 0,
+    "label": "W"
+  },
+  {
+    "question_id": "q027",
+    "config_id": "static_kv8",
+    "raw_sha256": "183e65048dacdb04a185e5f346b1aecda88613b7ec520eee618d19f08add2bf8",
+    "invalid_format": false,
+    "score": 0,
+    "label": "W"
+  },
+  {
+    "question_id": "q027",
+    "config_id": "static_kv10",
+    "raw_sha256": "a213d63ba227e268aaaa8712abf4c99474ec785337f46d630a13857b870f4b41",
+    "invalid_format": false,
+    "score": 0.3225806451612903,
+    "label": "W"
+  },
+  {
+    "question_id": "q027",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "807bf73746316a518b9d9749d5caf5edf1b9feace1124c61df89ea47857df962",
+    "invalid_format": false,
+    "score": 0,
+    "label": "W"
+  },
+  {
+    "question_id": "q027",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "a213d63ba227e268aaaa8712abf4c99474ec785337f46d630a13857b870f4b41",
+    "invalid_format": false,
+    "score": 0.3225806451612903,
+    "label": "W"
+  },
+  {
+    "question_id": "q028",
+    "config_id": "origin",
+    "raw_sha256": "d49ea67d4a81aa7dff8ab0cd7d2b6913d112ad8fbbf5717a3191cbb6ee67b7ee",
+    "invalid_format": false,
+    "score": 0.4615384615384615,
+    "label": "C"
+  },
+  {
+    "question_id": "q028",
+    "config_id": "static_kv8",
+    "raw_sha256": "d49ea67d4a81aa7dff8ab0cd7d2b6913d112ad8fbbf5717a3191cbb6ee67b7ee",
+    "invalid_format": false,
+    "score": 0.4615384615384615,
+    "label": "C"
+  },
+  {
+    "question_id": "q028",
+    "config_id": "static_kv10",
+    "raw_sha256": "d49ea67d4a81aa7dff8ab0cd7d2b6913d112ad8fbbf5717a3191cbb6ee67b7ee",
+    "invalid_format": false,
+    "score": 0.4615384615384615,
+    "label": "C"
+  },
+  {
+    "question_id": "q028",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "53214f9143da1c14958cbdd016e363d69ef0ad48449862f5c4c0bfdd7e372858",
+    "invalid_format": false,
+    "score": 0.4615384615384615,
+    "label": "C"
+  },
+  {
+    "question_id": "q028",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "d49ea67d4a81aa7dff8ab0cd7d2b6913d112ad8fbbf5717a3191cbb6ee67b7ee",
+    "invalid_format": false,
+    "score": 0.4615384615384615,
+    "label": "C"
+  },
+  {
+    "question_id": "q029",
+    "config_id": "origin",
+    "raw_sha256": "982e2655e9fd77587391cc2e83efb915bb7a4b8fa1af3e5653372758eec87912",
+    "invalid_format": false,
+    "score": 0.7142857142857143,
+    "label": "C"
+  },
+  {
+    "question_id": "q029",
+    "config_id": "static_kv8",
+    "raw_sha256": "7a245b71012ded8891b6d8aac84c4aac118dc810cdb432a56fba5ce0613bd02d",
+    "invalid_format": false,
+    "score": 0,
+    "label": "C"
+  },
+  {
+    "question_id": "q029",
+    "config_id": "static_kv10",
+    "raw_sha256": "7a245b71012ded8891b6d8aac84c4aac118dc810cdb432a56fba5ce0613bd02d",
+    "invalid_format": false,
+    "score": 0,
+    "label": "C"
+  },
+  {
+    "question_id": "q029",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "b10bf6085b03c45a5caf74a3cae63271b935f07c873829c72e4e4ed7a6f722c7",
+    "invalid_format": false,
+    "score": 0,
+    "label": "C"
+  },
+  {
+    "question_id": "q029",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "982e2655e9fd77587391cc2e83efb915bb7a4b8fa1af3e5653372758eec87912",
+    "invalid_format": false,
+    "score": 0.7142857142857143,
+    "label": "C"
+  },
+  {
+    "question_id": "q030",
+    "config_id": "origin",
+    "raw_sha256": "4352974cf6174059837a3a664d948f3ea2c6fb9c6fcd3fe2fc62ac4af2cd6582",
+    "invalid_format": false,
+    "score": 0.8,
+    "label": "P"
+  },
+  {
+    "question_id": "q030",
+    "config_id": "static_kv8",
+    "raw_sha256": "035f5b9f975a7f3ebd99a14764fff0b80681f733394399d1abe8ac6a8b9a7c80",
+    "invalid_format": false,
+    "score": 0.7692307692307692,
+    "label": "P"
+  },
+  {
+    "question_id": "q030",
+    "config_id": "static_kv10",
+    "raw_sha256": "3130b06f9be96d510d91dbb7b2359b29c6189f339c5b8f5eecfaaef8234bfbda",
+    "invalid_format": false,
+    "score": 0.9090909090909091,
+    "label": "C"
+  },
+  {
+    "question_id": "q030",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "035f5b9f975a7f3ebd99a14764fff0b80681f733394399d1abe8ac6a8b9a7c80",
+    "invalid_format": false,
+    "score": 0.7692307692307692,
+    "label": "P"
+  },
+  {
+    "question_id": "q030",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "537530469acb9fb6a9279487ed490181fdca4c624d0d1f30cb05e6cdde8c51cc",
+    "invalid_format": false,
+    "score": 0.7692307692307692,
+    "label": "P"
+  },
+  {
+    "question_id": "q031",
+    "config_id": "origin",
+    "raw_sha256": "f870771ccd811accb4af78182f0d9111e1f72e4787e17c6153ddfbc71888b39c",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q031",
+    "config_id": "static_kv8",
+    "raw_sha256": "f870771ccd811accb4af78182f0d9111e1f72e4787e17c6153ddfbc71888b39c",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q031",
+    "config_id": "static_kv10",
+    "raw_sha256": "cde31d1615c435841be339b59c58c158c27751c250cecba37cfe85a9bc3b00fd",
+    "parsed_label": null,
+    "invalid_format": true,
+    "score": 0.0
+  },
+  {
+    "question_id": "q031",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "f870771ccd811accb4af78182f0d9111e1f72e4787e17c6153ddfbc71888b39c",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q031",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "f870771ccd811accb4af78182f0d9111e1f72e4787e17c6153ddfbc71888b39c",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q032",
+    "config_id": "origin",
+    "raw_sha256": "8583e3d49300b91a6488a42b2fcd930c28fdba21b24c160c7d038da40a518458",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q032",
+    "config_id": "static_kv8",
+    "raw_sha256": "8583e3d49300b91a6488a42b2fcd930c28fdba21b24c160c7d038da40a518458",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q032",
+    "config_id": "static_kv10",
+    "raw_sha256": "8583e3d49300b91a6488a42b2fcd930c28fdba21b24c160c7d038da40a518458",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q032",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "aaf458b3b76ec5162e6ac43bee3ea73000738a3f4fe5c0316852d2f99886fce3",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q032",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "8583e3d49300b91a6488a42b2fcd930c28fdba21b24c160c7d038da40a518458",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q033",
+    "config_id": "origin",
+    "raw_sha256": "50906977a43f5b247c94ac6d2ce3aed8bda81a6f3848cb2ade3db0200d91ac1c",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q033",
+    "config_id": "static_kv8",
+    "raw_sha256": "50906977a43f5b247c94ac6d2ce3aed8bda81a6f3848cb2ade3db0200d91ac1c",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q033",
+    "config_id": "static_kv10",
+    "raw_sha256": "50906977a43f5b247c94ac6d2ce3aed8bda81a6f3848cb2ade3db0200d91ac1c",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q033",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "50906977a43f5b247c94ac6d2ce3aed8bda81a6f3848cb2ade3db0200d91ac1c",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q033",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "50906977a43f5b247c94ac6d2ce3aed8bda81a6f3848cb2ade3db0200d91ac1c",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q034",
+    "config_id": "origin",
+    "raw_sha256": "c4cfcb23daa6fa7f6c9ab77e3f5a25df6ca11a97c8a169410c5ebee50f0471db",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q034",
+    "config_id": "static_kv8",
+    "raw_sha256": "1067b7d4812fa92bf84de44d088dc0b4640bce2d84038c84159aefcddb44f3de",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q034",
+    "config_id": "static_kv10",
+    "raw_sha256": "c4cfcb23daa6fa7f6c9ab77e3f5a25df6ca11a97c8a169410c5ebee50f0471db",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q034",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "c4cfcb23daa6fa7f6c9ab77e3f5a25df6ca11a97c8a169410c5ebee50f0471db",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q034",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "c4cfcb23daa6fa7f6c9ab77e3f5a25df6ca11a97c8a169410c5ebee50f0471db",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q035",
+    "config_id": "origin",
+    "raw_sha256": "797233fc79460935393ff9052eb7e0fcf112495e1ea1030109097dceac4098ed",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q035",
+    "config_id": "static_kv8",
+    "raw_sha256": "ea34d8ebf24eff9421171bb91fc9955a0a2173da8cdd1429b32dde11907fa5a7",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q035",
+    "config_id": "static_kv10",
+    "raw_sha256": "c4594a58ff4070f95fb7ae5747a0111e7ffccbfcaf17690851f013e8db13f3fa",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q035",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "c4594a58ff4070f95fb7ae5747a0111e7ffccbfcaf17690851f013e8db13f3fa",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q035",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "c4594a58ff4070f95fb7ae5747a0111e7ffccbfcaf17690851f013e8db13f3fa",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q036",
+    "config_id": "origin",
+    "raw_sha256": "f4ec29d7e1e08970db10f0b62322e190dbc331496a74c3fe97dae8afd5a0c740",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q036",
+    "config_id": "static_kv8",
+    "raw_sha256": "1ac6ebab0ecea5c1958c566e1c7006651ce476ab70c4b739ecf3b91b20e5809a",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q036",
+    "config_id": "static_kv10",
+    "raw_sha256": "455b3b1a6249902fb38ccb309c7f3413facad8bead68838aac59a7da5c3a2276",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q036",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "f4ec29d7e1e08970db10f0b62322e190dbc331496a74c3fe97dae8afd5a0c740",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q036",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "455b3b1a6249902fb38ccb309c7f3413facad8bead68838aac59a7da5c3a2276",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q037",
+    "config_id": "origin",
+    "raw_sha256": "20b73c75a8a50b15d75c6d6e2dd2393986cbf2e2aabbab8caacf59cff9ad2db5",
+    "parsed_label": null,
+    "invalid_format": true,
+    "score": 0.0
+  },
+  {
+    "question_id": "q037",
+    "config_id": "static_kv8",
+    "raw_sha256": "7b2e8ec796e06658579b2a5d35877ee0a7c47503566c36d9c42d766509d9bcc3",
+    "parsed_label": null,
+    "invalid_format": true,
+    "score": 0.0
+  },
+  {
+    "question_id": "q037",
+    "config_id": "static_kv10",
+    "raw_sha256": "0edfe346602c409f4ef2a59a8211a7a8e227c256e771ef0ec8d13ff583820c73",
+    "parsed_label": null,
+    "invalid_format": true,
+    "score": 0.0
+  },
+  {
+    "question_id": "q037",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "20b73c75a8a50b15d75c6d6e2dd2393986cbf2e2aabbab8caacf59cff9ad2db5",
+    "parsed_label": null,
+    "invalid_format": true,
+    "score": 0.0
+  },
+  {
+    "question_id": "q037",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "20b73c75a8a50b15d75c6d6e2dd2393986cbf2e2aabbab8caacf59cff9ad2db5",
+    "parsed_label": null,
+    "invalid_format": true,
+    "score": 0.0
+  },
+  {
+    "question_id": "q038",
+    "config_id": "origin",
+    "raw_sha256": "f43d21141988637b225e5270ead2894caca9e4b3a0c7bf834cdfa68947267bac",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q038",
+    "config_id": "static_kv8",
+    "raw_sha256": "66d1cc4aff521109e509d1e77e095b2eec187552e7901a7cb984af3910432384",
+    "parsed_label": null,
+    "invalid_format": true,
+    "score": 0.0
+  },
+  {
+    "question_id": "q038",
+    "config_id": "static_kv10",
+    "raw_sha256": "23e09782c06e87a0ae6596c34cd675302abdb5391c5e2e3b3ca8c3f84bc1dcc9",
+    "parsed_label": null,
+    "invalid_format": true,
+    "score": 0.0
+  },
+  {
+    "question_id": "q038",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "f43d21141988637b225e5270ead2894caca9e4b3a0c7bf834cdfa68947267bac",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q038",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "f43d21141988637b225e5270ead2894caca9e4b3a0c7bf834cdfa68947267bac",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q039",
+    "config_id": "origin",
+    "raw_sha256": "9550dbe07e89b5b01d86b8030a22b559afce7d9e176297b2114b82b3687ab98a",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q039",
+    "config_id": "static_kv8",
+    "raw_sha256": "9550dbe07e89b5b01d86b8030a22b559afce7d9e176297b2114b82b3687ab98a",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q039",
+    "config_id": "static_kv10",
+    "raw_sha256": "9550dbe07e89b5b01d86b8030a22b559afce7d9e176297b2114b82b3687ab98a",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q039",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "9550dbe07e89b5b01d86b8030a22b559afce7d9e176297b2114b82b3687ab98a",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q039",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "9550dbe07e89b5b01d86b8030a22b559afce7d9e176297b2114b82b3687ab98a",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q040",
+    "config_id": "origin",
+    "raw_sha256": "aaf458b3b76ec5162e6ac43bee3ea73000738a3f4fe5c0316852d2f99886fce3",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q040",
+    "config_id": "static_kv8",
+    "raw_sha256": "aaf458b3b76ec5162e6ac43bee3ea73000738a3f4fe5c0316852d2f99886fce3",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q040",
+    "config_id": "static_kv10",
+    "raw_sha256": "aaf458b3b76ec5162e6ac43bee3ea73000738a3f4fe5c0316852d2f99886fce3",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q040",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "aaf458b3b76ec5162e6ac43bee3ea73000738a3f4fe5c0316852d2f99886fce3",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q040",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "aaf458b3b76ec5162e6ac43bee3ea73000738a3f4fe5c0316852d2f99886fce3",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q041",
+    "config_id": "origin",
+    "raw_sha256": "46ffb8e4eb0d87af8687a463771177672d3b4564bf1064086b0a1c0138286419",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q041",
+    "config_id": "static_kv8",
+    "raw_sha256": "46ffb8e4eb0d87af8687a463771177672d3b4564bf1064086b0a1c0138286419",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q041",
+    "config_id": "static_kv10",
+    "raw_sha256": "46ffb8e4eb0d87af8687a463771177672d3b4564bf1064086b0a1c0138286419",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q041",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "257e1697fe84049100660ea6fcc1382f8064bc0deed4e0bc3ff17f9bd25180e4",
+    "parsed_label": null,
+    "invalid_format": true,
+    "score": 0.0
+  },
+  {
+    "question_id": "q041",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "46ffb8e4eb0d87af8687a463771177672d3b4564bf1064086b0a1c0138286419",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q042",
+    "config_id": "origin",
+    "raw_sha256": "aef4d0a515e603af134fe1c75ac4d3e9558525a3f21fa3e47254e1d08f62bd04",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q042",
+    "config_id": "static_kv8",
+    "raw_sha256": "aef4d0a515e603af134fe1c75ac4d3e9558525a3f21fa3e47254e1d08f62bd04",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q042",
+    "config_id": "static_kv10",
+    "raw_sha256": "34dd84af17dcf6f688051534a93b0031ae17a734967a3f34d02457a7d4a65706",
+    "parsed_label": null,
+    "invalid_format": true,
+    "score": 0.0
+  },
+  {
+    "question_id": "q042",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "aef4d0a515e603af134fe1c75ac4d3e9558525a3f21fa3e47254e1d08f62bd04",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q042",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "b7f6d10e3feae74d75d173d8f626f98c4dd7f21ab1fba9c9a14b29b4a21d58ea",
+    "parsed_label": null,
+    "invalid_format": true,
+    "score": 0.0
+  },
+  {
+    "question_id": "q043",
+    "config_id": "origin",
+    "raw_sha256": "bb79a195184d130017d8e1eb41b70775c21066cf0010a76d710ddcb0c8c80ece",
+    "parsed_label": null,
+    "invalid_format": true,
+    "score": 0.0
+  },
+  {
+    "question_id": "q043",
+    "config_id": "static_kv8",
+    "raw_sha256": "c4da5bfc0327761a7fbec69a38ab1a5b9a53b8259e73a95b2dbd65136814ce34",
+    "parsed_label": null,
+    "invalid_format": true,
+    "score": 0.0
+  },
+  {
+    "question_id": "q043",
+    "config_id": "static_kv10",
+    "raw_sha256": "4246627dd91fabdb37144167f333fae28ac6e7e6d1371dfbb2eb71cc0a81f7ed",
+    "parsed_label": null,
+    "invalid_format": true,
+    "score": 0.0
+  },
+  {
+    "question_id": "q043",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "a49ab3954196ed61b1dc1026c49081c2b512516def6aa360b7eb3ad0106cde0a",
+    "parsed_label": null,
+    "invalid_format": true,
+    "score": 0.0
+  },
+  {
+    "question_id": "q043",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "4e85834f6596a3f0e1482819688b68149f61e0c12f0bfbe55d5e1831a03c1385",
+    "parsed_label": null,
+    "invalid_format": true,
+    "score": 0.0
+  },
+  {
+    "question_id": "q044",
+    "config_id": "origin",
+    "raw_sha256": "d84c1aeb4e23dee4d50419bd0ef4d9a03d43c0ab85871571a6bbf4a55131e21e",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q044",
+    "config_id": "static_kv8",
+    "raw_sha256": "d84c1aeb4e23dee4d50419bd0ef4d9a03d43c0ab85871571a6bbf4a55131e21e",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q044",
+    "config_id": "static_kv10",
+    "raw_sha256": "d84c1aeb4e23dee4d50419bd0ef4d9a03d43c0ab85871571a6bbf4a55131e21e",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q044",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "d84c1aeb4e23dee4d50419bd0ef4d9a03d43c0ab85871571a6bbf4a55131e21e",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q044",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "d84c1aeb4e23dee4d50419bd0ef4d9a03d43c0ab85871571a6bbf4a55131e21e",
+    "parsed_label": 4,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q045",
+    "config_id": "origin",
+    "raw_sha256": "7c3a5367a34785be88e680bb62ee108b15544ed1fe038a8f35ae4367498a2dd5",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q045",
+    "config_id": "static_kv8",
+    "raw_sha256": "7c3a5367a34785be88e680bb62ee108b15544ed1fe038a8f35ae4367498a2dd5",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q045",
+    "config_id": "static_kv10",
+    "raw_sha256": "7c3a5367a34785be88e680bb62ee108b15544ed1fe038a8f35ae4367498a2dd5",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q045",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "01c995f1382c43d3c8f4e264ec429ff6c2d84e19b1531f0660469ab7f7eb5468",
+    "parsed_label": null,
+    "invalid_format": true,
+    "score": 0.0
+  },
+  {
+    "question_id": "q045",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "7c3a5367a34785be88e680bb62ee108b15544ed1fe038a8f35ae4367498a2dd5",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q046",
+    "config_id": "origin",
+    "raw_sha256": "c909f107033f7112013596e3d7595b1b2902f10ca39a24908d7a06e6fe71f509",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q046",
+    "config_id": "static_kv8",
+    "raw_sha256": "c909f107033f7112013596e3d7595b1b2902f10ca39a24908d7a06e6fe71f509",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q046",
+    "config_id": "static_kv10",
+    "raw_sha256": "bb873ca1c7fdb185e0062442a27b69d01218af86022e53c14bedf76a2775ef8e",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q046",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "c909f107033f7112013596e3d7595b1b2902f10ca39a24908d7a06e6fe71f509",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q046",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "277da25149751ee2b1b3593ae432407151f766f5288360e2a3abadda23bb4223",
+    "parsed_label": null,
+    "invalid_format": true,
+    "score": 0.0
+  },
+  {
+    "question_id": "q047",
+    "config_id": "origin",
+    "raw_sha256": "1be7162ea726aa2db22f956b98276dae5cfa8437c71bba87081c150d3765c43a",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q047",
+    "config_id": "static_kv8",
+    "raw_sha256": "1be7162ea726aa2db22f956b98276dae5cfa8437c71bba87081c150d3765c43a",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q047",
+    "config_id": "static_kv10",
+    "raw_sha256": "1be7162ea726aa2db22f956b98276dae5cfa8437c71bba87081c150d3765c43a",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q047",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "1be7162ea726aa2db22f956b98276dae5cfa8437c71bba87081c150d3765c43a",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q047",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "1be7162ea726aa2db22f956b98276dae5cfa8437c71bba87081c150d3765c43a",
+    "parsed_label": 1,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q048",
+    "config_id": "origin",
+    "raw_sha256": "29899bbe19a5231c1b9b844dc2b6e3cff05f764fc181dd9aecadbded938a36df",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q048",
+    "config_id": "static_kv8",
+    "raw_sha256": "29899bbe19a5231c1b9b844dc2b6e3cff05f764fc181dd9aecadbded938a36df",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q048",
+    "config_id": "static_kv10",
+    "raw_sha256": "29899bbe19a5231c1b9b844dc2b6e3cff05f764fc181dd9aecadbded938a36df",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q048",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "29899bbe19a5231c1b9b844dc2b6e3cff05f764fc181dd9aecadbded938a36df",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q048",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "29899bbe19a5231c1b9b844dc2b6e3cff05f764fc181dd9aecadbded938a36df",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 0.0
+  },
+  {
+    "question_id": "q049",
+    "config_id": "origin",
+    "raw_sha256": "8e08bbbbb3590329faf5667494480308295cef4b3d1886023ca79effb5450ead",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q049",
+    "config_id": "static_kv8",
+    "raw_sha256": "8e08bbbbb3590329faf5667494480308295cef4b3d1886023ca79effb5450ead",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q049",
+    "config_id": "static_kv10",
+    "raw_sha256": "8e08bbbbb3590329faf5667494480308295cef4b3d1886023ca79effb5450ead",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q049",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "8e08bbbbb3590329faf5667494480308295cef4b3d1886023ca79effb5450ead",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q049",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "8e08bbbbb3590329faf5667494480308295cef4b3d1886023ca79effb5450ead",
+    "parsed_label": 3,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q050",
+    "config_id": "origin",
+    "raw_sha256": "9e844a86faa52c137f5d688bd6b655063a18f28f113f07dfa3411e86ad1118e2",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q050",
+    "config_id": "static_kv8",
+    "raw_sha256": "53e684aa11da73b69b9a31f8e67fe05a4c470e4ea5307a6002b074d66ccc4842",
+    "parsed_label": null,
+    "invalid_format": true,
+    "score": 0.0
+  },
+  {
+    "question_id": "q050",
+    "config_id": "static_kv10",
+    "raw_sha256": "9e844a86faa52c137f5d688bd6b655063a18f28f113f07dfa3411e86ad1118e2",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q050",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "36b684ea926aaa7280dac36fa5a5b0b171655ee88cbd95353042b1ea19cfb397",
+    "parsed_label": null,
+    "invalid_format": true,
+    "score": 0.0
+  },
+  {
+    "question_id": "q050",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "9e844a86faa52c137f5d688bd6b655063a18f28f113f07dfa3411e86ad1118e2",
+    "parsed_label": 2,
+    "invalid_format": false,
+    "score": 1.0
+  },
+  {
+    "question_id": "q051",
+    "config_id": "origin",
+    "raw_sha256": "cbfea5bf017909a2d544923418f40fbec0e252dd2c4520a26f7419e4f6a48047",
+    "invalid_format": false,
+    "score": 0.6,
+    "label": "C"
+  },
+  {
+    "question_id": "q051",
+    "config_id": "static_kv8",
+    "raw_sha256": "cbfea5bf017909a2d544923418f40fbec0e252dd2c4520a26f7419e4f6a48047",
+    "invalid_format": false,
+    "score": 0.6,
+    "label": "C"
+  },
+  {
+    "question_id": "q051",
+    "config_id": "static_kv10",
+    "raw_sha256": "cbfea5bf017909a2d544923418f40fbec0e252dd2c4520a26f7419e4f6a48047",
+    "invalid_format": false,
+    "score": 0.6,
+    "label": "C"
+  },
+  {
+    "question_id": "q051",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "cbfea5bf017909a2d544923418f40fbec0e252dd2c4520a26f7419e4f6a48047",
+    "invalid_format": false,
+    "score": 0.6,
+    "label": "C"
+  },
+  {
+    "question_id": "q051",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "cbfea5bf017909a2d544923418f40fbec0e252dd2c4520a26f7419e4f6a48047",
+    "invalid_format": false,
+    "score": 0.6,
+    "label": "C"
+  },
+  {
+    "question_id": "q052",
+    "config_id": "origin",
+    "raw_sha256": "7a7395fd3ef48b6fd5d4431a572020a3fa5249ee545a9891bc6790ef3c075ad7",
+    "invalid_format": false,
+    "score": 0.07692307692307691,
+    "label": "W"
+  },
+  {
+    "question_id": "q052",
+    "config_id": "static_kv8",
+    "raw_sha256": "c5f1bee30e947d6d7e612dc5ddd30b6ca51820fc36f229e164cf3209f3c27ef7",
+    "invalid_format": false,
+    "score": 0.35555555555555557,
+    "label": "P"
+  },
+  {
+    "question_id": "q052",
+    "config_id": "static_kv10",
+    "raw_sha256": "7a7395fd3ef48b6fd5d4431a572020a3fa5249ee545a9891bc6790ef3c075ad7",
+    "invalid_format": false,
+    "score": 0.07692307692307691,
+    "label": "W"
+  },
+  {
+    "question_id": "q052",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "7a7395fd3ef48b6fd5d4431a572020a3fa5249ee545a9891bc6790ef3c075ad7",
+    "invalid_format": false,
+    "score": 0.07692307692307691,
+    "label": "W"
+  },
+  {
+    "question_id": "q052",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "275b5dcbb49825a06a389e40e587c64fb646c425cdf6421aef53699fc7628fa4",
+    "invalid_format": false,
+    "score": 0.06666666666666667,
+    "label": "W"
+  },
+  {
+    "question_id": "q053",
+    "config_id": "origin",
+    "raw_sha256": "f9666cacc116cc4f8cefb8ea7d426e4202518e5cc35c99af8d80e0187a30a9f4",
+    "invalid_format": false,
+    "score": 0,
+    "label": "C"
+  },
+  {
+    "question_id": "q053",
+    "config_id": "static_kv8",
+    "raw_sha256": "f9666cacc116cc4f8cefb8ea7d426e4202518e5cc35c99af8d80e0187a30a9f4",
+    "invalid_format": false,
+    "score": 0,
+    "label": "C"
+  },
+  {
+    "question_id": "q053",
+    "config_id": "static_kv10",
+    "raw_sha256": "f9666cacc116cc4f8cefb8ea7d426e4202518e5cc35c99af8d80e0187a30a9f4",
+    "invalid_format": false,
+    "score": 0,
+    "label": "C"
+  },
+  {
+    "question_id": "q053",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "d86f8e7f39206f6681b276ff0d45a844620f4bfa07318b41ef7f18b2754136d9",
+    "invalid_format": false,
+    "score": 0.6666666666666666,
+    "label": "C"
+  },
+  {
+    "question_id": "q053",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "d86f8e7f39206f6681b276ff0d45a844620f4bfa07318b41ef7f18b2754136d9",
+    "invalid_format": false,
+    "score": 0.6666666666666666,
+    "label": "C"
+  },
+  {
+    "question_id": "q054",
+    "config_id": "origin",
+    "raw_sha256": "57502d4daeab7e5e21a20553c0616835888bd623cd47e57f415537d8a2030dec",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q054",
+    "config_id": "static_kv8",
+    "raw_sha256": "57502d4daeab7e5e21a20553c0616835888bd623cd47e57f415537d8a2030dec",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q054",
+    "config_id": "static_kv10",
+    "raw_sha256": "57502d4daeab7e5e21a20553c0616835888bd623cd47e57f415537d8a2030dec",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q054",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "57502d4daeab7e5e21a20553c0616835888bd623cd47e57f415537d8a2030dec",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q054",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "57502d4daeab7e5e21a20553c0616835888bd623cd47e57f415537d8a2030dec",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q055",
+    "config_id": "origin",
+    "raw_sha256": "5588afb2e7dbde8e558897e50e24ed7881c2a58e296940f50bdb7f22f20aa6e6",
+    "invalid_format": false,
+    "score": 0.08695652173913043,
+    "label": "W"
+  },
+  {
+    "question_id": "q055",
+    "config_id": "static_kv8",
+    "raw_sha256": "00d229b7ec008fab7dca6ae9f182d36400db20f57fafd98e631055d2e3daef95",
+    "invalid_format": false,
+    "score": 0.8148148148148148,
+    "label": "C"
+  },
+  {
+    "question_id": "q055",
+    "config_id": "static_kv10",
+    "raw_sha256": "a21480ab5f7582ff98f1fc4d0043558fb8d8f98bcf9d50fea2fcd3a5fb200410",
+    "invalid_format": false,
+    "score": 0.7333333333333334,
+    "label": "C"
+  },
+  {
+    "question_id": "q055",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "2d089eb3aa1c1cbd9fc93c45c5ddebfa25094ca4415ccca4023a1ecc1bb95a5c",
+    "invalid_format": false,
+    "score": 0.6666666666666666,
+    "label": "C"
+  },
+  {
+    "question_id": "q055",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "b7a8fef131e4fe7207c4179b28ace5e45b1f28bdd65ed4ec242c07c1f5331e68",
+    "invalid_format": false,
+    "score": 0.25,
+    "label": "W"
+  },
+  {
+    "question_id": "q056",
+    "config_id": "origin",
+    "raw_sha256": "31691d94cda5e7b46eceb1950cd43fa1a7c05ad723ae5b6e5a419254e8b309e7",
+    "invalid_format": false,
+    "score": 0.125,
+    "label": "C"
+  },
+  {
+    "question_id": "q056",
+    "config_id": "static_kv8",
+    "raw_sha256": "5219eb0ce2db1d86b7fc252ba7bd0db080863324597941a596f7ec6707e594d9",
+    "invalid_format": false,
+    "score": 0.4615384615384615,
+    "label": "P"
+  },
+  {
+    "question_id": "q056",
+    "config_id": "static_kv10",
+    "raw_sha256": "3e3f5415540af35d6a03cb9616f390317c9e915381aa595842c57cbfc4dbce6f",
+    "invalid_format": false,
+    "score": 0.30769230769230765,
+    "label": "P"
+  },
+  {
+    "question_id": "q056",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "1aa63466eebc818ad1d7f450a6ae5eedd9f1de5d1e327a8fc131a711093727c9",
+    "invalid_format": false,
+    "score": 0.30769230769230765,
+    "label": "P"
+  },
+  {
+    "question_id": "q056",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "1f671a1b23c7ec3b87e9d8576ed67a1dea3490c6f810e96dc92495cdbe1534f1",
+    "invalid_format": false,
+    "score": 0.5454545454545454,
+    "label": "P"
+  },
+  {
+    "question_id": "q057",
+    "config_id": "origin",
+    "raw_sha256": "9ba014e2406c2880c5296994fa1cbd829a11e6a53ce563520a00331a815285e8",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q057",
+    "config_id": "static_kv8",
+    "raw_sha256": "9ba014e2406c2880c5296994fa1cbd829a11e6a53ce563520a00331a815285e8",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q057",
+    "config_id": "static_kv10",
+    "raw_sha256": "9ba014e2406c2880c5296994fa1cbd829a11e6a53ce563520a00331a815285e8",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q057",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "9ba014e2406c2880c5296994fa1cbd829a11e6a53ce563520a00331a815285e8",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q057",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "9ba014e2406c2880c5296994fa1cbd829a11e6a53ce563520a00331a815285e8",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q058",
+    "config_id": "origin",
+    "raw_sha256": "cf63d5780844fc8c01ab5c0dfda866e81be85975903c944a52d03fd2675b3a24",
+    "invalid_format": false,
+    "score": 0.8,
+    "label": "C"
+  },
+  {
+    "question_id": "q058",
+    "config_id": "static_kv8",
+    "raw_sha256": "3e5d6f15124b04f12c9221b2bf739e4467e97e8a4d0804d3e38c184296f1c89d",
+    "invalid_format": false,
+    "score": 0.6666666666666666,
+    "label": "C"
+  },
+  {
+    "question_id": "q058",
+    "config_id": "static_kv10",
+    "raw_sha256": "80c3661b8a1963737732785b058eb88dbb46cb7b6ad682f8c18f50c24ee17259",
+    "invalid_format": false,
+    "score": 0.31578947368421056,
+    "label": "C"
+  },
+  {
+    "question_id": "q058",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "ff968bee4264017839e1a1508690b4f215a0d5168c05776c527aa71c9bea579c",
+    "invalid_format": false,
+    "score": 0.6857142857142857,
+    "label": "C"
+  },
+  {
+    "question_id": "q058",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "3e5d6f15124b04f12c9221b2bf739e4467e97e8a4d0804d3e38c184296f1c89d",
+    "invalid_format": false,
+    "score": 0.6666666666666666,
+    "label": "C"
+  },
+  {
+    "question_id": "q059",
+    "config_id": "origin",
+    "raw_sha256": "d56089eb7576daac1c9a0a14e3980a35b509bb83410b3c34d6238fd8c16c5074",
+    "invalid_format": false,
+    "score": 0.47058823529411764,
+    "label": "P"
+  },
+  {
+    "question_id": "q059",
+    "config_id": "static_kv8",
+    "raw_sha256": "9b5114d9a9ed95c9842c6101fd20acafc89333ca3dc0943158e170b8c1826f6a",
+    "invalid_format": false,
+    "score": 0.45,
+    "label": "P"
+  },
+  {
+    "question_id": "q059",
+    "config_id": "static_kv10",
+    "raw_sha256": "8faca4c492011222f939387a7c791d4afbdca2c8354328f88ade24a036f58a7b",
+    "invalid_format": false,
+    "score": 0.06666666666666667,
+    "label": "W"
+  },
+  {
+    "question_id": "q059",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "30af0f9d4927f224ab9cfb0f4aba5f3fa8f37102200e86d8d00dec46637c4734",
+    "invalid_format": false,
+    "score": 0.6,
+    "label": "P"
+  },
+  {
+    "question_id": "q059",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "d6e308887a194fe6cdd11adf7d84eba03bbbdf8539cb3dc877a93f1bbb31bd0e",
+    "invalid_format": false,
+    "score": 0.7333333333333334,
+    "label": "C"
+  },
+  {
+    "question_id": "q060",
+    "config_id": "origin",
+    "raw_sha256": "040d7809e84d15c2696534a5eb4229c3eb6285fb37bfa8cf443077c88aa2fdcd",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q060",
+    "config_id": "static_kv8",
+    "raw_sha256": "040d7809e84d15c2696534a5eb4229c3eb6285fb37bfa8cf443077c88aa2fdcd",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q060",
+    "config_id": "static_kv10",
+    "raw_sha256": "040d7809e84d15c2696534a5eb4229c3eb6285fb37bfa8cf443077c88aa2fdcd",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q060",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "040d7809e84d15c2696534a5eb4229c3eb6285fb37bfa8cf443077c88aa2fdcd",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q060",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "040d7809e84d15c2696534a5eb4229c3eb6285fb37bfa8cf443077c88aa2fdcd",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q061",
+    "config_id": "origin",
+    "raw_sha256": "97c742b0bb87fd62902332752279c0b1e18591071caad29d390f19cd82597fbc",
+    "invalid_format": false,
+    "score": 0.7368421052631579,
+    "label": "C"
+  },
+  {
+    "question_id": "q061",
+    "config_id": "static_kv8",
+    "raw_sha256": "97c742b0bb87fd62902332752279c0b1e18591071caad29d390f19cd82597fbc",
+    "invalid_format": false,
+    "score": 0.7368421052631579,
+    "label": "C"
+  },
+  {
+    "question_id": "q061",
+    "config_id": "static_kv10",
+    "raw_sha256": "97c742b0bb87fd62902332752279c0b1e18591071caad29d390f19cd82597fbc",
+    "invalid_format": false,
+    "score": 0.7368421052631579,
+    "label": "C"
+  },
+  {
+    "question_id": "q061",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "97c742b0bb87fd62902332752279c0b1e18591071caad29d390f19cd82597fbc",
+    "invalid_format": false,
+    "score": 0.7368421052631579,
+    "label": "C"
+  },
+  {
+    "question_id": "q061",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "97c742b0bb87fd62902332752279c0b1e18591071caad29d390f19cd82597fbc",
+    "invalid_format": false,
+    "score": 0.7368421052631579,
+    "label": "C"
+  },
+  {
+    "question_id": "q062",
+    "config_id": "origin",
+    "raw_sha256": "17b5060064de957b6044b2c2d7db4909d036499b096d306175e78d924f9cb9f0",
+    "invalid_format": false,
+    "score": 0.21052631578947367,
+    "label": "C"
+  },
+  {
+    "question_id": "q062",
+    "config_id": "static_kv8",
+    "raw_sha256": "20e2c56d2562de477001134d7906d5e4d71ee03926a6e279a5a08575032c6eae",
+    "invalid_format": false,
+    "score": 0.1739130434782609,
+    "label": "C"
+  },
+  {
+    "question_id": "q062",
+    "config_id": "static_kv10",
+    "raw_sha256": "b521c74e6fd7eb5cc33262707252eb9024725eafaae0facc91538b3cd7da0296",
+    "invalid_format": false,
+    "score": 0.26666666666666666,
+    "label": "C"
+  },
+  {
+    "question_id": "q062",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "20e2c56d2562de477001134d7906d5e4d71ee03926a6e279a5a08575032c6eae",
+    "invalid_format": false,
+    "score": 0.1739130434782609,
+    "label": "C"
+  },
+  {
+    "question_id": "q062",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "b006d24a411c99664df9d9c63056ac107c35ee07160224eaa8deeeb32edc5b1e",
+    "invalid_format": false,
+    "score": 0.25806451612903225,
+    "label": "C"
+  },
+  {
+    "question_id": "q063",
+    "config_id": "origin",
+    "raw_sha256": "631097f323224cafbf25738d6ff355a925847714c60c9b94df55902e4f930818",
+    "invalid_format": false,
+    "score": 0.5454545454545454,
+    "label": "C"
+  },
+  {
+    "question_id": "q063",
+    "config_id": "static_kv8",
+    "raw_sha256": "631097f323224cafbf25738d6ff355a925847714c60c9b94df55902e4f930818",
+    "invalid_format": false,
+    "score": 0.5454545454545454,
+    "label": "C"
+  },
+  {
+    "question_id": "q063",
+    "config_id": "static_kv10",
+    "raw_sha256": "631097f323224cafbf25738d6ff355a925847714c60c9b94df55902e4f930818",
+    "invalid_format": false,
+    "score": 0.5454545454545454,
+    "label": "C"
+  },
+  {
+    "question_id": "q063",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "6377b3b5dcfba084a7fd7be60ce4acd6a21668d738d3b531ac16680e6d9dde65",
+    "invalid_format": false,
+    "score": 0.36363636363636365,
+    "label": "W"
+  },
+  {
+    "question_id": "q063",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "631097f323224cafbf25738d6ff355a925847714c60c9b94df55902e4f930818",
+    "invalid_format": false,
+    "score": 0.5454545454545454,
+    "label": "C"
+  },
+  {
+    "question_id": "q064",
+    "config_id": "origin",
+    "raw_sha256": "476bc82f58cc8ebf27566c108abb880aa53748d525f2617b767d2a7e97668b78",
+    "invalid_format": false,
+    "score": 0,
+    "label": "C"
+  },
+  {
+    "question_id": "q064",
+    "config_id": "static_kv8",
+    "raw_sha256": "476bc82f58cc8ebf27566c108abb880aa53748d525f2617b767d2a7e97668b78",
+    "invalid_format": false,
+    "score": 0,
+    "label": "C"
+  },
+  {
+    "question_id": "q064",
+    "config_id": "static_kv10",
+    "raw_sha256": "476bc82f58cc8ebf27566c108abb880aa53748d525f2617b767d2a7e97668b78",
+    "invalid_format": false,
+    "score": 0,
+    "label": "C"
+  },
+  {
+    "question_id": "q064",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "476bc82f58cc8ebf27566c108abb880aa53748d525f2617b767d2a7e97668b78",
+    "invalid_format": false,
+    "score": 0,
+    "label": "C"
+  },
+  {
+    "question_id": "q064",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "476bc82f58cc8ebf27566c108abb880aa53748d525f2617b767d2a7e97668b78",
+    "invalid_format": false,
+    "score": 0,
+    "label": "C"
+  },
+  {
+    "question_id": "q065",
+    "config_id": "origin",
+    "raw_sha256": "09a1f038808f4ee5d9b619255fbcf3c66b7788ae16a5599a8d606f791137e039",
+    "invalid_format": false,
+    "score": 0.19047619047619047,
+    "label": "C"
+  },
+  {
+    "question_id": "q065",
+    "config_id": "static_kv8",
+    "raw_sha256": "09a1f038808f4ee5d9b619255fbcf3c66b7788ae16a5599a8d606f791137e039",
+    "invalid_format": false,
+    "score": 0.19047619047619047,
+    "label": "C"
+  },
+  {
+    "question_id": "q065",
+    "config_id": "static_kv10",
+    "raw_sha256": "09a1f038808f4ee5d9b619255fbcf3c66b7788ae16a5599a8d606f791137e039",
+    "invalid_format": false,
+    "score": 0.19047619047619047,
+    "label": "C"
+  },
+  {
+    "question_id": "q065",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "09a1f038808f4ee5d9b619255fbcf3c66b7788ae16a5599a8d606f791137e039",
+    "invalid_format": false,
+    "score": 0.19047619047619047,
+    "label": "C"
+  },
+  {
+    "question_id": "q065",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "09a1f038808f4ee5d9b619255fbcf3c66b7788ae16a5599a8d606f791137e039",
+    "invalid_format": false,
+    "score": 0.19047619047619047,
+    "label": "C"
+  },
+  {
+    "question_id": "q066",
+    "config_id": "origin",
+    "raw_sha256": "7b40d41e6b3cfd44ffe64c2b98d4dc876de0f6d1504138995f70c3adeeb5a28c",
+    "invalid_format": false,
+    "score": 0.35714285714285715,
+    "label": "C"
+  },
+  {
+    "question_id": "q066",
+    "config_id": "static_kv8",
+    "raw_sha256": "6a6bc4f31c25fb6ba01300b813e586c9358b3c5142c55d7ced10cf83b4cbd127",
+    "invalid_format": false,
+    "score": 0.3404255319148936,
+    "label": "C"
+  },
+  {
+    "question_id": "q066",
+    "config_id": "static_kv10",
+    "raw_sha256": "b7ec080b0d7358892973c56b9ba75fa7723b3366c877d9b95dc6202ab680bf22",
+    "invalid_format": false,
+    "score": 0.24,
+    "label": "C"
+  },
+  {
+    "question_id": "q066",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "6a6bc4f31c25fb6ba01300b813e586c9358b3c5142c55d7ced10cf83b4cbd127",
+    "invalid_format": false,
+    "score": 0.3404255319148936,
+    "label": "C"
+  },
+  {
+    "question_id": "q066",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "b7ec080b0d7358892973c56b9ba75fa7723b3366c877d9b95dc6202ab680bf22",
+    "invalid_format": false,
+    "score": 0.24,
+    "label": "C"
+  },
+  {
+    "question_id": "q067",
+    "config_id": "origin",
+    "raw_sha256": "56ca3d0734192e248cc24a848b63325be11871df06c6868b4b2725ae8732ed59",
+    "invalid_format": false,
+    "score": 0.33333333333333337,
+    "label": "C"
+  },
+  {
+    "question_id": "q067",
+    "config_id": "static_kv8",
+    "raw_sha256": "6235170bcbb8e187965e1630ab69803da398623da1c2128736d5cd61a37c6ff2",
+    "invalid_format": false,
+    "score": 0.6153846153846153,
+    "label": "C"
+  },
+  {
+    "question_id": "q067",
+    "config_id": "static_kv10",
+    "raw_sha256": "6235170bcbb8e187965e1630ab69803da398623da1c2128736d5cd61a37c6ff2",
+    "invalid_format": false,
+    "score": 0.6153846153846153,
+    "label": "C"
+  },
+  {
+    "question_id": "q067",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "56ca3d0734192e248cc24a848b63325be11871df06c6868b4b2725ae8732ed59",
+    "invalid_format": false,
+    "score": 0.33333333333333337,
+    "label": "C"
+  },
+  {
+    "question_id": "q067",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "6235170bcbb8e187965e1630ab69803da398623da1c2128736d5cd61a37c6ff2",
+    "invalid_format": false,
+    "score": 0.6153846153846153,
+    "label": "C"
+  },
+  {
+    "question_id": "q068",
+    "config_id": "origin",
+    "raw_sha256": "bc71da5bc9997461bf0ff62ef1c93199a7f64717273f32ec490542ab85643937",
+    "invalid_format": false,
+    "score": 0.2727272727272727,
+    "label": "C"
+  },
+  {
+    "question_id": "q068",
+    "config_id": "static_kv8",
+    "raw_sha256": "bc71da5bc9997461bf0ff62ef1c93199a7f64717273f32ec490542ab85643937",
+    "invalid_format": false,
+    "score": 0.2727272727272727,
+    "label": "C"
+  },
+  {
+    "question_id": "q068",
+    "config_id": "static_kv10",
+    "raw_sha256": "bc71da5bc9997461bf0ff62ef1c93199a7f64717273f32ec490542ab85643937",
+    "invalid_format": false,
+    "score": 0.2727272727272727,
+    "label": "C"
+  },
+  {
+    "question_id": "q068",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "bc71da5bc9997461bf0ff62ef1c93199a7f64717273f32ec490542ab85643937",
+    "invalid_format": false,
+    "score": 0.2727272727272727,
+    "label": "C"
+  },
+  {
+    "question_id": "q068",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "bc71da5bc9997461bf0ff62ef1c93199a7f64717273f32ec490542ab85643937",
+    "invalid_format": false,
+    "score": 0.2727272727272727,
+    "label": "C"
+  },
+  {
+    "question_id": "q069",
+    "config_id": "origin",
+    "raw_sha256": "7c76e91b1e017534b666c94543fbbbece4d5e20d5df69475e8d2214f90c9230c",
+    "invalid_format": false,
+    "score": 0.5714285714285715,
+    "label": "C"
+  },
+  {
+    "question_id": "q069",
+    "config_id": "static_kv8",
+    "raw_sha256": "e2d36fd484c4613dd5124c31a376b522a100d76b1f0e9efb0c12c341070b85c8",
+    "invalid_format": false,
+    "score": 0.761904761904762,
+    "label": "C"
+  },
+  {
+    "question_id": "q069",
+    "config_id": "static_kv10",
+    "raw_sha256": "7c76e91b1e017534b666c94543fbbbece4d5e20d5df69475e8d2214f90c9230c",
+    "invalid_format": false,
+    "score": 0.5714285714285715,
+    "label": "C"
+  },
+  {
+    "question_id": "q069",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "6b411053f3173ef5817eba3167f76127d979c56a86c2aaca35d41afba8fe20a6",
+    "invalid_format": false,
+    "score": 0.34782608695652173,
+    "label": "C"
+  },
+  {
+    "question_id": "q069",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "d7542420a948936dd9dafeee106a57b148e24bdefa5dcf00cbe30bdd519988ab",
+    "invalid_format": false,
+    "score": 0.9600000000000001,
+    "label": "C"
+  },
+  {
+    "question_id": "q070",
+    "config_id": "origin",
+    "raw_sha256": "32d2140f1879d5d4977bfff42585d424ccefa41398665881b66e46d2e37d07dd",
+    "invalid_format": false,
+    "score": 0.8571428571428571,
+    "label": "C"
+  },
+  {
+    "question_id": "q070",
+    "config_id": "static_kv8",
+    "raw_sha256": "32d2140f1879d5d4977bfff42585d424ccefa41398665881b66e46d2e37d07dd",
+    "invalid_format": false,
+    "score": 0.8571428571428571,
+    "label": "C"
+  },
+  {
+    "question_id": "q070",
+    "config_id": "static_kv10",
+    "raw_sha256": "c5bdaca6de83358f7699878c38a3d3e5e43152b4cde88e643592dc58a11c8273",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q070",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "c5bdaca6de83358f7699878c38a3d3e5e43152b4cde88e643592dc58a11c8273",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q070",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "32d2140f1879d5d4977bfff42585d424ccefa41398665881b66e46d2e37d07dd",
+    "invalid_format": false,
+    "score": 0.8571428571428571,
+    "label": "C"
+  },
+  {
+    "question_id": "q071",
+    "config_id": "origin",
+    "raw_sha256": "ef9c581e5c9eb81f377424d28786f3d3a4a187b221c201b31cfe21a802be0da8",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q071",
+    "config_id": "static_kv8",
+    "raw_sha256": "bdbce4a433c16d33deb43e906db884e630c192a4848c0159134658f6ec56472b",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q071",
+    "config_id": "static_kv10",
+    "raw_sha256": "4798982b6a7da27ce1b3db86e7c7d8103bc1e14eb1f36706acf975a67936f37a",
+    "invalid_format": false,
+    "score": 0,
+    "label": "C"
+  },
+  {
+    "question_id": "q071",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "9552383c1a1398847a13999395fa41a916d4def8e3cff48c0d6e0a33fe9cd560",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q071",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "ef9c581e5c9eb81f377424d28786f3d3a4a187b221c201b31cfe21a802be0da8",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q072",
+    "config_id": "origin",
+    "raw_sha256": "3856e1212178efaa599b3c6f4062260e954a472c07fa10d8e7ea53b567fa2c97",
+    "invalid_format": false,
+    "score": 0.4444444444444445,
+    "label": "P"
+  },
+  {
+    "question_id": "q072",
+    "config_id": "static_kv8",
+    "raw_sha256": "3856e1212178efaa599b3c6f4062260e954a472c07fa10d8e7ea53b567fa2c97",
+    "invalid_format": false,
+    "score": 0.4444444444444445,
+    "label": "P"
+  },
+  {
+    "question_id": "q072",
+    "config_id": "static_kv10",
+    "raw_sha256": "3856e1212178efaa599b3c6f4062260e954a472c07fa10d8e7ea53b567fa2c97",
+    "invalid_format": false,
+    "score": 0.4444444444444445,
+    "label": "P"
+  },
+  {
+    "question_id": "q072",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "14f1d5d289a5b0bd4fca9ef51b9814038e5a375aa058c887368d7ef83bad2543",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q072",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "3856e1212178efaa599b3c6f4062260e954a472c07fa10d8e7ea53b567fa2c97",
+    "invalid_format": false,
+    "score": 0.4444444444444445,
+    "label": "P"
+  },
+  {
+    "question_id": "q073",
+    "config_id": "origin",
+    "raw_sha256": "47d20c96f8c2c43e41bd263572dbc0a3a0815db98e705ea643cdc7db0e56fc3a",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q073",
+    "config_id": "static_kv8",
+    "raw_sha256": "55a728bc0f290dc12239b9014a4832a291897fe9f1ac3c82c007574d0cf5bc24",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q073",
+    "config_id": "static_kv10",
+    "raw_sha256": "55a728bc0f290dc12239b9014a4832a291897fe9f1ac3c82c007574d0cf5bc24",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q073",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "55a728bc0f290dc12239b9014a4832a291897fe9f1ac3c82c007574d0cf5bc24",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q073",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "55a728bc0f290dc12239b9014a4832a291897fe9f1ac3c82c007574d0cf5bc24",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q074",
+    "config_id": "origin",
+    "raw_sha256": "39a3ee910845034dc1de4ae7b3812d8f005a59727904519eaea631f458c4b9e4",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q074",
+    "config_id": "static_kv8",
+    "raw_sha256": "39a3ee910845034dc1de4ae7b3812d8f005a59727904519eaea631f458c4b9e4",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q074",
+    "config_id": "static_kv10",
+    "raw_sha256": "39a3ee910845034dc1de4ae7b3812d8f005a59727904519eaea631f458c4b9e4",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q074",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "39a3ee910845034dc1de4ae7b3812d8f005a59727904519eaea631f458c4b9e4",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q074",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "39a3ee910845034dc1de4ae7b3812d8f005a59727904519eaea631f458c4b9e4",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q075",
+    "config_id": "origin",
+    "raw_sha256": "ab496a2a40e46c93fa7d710649be603537947f4f3ea4febdb459f8b315a488cb",
+    "invalid_format": false,
+    "score": 0.16666666666666666,
+    "label": "C"
+  },
+  {
+    "question_id": "q075",
+    "config_id": "static_kv8",
+    "raw_sha256": "81b52aad3b222738157cc2aa13d714d1493d5b9950a1700216110730b0b96fff",
+    "invalid_format": false,
+    "score": 0.1904761904761905,
+    "label": "C"
+  },
+  {
+    "question_id": "q075",
+    "config_id": "static_kv10",
+    "raw_sha256": "ab496a2a40e46c93fa7d710649be603537947f4f3ea4febdb459f8b315a488cb",
+    "invalid_format": false,
+    "score": 0.16666666666666666,
+    "label": "C"
+  },
+  {
+    "question_id": "q075",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "81b52aad3b222738157cc2aa13d714d1493d5b9950a1700216110730b0b96fff",
+    "invalid_format": false,
+    "score": 0.1904761904761905,
+    "label": "C"
+  },
+  {
+    "question_id": "q075",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "81b52aad3b222738157cc2aa13d714d1493d5b9950a1700216110730b0b96fff",
+    "invalid_format": false,
+    "score": 0.1904761904761905,
+    "label": "C"
+  },
+  {
+    "question_id": "q076",
+    "config_id": "origin",
+    "raw_sha256": "41287064a7351eb4ff6618401358c197563cdb3232dbbdcc8d36fc88cc066a9e",
+    "invalid_format": false,
+    "score": 0.08,
+    "label": "W"
+  },
+  {
+    "question_id": "q076",
+    "config_id": "static_kv8",
+    "raw_sha256": "06ea3a80a782833596dd49f076574548cb48ea06008a6a07d381a71e381a895f",
+    "invalid_format": false,
+    "score": 0.10256410256410257,
+    "label": "W"
+  },
+  {
+    "question_id": "q076",
+    "config_id": "static_kv10",
+    "raw_sha256": "c34193b10a678d593f341101ea0f2c4629ca5fdae7174bdfc37bc24a07798e5e",
+    "invalid_format": false,
+    "score": 0.2,
+    "label": "W"
+  },
+  {
+    "question_id": "q076",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "8d4c7db0be612cb00f07ed08355e4d6bb2ad5255090f4d14dd0c6b7cddd504cc",
+    "invalid_format": false,
+    "score": 0.2105263157894737,
+    "label": "W"
+  },
+  {
+    "question_id": "q076",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "1c3005d1c0b949ecfd18f5e8ec2930993b32b6e4f75b2caa5ee1833587100b26",
+    "invalid_format": false,
+    "score": 0.06451612903225808,
+    "label": "W"
+  },
+  {
+    "question_id": "q077",
+    "config_id": "origin",
+    "raw_sha256": "6e3fb54712f8e8c1fda6cc01f334a1c07c0e3d78f32e0a1551b3cbb4a67f9b69",
+    "invalid_format": false,
+    "score": 0.19999999999999998,
+    "label": "C"
+  },
+  {
+    "question_id": "q077",
+    "config_id": "static_kv8",
+    "raw_sha256": "6e3fb54712f8e8c1fda6cc01f334a1c07c0e3d78f32e0a1551b3cbb4a67f9b69",
+    "invalid_format": false,
+    "score": 0.19999999999999998,
+    "label": "C"
+  },
+  {
+    "question_id": "q077",
+    "config_id": "static_kv10",
+    "raw_sha256": "6e3fb54712f8e8c1fda6cc01f334a1c07c0e3d78f32e0a1551b3cbb4a67f9b69",
+    "invalid_format": false,
+    "score": 0.19999999999999998,
+    "label": "C"
+  },
+  {
+    "question_id": "q077",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "6e3fb54712f8e8c1fda6cc01f334a1c07c0e3d78f32e0a1551b3cbb4a67f9b69",
+    "invalid_format": false,
+    "score": 0.19999999999999998,
+    "label": "C"
+  },
+  {
+    "question_id": "q077",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "6e3fb54712f8e8c1fda6cc01f334a1c07c0e3d78f32e0a1551b3cbb4a67f9b69",
+    "invalid_format": false,
+    "score": 0.19999999999999998,
+    "label": "C"
+  },
+  {
+    "question_id": "q078",
+    "config_id": "origin",
+    "raw_sha256": "25c6d9757e3331109beea5d8c90721444ead65d42ef57e08a5130fec2b1d224e",
+    "invalid_format": false,
+    "score": 0.8333333333333334,
+    "label": "C"
+  },
+  {
+    "question_id": "q078",
+    "config_id": "static_kv8",
+    "raw_sha256": "25c6d9757e3331109beea5d8c90721444ead65d42ef57e08a5130fec2b1d224e",
+    "invalid_format": false,
+    "score": 0.8333333333333334,
+    "label": "C"
+  },
+  {
+    "question_id": "q078",
+    "config_id": "static_kv10",
+    "raw_sha256": "25c6d9757e3331109beea5d8c90721444ead65d42ef57e08a5130fec2b1d224e",
+    "invalid_format": false,
+    "score": 0.8333333333333334,
+    "label": "C"
+  },
+  {
+    "question_id": "q078",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "25c6d9757e3331109beea5d8c90721444ead65d42ef57e08a5130fec2b1d224e",
+    "invalid_format": false,
+    "score": 0.8333333333333334,
+    "label": "C"
+  },
+  {
+    "question_id": "q078",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "25c6d9757e3331109beea5d8c90721444ead65d42ef57e08a5130fec2b1d224e",
+    "invalid_format": false,
+    "score": 0.8333333333333334,
+    "label": "C"
+  },
+  {
+    "question_id": "q079",
+    "config_id": "origin",
+    "raw_sha256": "99159b9e08d68879339f6d1e33f080d6132ee60cc9a8a124d8eeb257c2a351be",
+    "invalid_format": false,
+    "score": 0,
+    "label": "W"
+  },
+  {
+    "question_id": "q079",
+    "config_id": "static_kv8",
+    "raw_sha256": "99159b9e08d68879339f6d1e33f080d6132ee60cc9a8a124d8eeb257c2a351be",
+    "invalid_format": false,
+    "score": 0,
+    "label": "W"
+  },
+  {
+    "question_id": "q079",
+    "config_id": "static_kv10",
+    "raw_sha256": "eaf5c70fce8b2a35f99ce3934f5423b12c8125639d0132c30490338e624c59e3",
+    "invalid_format": false,
+    "score": 0.4,
+    "label": "W"
+  },
+  {
+    "question_id": "q079",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "99159b9e08d68879339f6d1e33f080d6132ee60cc9a8a124d8eeb257c2a351be",
+    "invalid_format": false,
+    "score": 0,
+    "label": "W"
+  },
+  {
+    "question_id": "q079",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "eaf5c70fce8b2a35f99ce3934f5423b12c8125639d0132c30490338e624c59e3",
+    "invalid_format": false,
+    "score": 0.4,
+    "label": "W"
+  },
+  {
+    "question_id": "q080",
+    "config_id": "origin",
+    "raw_sha256": "7c23285368da2256d6d97127d0fa42a5c280e4541b8dd7b22b2369f50b2642c4",
+    "invalid_format": false,
+    "score": 0,
+    "label": "W"
+  },
+  {
+    "question_id": "q080",
+    "config_id": "static_kv8",
+    "raw_sha256": "92a8945171592141020f91d05e2b5d57ed6a802b5c997381309df2710d983bae",
+    "invalid_format": false,
+    "score": 0.15686274509803924,
+    "label": "W"
+  },
+  {
+    "question_id": "q080",
+    "config_id": "static_kv10",
+    "raw_sha256": "7c23285368da2256d6d97127d0fa42a5c280e4541b8dd7b22b2369f50b2642c4",
+    "invalid_format": false,
+    "score": 0,
+    "label": "W"
+  },
+  {
+    "question_id": "q080",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "4384c0e7c207f27370103d0489d1ea0247c284e19147c6b2149fd8bcf701ac02",
+    "invalid_format": false,
+    "score": 0.6,
+    "label": "W"
+  },
+  {
+    "question_id": "q080",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "4384c0e7c207f27370103d0489d1ea0247c284e19147c6b2149fd8bcf701ac02",
+    "invalid_format": false,
+    "score": 0.6,
+    "label": "W"
+  },
+  {
+    "question_id": "q081",
+    "config_id": "origin",
+    "raw_sha256": "e56cdecd8bd2b51d19065e6fc0e57f175ad990f4c83b92ee9b5fc0b61526af8b",
+    "invalid_format": false,
+    "score": 0,
+    "label": "P"
+  },
+  {
+    "question_id": "q081",
+    "config_id": "static_kv8",
+    "raw_sha256": "9ed559f32c60a653e46fc2d5be6b6bfc4e8c7927a3dc9d3fc22b34239e62b478",
+    "invalid_format": false,
+    "score": 0,
+    "label": "W"
+  },
+  {
+    "question_id": "q081",
+    "config_id": "static_kv10",
+    "raw_sha256": "9020959e359806374e2b1596dad95b71c986f42d904283f14ff4df6f5111b98c",
+    "invalid_format": false,
+    "score": 0,
+    "label": "W"
+  },
+  {
+    "question_id": "q081",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "fe305891c60d14e56cb144786d31d6957439c18d29b655ce0335f22ca27b00b9",
+    "invalid_format": false,
+    "score": 0,
+    "label": "W"
+  },
+  {
+    "question_id": "q081",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "12c10d96627494e526dd2caecacab2ffc4d6b43a4949938171c33bd8fa566a5d",
+    "invalid_format": false,
+    "score": 0,
+    "label": "W"
+  },
+  {
+    "question_id": "q082",
+    "config_id": "origin",
+    "raw_sha256": "f39b9f9218530f9ae2237b986f7bcccae95102af4f3fd0dde4a6f36991df5f23",
+    "invalid_format": false,
+    "score": 0.30769230769230765,
+    "label": "P"
+  },
+  {
+    "question_id": "q082",
+    "config_id": "static_kv8",
+    "raw_sha256": "4e365c06112e39c0b634a84cce0ab0789f8418b5b7d479905a94201f41665c58",
+    "invalid_format": false,
+    "score": 0.1818181818181818,
+    "label": "P"
+  },
+  {
+    "question_id": "q082",
+    "config_id": "static_kv10",
+    "raw_sha256": "ea941ae39c89d907f79026548bc306ea3253a6315e83295e16d61720edc2090e",
+    "invalid_format": false,
+    "score": 0.13333333333333333,
+    "label": "P"
+  },
+  {
+    "question_id": "q082",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "d3dcf13519661d16a01569b0b867f26477278f4d1b75a7e1adfd236223fbbbd6",
+    "invalid_format": false,
+    "score": 0,
+    "label": "P"
+  },
+  {
+    "question_id": "q082",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "a08490ea9e5ee08f2c0d924c85907d061dd535cbf4f50c3ab4c79d3ad613ba69",
+    "invalid_format": false,
+    "score": 0.13333333333333333,
+    "label": "P"
+  },
+  {
+    "question_id": "q083",
+    "config_id": "origin",
+    "raw_sha256": "5178bf1f127ff8bb3cd6c1c5e2d8df9cd0fc08137093e8cb53003a3edceda385",
+    "invalid_format": false,
+    "score": 0.5333333333333333,
+    "label": "P"
+  },
+  {
+    "question_id": "q083",
+    "config_id": "static_kv8",
+    "raw_sha256": "5178bf1f127ff8bb3cd6c1c5e2d8df9cd0fc08137093e8cb53003a3edceda385",
+    "invalid_format": false,
+    "score": 0.5333333333333333,
+    "label": "P"
+  },
+  {
+    "question_id": "q083",
+    "config_id": "static_kv10",
+    "raw_sha256": "5178bf1f127ff8bb3cd6c1c5e2d8df9cd0fc08137093e8cb53003a3edceda385",
+    "invalid_format": false,
+    "score": 0.5333333333333333,
+    "label": "P"
+  },
+  {
+    "question_id": "q083",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "5178bf1f127ff8bb3cd6c1c5e2d8df9cd0fc08137093e8cb53003a3edceda385",
+    "invalid_format": false,
+    "score": 0.5333333333333333,
+    "label": "P"
+  },
+  {
+    "question_id": "q083",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "5178bf1f127ff8bb3cd6c1c5e2d8df9cd0fc08137093e8cb53003a3edceda385",
+    "invalid_format": false,
+    "score": 0.5333333333333333,
+    "label": "P"
+  },
+  {
+    "question_id": "q084",
+    "config_id": "origin",
+    "raw_sha256": "9b73003850322fdbabb62e8781fde55f6e49f2a8ac8d1a9fb99536dbe0f440c6",
+    "invalid_format": false,
+    "score": 0.2222222222222222,
+    "label": "C"
+  },
+  {
+    "question_id": "q084",
+    "config_id": "static_kv8",
+    "raw_sha256": "9b73003850322fdbabb62e8781fde55f6e49f2a8ac8d1a9fb99536dbe0f440c6",
+    "invalid_format": false,
+    "score": 0.2222222222222222,
+    "label": "C"
+  },
+  {
+    "question_id": "q084",
+    "config_id": "static_kv10",
+    "raw_sha256": "9b73003850322fdbabb62e8781fde55f6e49f2a8ac8d1a9fb99536dbe0f440c6",
+    "invalid_format": false,
+    "score": 0.2222222222222222,
+    "label": "C"
+  },
+  {
+    "question_id": "q084",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "9b73003850322fdbabb62e8781fde55f6e49f2a8ac8d1a9fb99536dbe0f440c6",
+    "invalid_format": false,
+    "score": 0.2222222222222222,
+    "label": "C"
+  },
+  {
+    "question_id": "q084",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "f952c86cce77bfcb134575cce2d842a5ac8747fd515e8ebc36ba4b08db58d937",
+    "invalid_format": false,
+    "score": 0.47058823529411764,
+    "label": "C"
+  },
+  {
+    "question_id": "q085",
+    "config_id": "origin",
+    "raw_sha256": "c230a5f10ee8210e1ab72667282b9ef909b176ea37b06e11e0af053152b343ab",
+    "invalid_format": false,
+    "score": 0,
+    "label": "P"
+  },
+  {
+    "question_id": "q085",
+    "config_id": "static_kv8",
+    "raw_sha256": "7d65a75cde6aa0f9625b6a0cca7a404dc9fc8517b8c73d7d98e3e464646c906c",
+    "invalid_format": false,
+    "score": 0,
+    "label": "P"
+  },
+  {
+    "question_id": "q085",
+    "config_id": "static_kv10",
+    "raw_sha256": "c230a5f10ee8210e1ab72667282b9ef909b176ea37b06e11e0af053152b343ab",
+    "invalid_format": false,
+    "score": 0,
+    "label": "P"
+  },
+  {
+    "question_id": "q085",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "7d65a75cde6aa0f9625b6a0cca7a404dc9fc8517b8c73d7d98e3e464646c906c",
+    "invalid_format": false,
+    "score": 0,
+    "label": "P"
+  },
+  {
+    "question_id": "q085",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "c230a5f10ee8210e1ab72667282b9ef909b176ea37b06e11e0af053152b343ab",
+    "invalid_format": false,
+    "score": 0,
+    "label": "P"
+  },
+  {
+    "question_id": "q086",
+    "config_id": "origin",
+    "raw_sha256": "3aedf3f1c0437ac6bb08aa68065a1b2a06005e0b2f06c8899dba304b21b60876",
+    "invalid_format": false,
+    "score": 0.2222222222222222,
+    "label": "P"
+  },
+  {
+    "question_id": "q086",
+    "config_id": "static_kv8",
+    "raw_sha256": "be4192f3848a5013ba61e86a2d6b2a7dba967d1564cbe6ee624c5a0bbae7a3f4",
+    "invalid_format": false,
+    "score": 0.23255813953488372,
+    "label": "C"
+  },
+  {
+    "question_id": "q086",
+    "config_id": "static_kv10",
+    "raw_sha256": "babc795cbed42623671245f9f0754364ea12a5507536d7794cc4766fad90bcbb",
+    "invalid_format": false,
+    "score": 0.27027027027027023,
+    "label": "C"
+  },
+  {
+    "question_id": "q086",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "babc795cbed42623671245f9f0754364ea12a5507536d7794cc4766fad90bcbb",
+    "invalid_format": false,
+    "score": 0.27027027027027023,
+    "label": "C"
+  },
+  {
+    "question_id": "q086",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "be4192f3848a5013ba61e86a2d6b2a7dba967d1564cbe6ee624c5a0bbae7a3f4",
+    "invalid_format": false,
+    "score": 0.23255813953488372,
+    "label": "C"
+  },
+  {
+    "question_id": "q087",
+    "config_id": "origin",
+    "raw_sha256": "7e2dbd4938c66dacd0b457d710e810e088a88142729a6008b2be0d02fd91edd9",
+    "invalid_format": false,
+    "score": 0.8,
+    "label": "C"
+  },
+  {
+    "question_id": "q087",
+    "config_id": "static_kv8",
+    "raw_sha256": "7e2dbd4938c66dacd0b457d710e810e088a88142729a6008b2be0d02fd91edd9",
+    "invalid_format": false,
+    "score": 0.8,
+    "label": "C"
+  },
+  {
+    "question_id": "q087",
+    "config_id": "static_kv10",
+    "raw_sha256": "b712eee456c85c1d8560c90ac6f9f2b343c467125b90ed492d14710ecadb566e",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q087",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "b712eee456c85c1d8560c90ac6f9f2b343c467125b90ed492d14710ecadb566e",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q087",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "b712eee456c85c1d8560c90ac6f9f2b343c467125b90ed492d14710ecadb566e",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q088",
+    "config_id": "origin",
+    "raw_sha256": "b09723852d826146bb8128ae9f237b46353d4b87e5460d44acb66fb860d44fb3",
+    "invalid_format": false,
+    "score": 0.33333333333333337,
+    "label": "W"
+  },
+  {
+    "question_id": "q088",
+    "config_id": "static_kv8",
+    "raw_sha256": "976bdc1f18214e82f892ba8aa68bd03f64002640c70794ceb2ecdf701c638c2c",
+    "invalid_format": false,
+    "score": 0.4516129032258065,
+    "label": "W"
+  },
+  {
+    "question_id": "q088",
+    "config_id": "static_kv10",
+    "raw_sha256": "976bdc1f18214e82f892ba8aa68bd03f64002640c70794ceb2ecdf701c638c2c",
+    "invalid_format": false,
+    "score": 0.4516129032258065,
+    "label": "W"
+  },
+  {
+    "question_id": "q088",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "976bdc1f18214e82f892ba8aa68bd03f64002640c70794ceb2ecdf701c638c2c",
+    "invalid_format": false,
+    "score": 0.4516129032258065,
+    "label": "W"
+  },
+  {
+    "question_id": "q088",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "976bdc1f18214e82f892ba8aa68bd03f64002640c70794ceb2ecdf701c638c2c",
+    "invalid_format": false,
+    "score": 0.4516129032258065,
+    "label": "W"
+  },
+  {
+    "question_id": "q089",
+    "config_id": "origin",
+    "raw_sha256": "85625d67861617dc2c2cc37b4513f9a0a071dbb37ca1c355198c1b2497bda61e",
+    "invalid_format": false,
+    "score": 0.7499999999999999,
+    "label": "C"
+  },
+  {
+    "question_id": "q089",
+    "config_id": "static_kv8",
+    "raw_sha256": "fa47acf258e465460ffbf5f45475ada7e695ffcd1fc82988af3f8e8dd5103bde",
+    "invalid_format": false,
+    "score": 0.5217391304347826,
+    "label": "C"
+  },
+  {
+    "question_id": "q089",
+    "config_id": "static_kv10",
+    "raw_sha256": "267276860050800236c0d35ab851d2345ce00697222fbde416355b95e141edf1",
+    "invalid_format": false,
+    "score": 0.37499999999999994,
+    "label": "C"
+  },
+  {
+    "question_id": "q089",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "267276860050800236c0d35ab851d2345ce00697222fbde416355b95e141edf1",
+    "invalid_format": false,
+    "score": 0.37499999999999994,
+    "label": "C"
+  },
+  {
+    "question_id": "q089",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "267276860050800236c0d35ab851d2345ce00697222fbde416355b95e141edf1",
+    "invalid_format": false,
+    "score": 0.37499999999999994,
+    "label": "C"
+  },
+  {
+    "question_id": "q090",
+    "config_id": "origin",
+    "raw_sha256": "c3da33e2da4aa448e2e168858b6c1a45b617e820d1921b2dda56c4bc3d90d628",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q090",
+    "config_id": "static_kv8",
+    "raw_sha256": "c3da33e2da4aa448e2e168858b6c1a45b617e820d1921b2dda56c4bc3d90d628",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q090",
+    "config_id": "static_kv10",
+    "raw_sha256": "c3da33e2da4aa448e2e168858b6c1a45b617e820d1921b2dda56c4bc3d90d628",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q090",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "c3da33e2da4aa448e2e168858b6c1a45b617e820d1921b2dda56c4bc3d90d628",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q090",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "c3da33e2da4aa448e2e168858b6c1a45b617e820d1921b2dda56c4bc3d90d628",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q091",
+    "config_id": "origin",
+    "raw_sha256": "c88668b3431ed9ccbe4e14f61b2d94540ed9e6fb7f4b974b5e0fc421b14ea9d1",
+    "invalid_format": false,
+    "score": 0.375,
+    "label": "C"
+  },
+  {
+    "question_id": "q091",
+    "config_id": "static_kv8",
+    "raw_sha256": "c88668b3431ed9ccbe4e14f61b2d94540ed9e6fb7f4b974b5e0fc421b14ea9d1",
+    "invalid_format": false,
+    "score": 0.375,
+    "label": "C"
+  },
+  {
+    "question_id": "q091",
+    "config_id": "static_kv10",
+    "raw_sha256": "df76d9413ed928dc4e9e18cb632b7e3a7edda956523134b995489e075209923c",
+    "invalid_format": false,
+    "score": 0.9600000000000001,
+    "label": "C"
+  },
+  {
+    "question_id": "q091",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "c88668b3431ed9ccbe4e14f61b2d94540ed9e6fb7f4b974b5e0fc421b14ea9d1",
+    "invalid_format": false,
+    "score": 0.375,
+    "label": "C"
+  },
+  {
+    "question_id": "q091",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "c88668b3431ed9ccbe4e14f61b2d94540ed9e6fb7f4b974b5e0fc421b14ea9d1",
+    "invalid_format": false,
+    "score": 0.375,
+    "label": "C"
+  },
+  {
+    "question_id": "q093",
+    "config_id": "origin",
+    "raw_sha256": "22b7df35aedc740db1fbe3c784d4ccf06c336aee94f8cd2132090f93e5bd2dd4",
+    "invalid_format": false,
+    "score": 0.6250000000000001,
+    "label": "C"
+  },
+  {
+    "question_id": "q093",
+    "config_id": "static_kv8",
+    "raw_sha256": "22b7df35aedc740db1fbe3c784d4ccf06c336aee94f8cd2132090f93e5bd2dd4",
+    "invalid_format": false,
+    "score": 0.6250000000000001,
+    "label": "C"
+  },
+  {
+    "question_id": "q093",
+    "config_id": "static_kv10",
+    "raw_sha256": "22b7df35aedc740db1fbe3c784d4ccf06c336aee94f8cd2132090f93e5bd2dd4",
+    "invalid_format": false,
+    "score": 0.6250000000000001,
+    "label": "C"
+  },
+  {
+    "question_id": "q093",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "9226d3929654f393dd8cae5f6b5b934eb4dd6c86013f40e06145108ded47282a",
+    "invalid_format": false,
+    "score": 0.6250000000000001,
+    "label": "C"
+  },
+  {
+    "question_id": "q093",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "22b7df35aedc740db1fbe3c784d4ccf06c336aee94f8cd2132090f93e5bd2dd4",
+    "invalid_format": false,
+    "score": 0.6250000000000001,
+    "label": "C"
+  },
+  {
+    "question_id": "q094",
+    "config_id": "origin",
+    "raw_sha256": "cd681ca601fed09f7c53b788609ce1e77968731a0f84f2f09ff151116128b09c",
+    "invalid_format": false,
+    "score": 0,
+    "label": "C"
+  },
+  {
+    "question_id": "q094",
+    "config_id": "static_kv8",
+    "raw_sha256": "cd681ca601fed09f7c53b788609ce1e77968731a0f84f2f09ff151116128b09c",
+    "invalid_format": false,
+    "score": 0,
+    "label": "C"
+  },
+  {
+    "question_id": "q094",
+    "config_id": "static_kv10",
+    "raw_sha256": "cd681ca601fed09f7c53b788609ce1e77968731a0f84f2f09ff151116128b09c",
+    "invalid_format": false,
+    "score": 0,
+    "label": "C"
+  },
+  {
+    "question_id": "q094",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "cd681ca601fed09f7c53b788609ce1e77968731a0f84f2f09ff151116128b09c",
+    "invalid_format": false,
+    "score": 0,
+    "label": "C"
+  },
+  {
+    "question_id": "q094",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "1efa6ef299c9f783b8037e6ee4171ab4cb2a1f471f64512b03fa17431faa87d5",
+    "invalid_format": false,
+    "score": 0,
+    "label": "C"
+  },
+  {
+    "question_id": "q095",
+    "config_id": "origin",
+    "raw_sha256": "04fe97b04a15a99071bb5de351cb2dce83756b233b84cc07810a6a697758ba8b",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q095",
+    "config_id": "static_kv8",
+    "raw_sha256": "04fe97b04a15a99071bb5de351cb2dce83756b233b84cc07810a6a697758ba8b",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q095",
+    "config_id": "static_kv10",
+    "raw_sha256": "04fe97b04a15a99071bb5de351cb2dce83756b233b84cc07810a6a697758ba8b",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q095",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "04fe97b04a15a99071bb5de351cb2dce83756b233b84cc07810a6a697758ba8b",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q095",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "04fe97b04a15a99071bb5de351cb2dce83756b233b84cc07810a6a697758ba8b",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q096",
+    "config_id": "origin",
+    "raw_sha256": "d9222360ad7a0ae0ea893d126b0f470eb3f66e2c0535afa097eb575b8089f22d",
+    "invalid_format": false,
+    "score": 0.23529411764705882,
+    "label": "C"
+  },
+  {
+    "question_id": "q096",
+    "config_id": "static_kv8",
+    "raw_sha256": "444680d637a1ccbbd6a0e08aba03d0d9a8f58f0f11e31bffd9edeb00a1ba3b1b",
+    "invalid_format": false,
+    "score": 0.3333333333333333,
+    "label": "C"
+  },
+  {
+    "question_id": "q096",
+    "config_id": "static_kv10",
+    "raw_sha256": "444680d637a1ccbbd6a0e08aba03d0d9a8f58f0f11e31bffd9edeb00a1ba3b1b",
+    "invalid_format": false,
+    "score": 0.3333333333333333,
+    "label": "C"
+  },
+  {
+    "question_id": "q096",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "d9222360ad7a0ae0ea893d126b0f470eb3f66e2c0535afa097eb575b8089f22d",
+    "invalid_format": false,
+    "score": 0.23529411764705882,
+    "label": "C"
+  },
+  {
+    "question_id": "q096",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "d9222360ad7a0ae0ea893d126b0f470eb3f66e2c0535afa097eb575b8089f22d",
+    "invalid_format": false,
+    "score": 0.23529411764705882,
+    "label": "C"
+  },
+  {
+    "question_id": "q097",
+    "config_id": "origin",
+    "raw_sha256": "cdff19069785a958ad22cb9784c28ab1995315b9b1d830986340f154e1775f3c",
+    "invalid_format": false,
+    "score": 0,
+    "label": "W"
+  },
+  {
+    "question_id": "q097",
+    "config_id": "static_kv8",
+    "raw_sha256": "3dacf81ae83773cc1b19dad731e10a1d827d27da0fdf0ae6dbfb5b3002dce703",
+    "invalid_format": false,
+    "score": 0,
+    "label": "W"
+  },
+  {
+    "question_id": "q097",
+    "config_id": "static_kv10",
+    "raw_sha256": "3dacf81ae83773cc1b19dad731e10a1d827d27da0fdf0ae6dbfb5b3002dce703",
+    "invalid_format": false,
+    "score": 0,
+    "label": "W"
+  },
+  {
+    "question_id": "q097",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "3dacf81ae83773cc1b19dad731e10a1d827d27da0fdf0ae6dbfb5b3002dce703",
+    "invalid_format": false,
+    "score": 0,
+    "label": "W"
+  },
+  {
+    "question_id": "q097",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "3dacf81ae83773cc1b19dad731e10a1d827d27da0fdf0ae6dbfb5b3002dce703",
+    "invalid_format": false,
+    "score": 0,
+    "label": "W"
+  },
+  {
+    "question_id": "q098",
+    "config_id": "origin",
+    "raw_sha256": "a179c96de9ca2f6f1af39a5df63e0b35f8d92af488d74026a150cef46ec28043",
+    "invalid_format": false,
+    "score": 0.5882352941176471,
+    "label": "P"
+  },
+  {
+    "question_id": "q098",
+    "config_id": "static_kv8",
+    "raw_sha256": "6a74b0068717a5889a16d063d6410eecfe2848da95651fa3fe77fbd92841a1c2",
+    "invalid_format": false,
+    "score": 0.7741935483870968,
+    "label": "C"
+  },
+  {
+    "question_id": "q098",
+    "config_id": "static_kv10",
+    "raw_sha256": "a179c96de9ca2f6f1af39a5df63e0b35f8d92af488d74026a150cef46ec28043",
+    "invalid_format": false,
+    "score": 0.5882352941176471,
+    "label": "P"
+  },
+  {
+    "question_id": "q098",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "6a74b0068717a5889a16d063d6410eecfe2848da95651fa3fe77fbd92841a1c2",
+    "invalid_format": false,
+    "score": 0.7741935483870968,
+    "label": "C"
+  },
+  {
+    "question_id": "q098",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "c910dac6d79df86bab6abd6817a47d424f50cab911ff89dfce2fbbdc41b6ab9a",
+    "invalid_format": false,
+    "score": 0.6451612903225806,
+    "label": "C"
+  },
+  {
+    "question_id": "q099",
+    "config_id": "origin",
+    "raw_sha256": "8c3bbbf47414cdc4cd52b29bd2fbd4fbec70e249b17ce154270da4a140ec776d",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q099",
+    "config_id": "static_kv8",
+    "raw_sha256": "ebd64c59cd528b1e8b66111669714215b5680738c5f4e5d78be8121254a6a276",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q099",
+    "config_id": "static_kv10",
+    "raw_sha256": "ebd64c59cd528b1e8b66111669714215b5680738c5f4e5d78be8121254a6a276",
+    "invalid_format": false,
+    "score": 1.0,
+    "label": "C"
+  },
+  {
+    "question_id": "q099",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "04fe97b04a15a99071bb5de351cb2dce83756b233b84cc07810a6a697758ba8b",
+    "invalid_format": false,
+    "score": 0.6666666666666666,
+    "label": "C"
+  },
+  {
+    "question_id": "q099",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "04fe97b04a15a99071bb5de351cb2dce83756b233b84cc07810a6a697758ba8b",
+    "invalid_format": false,
+    "score": 0.6666666666666666,
+    "label": "C"
+  },
+  {
+    "question_id": "q100",
+    "config_id": "origin",
+    "raw_sha256": "91350a4a6b64e251a0a24b4db23075ee116e948241ada5336428492578f04ba6",
+    "invalid_format": false,
+    "score": 0.45454545454545453,
+    "label": "C"
+  },
+  {
+    "question_id": "q100",
+    "config_id": "static_kv8",
+    "raw_sha256": "91350a4a6b64e251a0a24b4db23075ee116e948241ada5336428492578f04ba6",
+    "invalid_format": false,
+    "score": 0.45454545454545453,
+    "label": "C"
+  },
+  {
+    "question_id": "q100",
+    "config_id": "static_kv10",
+    "raw_sha256": "35b64e59b8e50b3a1e5e27adfc6f4770738f2490561ca064f9a1d88bcc80d5f8",
+    "invalid_format": false,
+    "score": 0.5,
+    "label": "C"
+  },
+  {
+    "question_id": "q100",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "91350a4a6b64e251a0a24b4db23075ee116e948241ada5336428492578f04ba6",
+    "invalid_format": false,
+    "score": 0.45454545454545453,
+    "label": "C"
+  },
+  {
+    "question_id": "q100",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "91350a4a6b64e251a0a24b4db23075ee116e948241ada5336428492578f04ba6",
+    "invalid_format": false,
+    "score": 0.45454545454545453,
+    "label": "C"
+  },
+  {
+    "question_id": "q101",
+    "config_id": "origin",
+    "raw_sha256": "c2710190a48a66fca40cea505ac7c16c5c85980067ebbdea94282dc7eb04afce",
+    "invalid_format": false,
+    "score": 0.2857142857142857,
+    "label": "C"
+  },
+  {
+    "question_id": "q101",
+    "config_id": "static_kv8",
+    "raw_sha256": "d2ad6cc2ef0ae0302a6d3762daf47f26f946b00775de2336fbc5e3b0a373b383",
+    "invalid_format": false,
+    "score": 0.4444444444444444,
+    "label": "C"
+  },
+  {
+    "question_id": "q101",
+    "config_id": "static_kv10",
+    "raw_sha256": "c2710190a48a66fca40cea505ac7c16c5c85980067ebbdea94282dc7eb04afce",
+    "invalid_format": false,
+    "score": 0.2857142857142857,
+    "label": "C"
+  },
+  {
+    "question_id": "q101",
+    "config_id": "direct24_kv8",
+    "raw_sha256": "b194bbddc4bcd5bae48fb5e1f96caa8cb4c5fbdb9e46a71d55a326384ee12211",
+    "invalid_format": false,
+    "score": 0.7058823529411764,
+    "label": "C"
+  },
+  {
+    "question_id": "q101",
+    "config_id": "direct24_kv10",
+    "raw_sha256": "7c6f6fd22637f8e596ff4d693a7cb31c1f4e1f225d9e0e727ae9eeffad842889",
+    "invalid_format": false,
+    "score": 0.4444444444444444,
+    "label": "C"
+  }
+]

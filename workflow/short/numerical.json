@@ -1,0 +1,272 @@
+{
+  "calibration": [
+    {
+      "id": "cal_short_caffeine",
+      "split": "calibration",
+      "length_class": "short",
+      "category": "everyday causal reasoning",
+      "approx_word_count": 16,
+      "approx_token_count": 22,
+      "token_count_source": "word_count_estimate",
+      "expected_behavior": "Mentions caffeine stimulation and sleep disruption without adding unrelated advice.",
+      "domain": "general",
+      "judge_weight": 1.0,
+      "severity": "normal",
+      "text": "Explain in two concise sentences why drinking strong coffee right before bedtime can make sleep worse."
+    },
+    {
+      "id": "cal_short_charger",
+      "split": "calibration",
+      "length_class": "short",
+      "category": "practical instruction following",
+      "approx_word_count": 22,
+      "approx_token_count": 30,
+      "token_count_source": "word_count_estimate",
+      "expected_behavior": "Advises getting the charger before the meeting and explains the practical reason.",
+      "domain": "general",
+      "judge_weight": 1.0,
+      "severity": "normal",
+      "text": "A student has an online meeting soon and the laptop battery is almost empty. What should the student do first, and why?"
+    },
+    {
+      "id": "cal_short_sram",
+      "split": "calibration",
+      "length_class": "short",
+      "category": "short technical explanation",
+      "approx_word_count": 17,
+      "approx_token_count": 23,
+      "token_count_source": "word_count_estimate",
+      "expected_behavior": "Connects local storage, reuse, and reduced external memory traffic.",
+      "domain": "general",
+      "judge_weight": 1.0,
+      "severity": "normal",
+      "text": "In one short paragraph, explain why SRAM placed near a compute array can reduce memory bandwidth pressure."
+    },
+    {
+      "id": "cal_short_budget",
+      "split": "calibration",
+      "length_class": "short",
+      "category": "simple arithmetic",
+      "approx_word_count": 32,
+      "approx_token_count": 44,
+      "token_count_source": "word_count_estimate",
+      "expected_behavior": "Computes 6+3=9 and 6+3+2=11 with correct yes/no conclusions.",
+      "domain": "general",
+      "judge_weight": 1.0,
+      "severity": "normal",
+      "text": "Leo has 10 dollars. A sandwich costs 6 dollars, a juice costs 3 dollars, and an apple costs 2 dollars. Can he buy sandwich plus juice, and can he buy all three?"
+    },
+    {
+      "id": "cal_medium_kv_cache",
+      "split": "calibration",
+      "length_class": "medium",
+      "category": "technical explanation",
+      "approx_word_count": 65,
+      "approx_token_count": 88,
+      "token_count_source": "word_count_estimate",
+      "expected_behavior": "Explains token-by-token history storage and why memory scales with sequence length.",
+      "domain": "general",
+      "judge_weight": 1.0,
+      "severity": "normal",
+      "text": "A transformer generates one token at a time. At each step, every layer produces a new key vector and a new value vector for the current token. Instead of recomputing old keys and values from the entire previous text, the model stores them in a KV cache. Explain how this cache changes the cost of autoregressive inference and why the cache grows with sequence length."
+    },
+    {
+      "id": "cal_medium_precision_tradeoff",
+      "split": "calibration",
+      "length_class": "medium",
+      "category": "mixed factual reasoning",
+      "approx_word_count": 56,
+      "approx_token_count": 76,
+      "token_count_source": "word_count_estimate",
+      "expected_behavior": "Ranks KV cache as a natural first target and explains risk differences.",
+      "domain": "general",
+      "judge_weight": 1.0,
+      "severity": "normal",
+      "text": "A hardware team wants to reduce memory traffic in a transformer inference engine. They can lower the precision of KV cache, attention scores, or FFN activations, but each choice may affect model quality differently. Compare these three choices and explain which one should be tested first if the goal is to reduce memory while minimizing risk."
+    },
+    {
+      "id": "cal_medium_instructions",
+      "split": "calibration",
+      "length_class": "medium",
+      "category": "instruction following with constraints",
+      "approx_word_count": 40,
+      "approx_token_count": 54,
+      "token_count_source": "word_count_estimate",
+      "expected_behavior": "Follows the exact bullet count and covers all requested concepts.",
+      "domain": "general",
+      "judge_weight": 1.0,
+      "severity": "normal",
+      "text": "Write exactly three bullet points. The first bullet should describe what profiling measures. The second bullet should describe why scale selection matters for integer quantization. The third bullet should describe why fixed-point formats need an integer and fractional bit split."
+    },
+    {
+      "id": "cal_medium_pipeline",
+      "split": "calibration",
+      "length_class": "medium",
+      "category": "technical ordering",
+      "approx_word_count": 53,
+      "approx_token_count": 72,
+      "token_count_source": "word_count_estimate",
+      "expected_behavior": "Keeps code-like ordering and identifies K/V cache, attention scores, and weighted sum as history-dependent.",
+      "domain": "general",
+      "judge_weight": 1.0,
+      "severity": "normal",
+      "text": "A simplified attention block applies RMSNorm, computes Q/K/V projections, applies RoPE to Q and K, appends K/V to cache, computes attention scores, applies Softmax, forms a weighted sum of V, applies the output projection, and adds a residual connection. Summarize this order in natural language and point out which steps use cached history."
+    },
+    {
+      "id": "cal_structured_rules",
+      "split": "calibration",
+      "length_class": "structured",
+      "category": "repetitive-but-meaningful structure",
+      "approx_word_count": 62,
+      "approx_token_count": 84,
+      "token_count_source": "word_count_estimate",
+      "expected_behavior": "Rejects changing two variables at once and recommends sequential testing.",
+      "domain": "general",
+      "judge_weight": 1.0,
+      "severity": "normal",
+      "text": "A lab notebook has four rules: preserve the original baseline, change only one variable at a time, save raw outputs, and write down the reason for every pass or fail decision. A student proposes changing KV cache precision and Softmax precision in the same run because it would save time. Evaluate the proposal using the four rules and recommend a safer procedure."
+    },
+    {
+      "id": "cal_structured_table",
+      "split": "calibration",
+      "length_class": "structured",
+      "category": "format constrained reasoning",
+      "approx_word_count": 40,
+      "approx_token_count": 54,
+      "token_count_source": "word_count_estimate",
+      "expected_behavior": "Produces a table and contrasts scale, Q-format, clipping, and baseline behavior.",
+      "domain": "general",
+      "judge_weight": 1.0,
+      "severity": "normal",
+      "text": "Create a compact table with three rows: integer quantization, fixed-point quantization, and floating-point baseline. Use columns for what must be decided before inference, what can go wrong, and what should be recorded in the report. Keep each table cell short."
+    },
+    {
+      "id": "cal_long_memory_article",
+      "split": "calibration",
+      "length_class": "long",
+      "category": "long technical context",
+      "approx_word_count": 170,
+      "approx_token_count": 230,
+      "token_count_source": "word_count_estimate",
+      "expected_behavior": "Explains scratch versus persistent memory and why KV cache scale policy matters.",
+      "domain": "general",
+      "judge_weight": 1.0,
+      "severity": "normal",
+      "text": "Consider a small inference program for a Llama-style transformer. The checkpoint stores quantized weight matrices and scale factors. The runtime allocates scratch buffers for x, xb, xb2, hb, hb2, q, k, v, and attention scores. These scratch buffers are reused many times, so their allocation size matters, but their contents are not persistent across the whole generation. The KV cache is different. Each layer keeps a history of key and value rows for every generated position. When the current query head computes attention, it compares against cached key rows from position zero through the current position, then Softmax converts those raw scores into weights. The weighted sum then reads cached value rows and writes the attention result into a scratch buffer. A precision experiment should therefore separate persistent memory from temporary scratch memory. Lowering KV cache precision can reduce the largest runtime memory block, while lowering scratch precision may reduce datapath cost but can create different numerical risks. Summarize the memory distinction and explain why scale selection should be recorded."
+    },
+    {
+      "id": "cal_long_report_summary",
+      "split": "calibration",
+      "length_class": "long",
+      "category": "long summarization",
+      "approx_word_count": 133,
+      "approx_token_count": 180,
+      "token_count_source": "word_count_estimate",
+      "expected_behavior": "Summarizes the staged method and connects reporting to RTL design.",
+      "domain": "general",
+      "judge_weight": 1.0,
+      "severity": "normal",
+      "text": "A project report describes a sequential optimization experiment for transformer inference. The first phase profiles the range of activations. The second phase derives integer scale vectors and fixed-point Q formats. The third phase runs qualitative comparisons with an instruction-tuned model using deterministic sampling settings. The fourth phase freezes only the candidates that preserve answer quality. The report warns that calibration prompts should be meaningful and should cover short, medium, long, and structured inputs. It also warns that evaluation prompts should not be identical to calibration prompts. The report requires every result to include the source of the scale table, the chosen Q format, clipping statistics, raw model outputs, and a human-readable judge note. Summarize the experiment in five sentences, and explain why a clean HTML report is necessary for later RTL design decisions."
+    },
+    {
+      "id": "cal_long_mixed_constraints",
+      "split": "calibration",
+      "length_class": "long",
+      "category": "long instruction following",
+      "approx_word_count": 86,
+      "approx_token_count": 117,
+      "token_count_source": "word_count_estimate",
+      "expected_behavior": "Finds all three issues and respects the requested three-finding structure.",
+      "domain": "general",
+      "judge_weight": 1.0,
+      "severity": "normal",
+      "text": "You are reviewing an experiment plan. The plan has three possible mistakes. First, the calibration set uses one short sentence repeated hundreds of times. Second, the fixed-point section says fixed8 but never states the Q format. Third, the judge compares only the final accepted candidate against fp32 and ignores the frozen baseline from the previous step. Write a review with three numbered findings. For each finding, explain the risk and give one concrete correction. Do not add a fourth finding. Keep the tone direct but professional."
+    }
+  ],
+  "validation": [
+    {
+      "id": "val_short_umbrella",
+      "split": "heldout_margin_validation",
+      "length_class": "short",
+      "category": "practical causal reasoning",
+      "text": "Dark clouds are approaching and rain is forecast, but it is still dry outside. Explain in two sentences why carrying an umbrella now is reasonable."
+    },
+    {
+      "id": "val_short_temperature",
+      "split": "heldout_margin_validation",
+      "length_class": "short",
+      "category": "signed arithmetic",
+      "text": "The temperature was 7 degrees in the afternoon and fell by 12 degrees overnight. What was the overnight temperature? Show the subtraction and state the answer."
+    },
+    {
+      "id": "val_short_deadline",
+      "split": "heldout_margin_validation",
+      "length_class": "short",
+      "category": "prioritization",
+      "text": "A report is due in one hour. The analysis is complete, but the figures still need labels and the document has not been exported. What should be checked first, and why?"
+    },
+    {
+      "id": "val_medium_factory_debug",
+      "split": "heldout_margin_validation",
+      "length_class": "medium",
+      "category": "fault isolation",
+      "text": "A factory line produces correct parts at low speed but fails after the conveyor is accelerated. The sensor readings remain stable, while the actuator command sometimes arrives one cycle late. Explain a step-by-step debugging plan that separates timing, control, and mechanical causes without changing several variables at once."
+    },
+    {
+      "id": "val_medium_storage_tradeoff",
+      "split": "heldout_margin_validation",
+      "length_class": "medium",
+      "category": "engineering tradeoff",
+      "text": "An embedded system can store frequently used data in a small fast memory or fetch it repeatedly from a larger slow memory. Compare latency, capacity, energy, and data reuse. Conclude when the small local memory is worth using."
+    },
+    {
+      "id": "val_medium_probability",
+      "split": "heldout_margin_validation",
+      "length_class": "medium",
+      "category": "multi-step probability",
+      "text": "A box contains 5 red cards, 3 blue cards, and 2 green cards. One card is selected at random and returned before a second selection. What is the probability that both selected cards are blue? Explain why replacement matters."
+    },
+    {
+      "id": "val_medium_policy_summary",
+      "split": "heldout_margin_validation",
+      "length_class": "medium",
+      "category": "policy interpretation",
+      "text": "A laboratory policy says raw measurements must be retained, processed summaries must identify their source, and any excluded sample needs a written reason. Explain what a researcher should save after an experiment and how another researcher could audit the result."
+    },
+    {
+      "id": "val_structured_incident",
+      "split": "heldout_margin_validation",
+      "length_class": "structured",
+      "category": "constrained incident report",
+      "text": "Write an incident review with exactly four labeled lines: Observation, Evidence, Likely cause, and Next test. The observation is that a counter occasionally skips a value. The evidence is that the input valid signal changes close to the receiving clock edge. Do not claim the cause is proven."
+    },
+    {
+      "id": "val_structured_comparison",
+      "split": "heldout_margin_validation",
+      "length_class": "structured",
+      "category": "constrained comparison",
+      "text": "Compare two experiment plans in exactly three numbered items. Plan A chooses parameters from training data and reports results on the same data. Plan B chooses parameters from training data, validates them on separate data, and evaluates once on a fixed test set. Discuss bias, reproducibility, and which plan is more defensible."
+    },
+    {
+      "id": "val_long_project_handoff",
+      "split": "heldout_margin_validation",
+      "length_class": "long",
+      "category": "long technical handoff",
+      "text": "A graduate student is handing an unfinished accelerator experiment to another engineer. The source code builds, but several intermediate arithmetic stages still use floating point. A small prompt-quality test passes, yet the signal-width table does not list the scale multiplication, rounding shift, or saturation boundary. The current dashboard links to a report, a parameter map, and an analysis page, but the report does not clearly distinguish the original software reference from the latest frozen baseline. The incoming engineer needs to continue the work without overstating what has been proven. Write a concise handoff that separates verified behavior, missing fixed-point contracts, evidence limitations, and the next two engineering tasks."
+    },
+    {
+      "id": "val_long_schedule_reasoning",
+      "split": "heldout_margin_validation",
+      "length_class": "long",
+      "category": "long planning reasoning",
+      "text": "A team has five working days before a design review. The functional simulation is complete, the timing constraints need review, two figures have outdated labels, and the final report has not been proofread. A remote collaborator is available only on days two and four. The team wants to avoid discovering a critical interface problem on the last day. Propose a five-day schedule, explain the dependency between tasks, identify what should be reviewed with the collaborator, and reserve time for one final verification pass."
+    },
+    {
+      "id": "val_long_numeric_audit",
+      "split": "heldout_margin_validation",
+      "length_class": "long",
+      "category": "long quantitative audit",
+      "text": "An integer sensor stores values from -127 through 127 using a scale of 0.04 units per code. During calibration, the largest observed magnitude is 4.80 units. During a separate validation run, one sample reaches 5.05 units. Explain the represented real-value limit, determine whether each maximum fits without saturation, calculate the code requested by the 5.05-unit sample before clamping, and discuss one benefit and one cost of increasing the scale by 10 percent. Keep the calculation steps explicit."
+    }
+  ]
+}

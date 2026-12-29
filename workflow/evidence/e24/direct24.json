@@ -1,0 +1,333 @@
+{
+  "signals": {
+    "K": {
+      "n": 21590016,
+      "selected": {
+        "bits": 24,
+        "different_vs32": 1,
+        "different_vs_double": 1,
+        "different_vs_old_fp32": 8,
+        "clips": 0,
+        "unrounded_code_error_max": 3.662272902715813e-06,
+        "unrounded_code_error_mean": 1.270612370978122e-07
+      },
+      "same_source_candidates": [
+        {
+          "bits": 16,
+          "different_vs32": 581,
+          "different_vs_double": 581,
+          "different_vs_old_fp32": 584,
+          "clips": 0,
+          "unrounded_code_error_max": 0.0008711496738129654,
+          "unrounded_code_error_mean": 2.6318330907490558e-05
+        },
+        {
+          "bits": 24,
+          "different_vs32": 1,
+          "different_vs_double": 1,
+          "different_vs_old_fp32": 8,
+          "clips": 0,
+          "unrounded_code_error_max": 3.662272902715813e-06,
+          "unrounded_code_error_mean": 1.270612370978122e-07
+        },
+        {
+          "bits": 32,
+          "different_vs32": 0,
+          "different_vs_double": 0,
+          "different_vs_old_fp32": 7,
+          "clips": 0,
+          "unrounded_code_error_max": 1.6169238392649277e-08,
+          "unrounded_code_error_mean": 5.437196155430894e-10
+        }
+      ]
+    },
+    "V": {
+      "n": 21590016,
+      "selected": {
+        "bits": 24,
+        "different_vs32": 2,
+        "different_vs_double": 2,
+        "different_vs_old_fp32": 11,
+        "clips": 0,
+        "unrounded_code_error_max": 4.744883781881981e-06,
+        "unrounded_code_error_mean": 1.4220003996727618e-07
+      },
+      "same_source_candidates": [
+        {
+          "bits": 16,
+          "different_vs32": 1069,
+          "different_vs_double": 1069,
+          "different_vs_old_fp32": 1066,
+          "clips": 0,
+          "unrounded_code_error_max": 0.0013796283989222502,
+          "unrounded_code_error_mean": 5.051508639121706e-05
+        },
+        {
+          "bits": 24,
+          "different_vs32": 2,
+          "different_vs_double": 2,
+          "different_vs_old_fp32": 11,
+          "clips": 0,
+          "unrounded_code_error_max": 4.744883781881981e-06,
+          "unrounded_code_error_mean": 1.4220003996727618e-07
+        },
+        {
+          "bits": 32,
+          "different_vs32": 0,
+          "different_vs_double": 0,
+          "different_vs_old_fp32": 11,
+          "clips": 0,
+          "unrounded_code_error_max": 1.6646225731165032e-08,
+          "unrounded_code_error_mean": 5.478999470266854e-10
+        }
+      ]
+    }
+  },
+  "ranges": {
+    "rms": 0,
+    "bridge": 2,
+    "attention_q": 0,
+    "attention_cache_mismatch": 0,
+    "softmax_tail": 0,
+    "qk": 0,
+    "silu": 0,
+    "kv": 0,
+    "weighted_v": 0,
+    "lut": 0,
+    "attention": 0,
+    "encoder": 2,
+    "ffn18": 0,
+    "product": 0,
+    "w2": 0,
+    "softmax": 0,
+    "residual_x": 0,
+    "residual_wo": 0,
+    "residual_h": 0,
+    "res21_h": 0,
+    "res21_z": 0,
+    "res21_output": 0,
+    "h_to_rms": 0,
+    "interlayer_rms": 0,
+    "interlayer_skip": 0,
+    "kv24": 0
+  },
+  "cache_exceptions": [],
+  "whole_path_cache_stream_differing_groups": [
+    {
+      "id": "val_short_temperature",
+      "layer": 14,
+      "signal": "V"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 15,
+      "signal": "K"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 15,
+      "signal": "V"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 16,
+      "signal": "K"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 16,
+      "signal": "V"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 17,
+      "signal": "K"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 17,
+      "signal": "V"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 18,
+      "signal": "K"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 18,
+      "signal": "V"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 19,
+      "signal": "K"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 19,
+      "signal": "V"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 20,
+      "signal": "K"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 20,
+      "signal": "V"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 21,
+      "signal": "K"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 21,
+      "signal": "V"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 22,
+      "signal": "K"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 22,
+      "signal": "V"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 23,
+      "signal": "K"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 23,
+      "signal": "V"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 24,
+      "signal": "K"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 24,
+      "signal": "V"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 25,
+      "signal": "K"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 25,
+      "signal": "V"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 26,
+      "signal": "K"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 26,
+      "signal": "V"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 27,
+      "signal": "K"
+    },
+    {
+      "id": "val_short_temperature",
+      "layer": 27,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_storage_tradeoff",
+      "layer": 20,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_storage_tradeoff",
+      "layer": 21,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_storage_tradeoff",
+      "layer": 21,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_storage_tradeoff",
+      "layer": 22,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_storage_tradeoff",
+      "layer": 22,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_storage_tradeoff",
+      "layer": 23,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_storage_tradeoff",
+      "layer": 23,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_storage_tradeoff",
+      "layer": 24,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_storage_tradeoff",
+      "layer": 24,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_storage_tradeoff",
+      "layer": 25,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_storage_tradeoff",
+      "layer": 25,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_storage_tradeoff",
+      "layer": 26,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_storage_tradeoff",
+      "layer": 26,
+      "signal": "V"
+    },
+    {
+      "id": "val_medium_storage_tradeoff",
+      "layer": 27,
+      "signal": "K"
+    },
+    {
+      "id": "val_medium_storage_tradeoff",
+      "layer": 27,
+      "signal": "V"
+    },
+    {
+      "id": "val_structured_incident",
+      "layer": 27,
+      "signal": "V"
+    }
+  ],
+  "stream_hash_scope": "One 64-bit diagnostic checksum per prompt/layer/signal over all ordered cache writes; not an elementwise difference count or cryptographic proof."
+}

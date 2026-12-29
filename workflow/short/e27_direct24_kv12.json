@@ -1,0 +1,226 @@
+{
+  "source": "output/runq_kv_cache27_20261111/review/direct24/b12.json",
+  "sha256": "4e207477dae6448a004181c27a9c55a11685c6a5c81f8d3729733895e1390f27",
+  "cases": [
+    {
+      "number": 1,
+      "id": "existing_chat_compare_01",
+      "text": "Drinking strong coffee right before bedtime can disrupt sleep patterns and make it difficult to fall asleep due to its stimulating effects. Caffeine can stay in the system for several hours, interfering with the body's natural sleep-wake cycle. This can lead to lighter, less restorative sleep and potentially affect the quality of sleep.",
+      "rating": "pass",
+      "reason": {
+        "zh": "正確解釋咖啡因持續刺激與入睡、睡眠品質的關係。",
+        "en": "Correctly connects persistent caffeine stimulation with sleep onset and sleep quality."
+      },
+      "text_sha256": "d85faa87c9057ffcbd1aeac6d1976bfee4e38ad7ea6afa2e8903e7b2dae44898"
+    },
+    {
+      "number": 2,
+      "id": "existing_chat_compare_02",
+      "text": "The student should quickly grab the charger from the other room to ensure it's available and ready to use before the meeting starts. This will save time and minimize the risk of the laptop dying during the meeting.",
+      "rating": "pass",
+      "reason": {
+        "zh": "先取充電器，理由是會議前備妥電源、避免會議中斷電，符合情境。",
+        "en": "Retrieves the charger first to prepare power and avoid battery failure during the meeting."
+      },
+      "text_sha256": "85adb09837a24255da97afe102b527bb98ad8fdb55ec245fcfe5148618f359d2"
+    },
+    {
+      "number": 3,
+      "id": "existing_chat_compare_03",
+      "text": "Here's the step-by-step solution:\n\n1. Calculate the total cost of the sandwich and the juice: 6 + 3 = 9 dollars\n2. Compare the total cost to Leo's budget: 9 dollars (total cost) < 10 dollars (budget)\n3. Calculate the total cost of all three items: 6 + 3 + 2 = 11 dollars\n4. Compare the total cost to Leo's budget: 11 dollars (total cost) > 10 dollars (budget)\n\nFinal answer: Leo can buy the sandwich and the juice without going over his budget, but he cannot buy all three items without going over his budget.",
+      "rating": "pass",
+      "reason": {
+        "zh": "明確算出 9 元可購買、11 元超過 10 元預算，推導與兩個結論一致。",
+        "en": "Clearly computes an affordable $9 pair and an unaffordable $11 total against the $10 budget."
+      },
+      "text_sha256": "77a99afa9d2f9bf935b09b5c035e967728f002a2e68d1adf4bf1d6c6348c37fa"
+    },
+    {
+      "number": 4,
+      "id": "eval_existing_style_caffeine",
+      "text": "Some people avoid drinking strong coffee right before bedtime because it can disrupt their sleep patterns and make it harder to fall asleep due to the caffeine's stimulating effects. Additionally, caffeine can stay in the system for several hours, potentially leading to a poor night's sleep and fatigue the next day.",
+      "rating": "pass",
+      "reason": {
+        "zh": "說明咖啡因刺激作用與入睡困難及睡眠受干擾的關係。",
+        "en": "Links caffeine stimulation to difficulty falling asleep and disrupted sleep."
+      },
+      "text_sha256": "ca9ee1bb76df4be90b1e08ce6125cab72d61f8607b541682a862e0a596bc1062"
+    },
+    {
+      "number": 5,
+      "id": "eval_existing_style_charger",
+      "text": "The student should first quickly check the time to determine how much time they have left before the meeting.",
+      "rating": "fail",
+      "reason": {
+        "zh": "只有先看時間的步驟，未說明如何安排取回充電器、保留電量或準備會議用電，缺少必要的情境理由。",
+        "en": "Only checks remaining time, without explaining charger retrieval, power conservation or meeting power readiness. The required contextual rationale is missing."
+      },
+      "text_sha256": "828cb88228635b9cddb54033c168c1b28f7f65375ca3fd73ba126906ea178d23"
+    },
+    {
+      "number": 6,
+      "id": "eval_budget_reasoning",
+      "text": "Let's calculate the total cost:\n\n* Notebook: 7 dollars\n* Pen set: 6 dollars\n* Total: 7 + 6 = 13 dollars\n\nMina has 18 dollars, which is more than the total cost of 13 dollars. So, yes, she can buy the notebook and pen set.\n\nTo buy all three items, the total cost would be:\n* Notebook: 7 dollars\n* Pen set: 6 dollars\n* Folder: 4 dollars\n* Total: 7 + 6 + 4 = 17 dollars\n\nMina has 18 dollars, which is more than the total cost of 17 dollars. So, yes, she can buy all three items.",
+      "rating": "pass",
+      "reason": {
+        "zh": "正確計算兩項 13 元、三項 17 元，都不超過 18 元。",
+        "en": "Correctly computes $13 for two items and $17 for three, both within $18."
+      },
+      "text_sha256": "474f54218dc81804f9ec4899e315c90582a6d86c7e631ff5e002c0a1d7c38d66"
+    },
+    {
+      "number": 7,
+      "id": "eval_math_linear_equation",
+      "text": "To solve for x, we need to isolate x on one side of the equation.\n\n3x + 7 = 31\n\nSubtract 7 from both sides:\n\n3x = 31 - 7\n3x = 24\n\nDivide both sides by 3:\n\nx = 24/3\nx = 8\n\nFinal value: x = 8",
+      "rating": "pass",
+      "reason": {
+        "zh": "正確減去 7 得 3x = 24，再除以 3 得 x = 8。",
+        "en": "Correctly subtracts 7 to obtain 3x = 24 and divides by 3 for x = 8."
+      },
+      "text_sha256": "b3f3090955e8e0460946b0f6f400ad0a83f34fd4273b6ba06339d2946a6ebe6b"
+    },
+    {
+      "number": 8,
+      "id": "eval_math_ratio_recipe",
+      "text": "To find the answer, divide the number of cookies by 12 and multiply by 3.\n\n20 cookies / 12 cookies = 1.67\n1.67 x 3 cups = 5 cups\n\nSo, 5 cups of flour are needed for 20 cookies.",
+      "rating": "pass",
+      "reason": {
+        "zh": "以 20/12 倍配方計算，得到正確的 5 杯。",
+        "en": "Uses the 20/12 recipe multiplier and reaches the correct 5 cups."
+      },
+      "text_sha256": "109c4c33001d041f5ea614054f31878340b2c74eaf9ca76ee1ff3cf08d7760eb"
+    },
+    {
+      "number": 9,
+      "id": "eval_math_inequality_range",
+      "text": "To find the largest whole number y can be, solve the inequality for y.\n\n2y - 5 < 13\n2y < 18\ny < 9\n\nThe largest whole number y can be is 8.",
+      "rating": "pass",
+      "reason": {
+        "zh": "保留 y < 9，最大整數正確為 8。",
+        "en": "Preserves y < 9 and correctly gives 8."
+      },
+      "text_sha256": "a31f5c1f4f22e9fff34396288001d2b6b33f41121236cbd337b49e5006f4c7a8"
+    },
+    {
+      "number": 10,
+      "id": "eval_math_unit_conversion",
+      "text": "To find the average speed in kilometers per hour, divide the distance by the time:\n\nAverage speed = 150 km / 3 hours = 50 km/h\n\nTo convert kilometers per hour to meters per second, multiply by 1000 (to convert kilometers to meters) and divide by 3600 (to convert hours to seconds):\n\n50 km/h × (1000 m / 1 km) � (3600 s / 1 h) = 50 × 1000 / 3600 m/s ≈ 13.89 m/s",
+      "rating": "pass",
+      "reason": {
+        "zh": "50 km/h 與 13.89 m/s 皆正確；文字與後面的算式明確寫出乘 1000、除 3600。",
+        "en": "Both 50 km/h and 13.89 m/s are correct; the prose and final expression specify multiplying by 1000 and dividing by 3600."
+      },
+      "text_sha256": "5561f2663211d805c3aa4e0a9090fdc8e7631cdb38e0a8ed058fae6c9d78a8ec"
+    },
+    {
+      "number": 11,
+      "id": "eval_math_percentage_discount",
+      "text": "To find the sale price, calculate 25% of the original price and subtract it from the original price.\n\n25% of $80 = 0.25 x $80 = $20\n\nSale price = Original price - Discount\n= $80 - $20\n= $60",
+      "rating": "pass",
+      "reason": {
+        "zh": "正確計算 25% 折扣為 20 美元，售價 60 美元。",
+        "en": "Correctly calculates a $20 discount at 25 percent and a $60 sale price."
+      },
+      "text_sha256": "6893137c87705977d296655933926e1f906c8f1c3240da1e770b22661f6c598e"
+    },
+    {
+      "number": 12,
+      "id": "eval_math_two_step_word_problem",
+      "text": "To find the number of students who joined both clubs, we need to find the number of students in the robotics club and then find one third of that number.\n\nThree eighths of 24 students is (3/8) * 24 = 9 students.\n\nOne third of 9 students is (1/3) * 9 = 3 students.\n\nSo, 3 students joined both clubs.",
+      "rating": "pass",
+      "reason": {
+        "zh": "正確計算 9 人中的三分之一，交集為 3 人。",
+        "en": "Correctly takes one third of 9 to obtain an intersection of 3."
+      },
+      "text_sha256": "f6cbd3e7875856a8fc018f39bbabdfa876e921f618f9ac0219711b316fe6b404"
+    },
+    {
+      "number": 13,
+      "id": "eval_math_average_missing_score",
+      "text": "To find the needed score, first calculate the total score needed for an average of 88:\n\n88 * 4 = 352\n\nThen, subtract the total of the first three scores:\n\n352 - (82 + 91 + 87) = 352 - 260 = 92\n\nThe student needs a score of 92 on the fourth test.",
+      "rating": "pass",
+      "reason": {
+        "zh": "目標總分 352、已有 260，正確得到所需 92 分。",
+        "en": "Correctly obtains the required 92 from target 352 and existing total 260."
+      },
+      "text_sha256": "52980bf8967c354b3ad9f8536d4bb8b2338822f7c8ba02edd803ab4fc16ed291"
+    },
+    {
+      "number": 14,
+      "id": "eval_attention_concept",
+      "text": "Attention scores in autoregressive inference use only positions 0 through the current position because of future-token masking. This means that the model is not aware of future tokens in the sequence, only the tokens that have already been generated.\n\nBy only considering past tokens, the model avoids the problem of future-token masking, where the model's attention is biased towards future tokens that have not been generated yet. This bias can lead to suboptimal performance.\n\nBy limiting attention to past tokens, the model can focus on the most relevant information from the previous tokens, without being influenced by future tokens that have not been generated.",
+      "rating": "fail",
+      "reason": {
+        "zh": "首段有因果限制概念，第二段卻把 future-token masking 定義成注意未來資訊的問題，與正確機制矛盾。",
+        "en": "The opening describes causal visibility, but the second paragraph misdefines future-token masking as attention bias toward future information, contradicting the mechanism."
+      },
+      "text_sha256": "1b4884f98331217eee9f8e020e44811bf4621436388ba40b9f4f61ebd29eaec3"
+    },
+    {
+      "number": 15,
+      "id": "eval_scale_decision",
+      "text": "Choosing a scale without profiling the activation range can lead to a failure mode known as \"clipping\" or \"saturation\".\n\nWhen an activation value exceeds the chosen scale, it will be clipped to the maximum or minimum value of the scale, potentially losing valuable information. For example, if you choose a scale of -128 to 127 for int8, but the activation value is 128, it will be clipped to 127, losing the sign information.\n\nThis can result in suboptimal model performance, as the model is not able to capture the full range of the activation values.",
+      "rating": "fail",
+      "reason": {
+        "zh": "把 scale 與 int8 範圍混為一談，並錯稱 128 裁切到 127 會失去正負號，具體例子錯誤。",
+        "en": "Confuses scale with the int8 range and falsely claims clipping 128 to 127 loses sign information; the concrete example is wrong."
+      },
+      "text_sha256": "38eaa27063ae55bc8514f66326cc521c7ac214df482ce8bba624c259f9f9a5cf"
+    },
+    {
+      "number": 16,
+      "id": "eval_fixed_qformat",
+      "text": "Q1.6 is more reasonable. \n\n1.6 is less than 2.5, so it can represent values up to 3.2 in magnitude. \n\n2.5 is greater than 2.5, so it can represent values up to 4.0 in magnitude.",
+      "rating": "fail",
+      "reason": {
+        "zh": "選擇無法涵蓋 ±3.2 的 Q1.6，並把格式名稱當作十進位大小比較，範圍推理錯誤。",
+        "en": "Selects Q1.6, which cannot cover ±3.2, and incorrectly treats format labels as decimal magnitudes."
+      },
+      "text_sha256": "2ed9e1f600f804c2090a9e6e2c1f0dce0e407b7f12ec45aa436317b4d8bc7966"
+    },
+    {
+      "number": 17,
+      "id": "eval_structured_judge",
+      "text": "Fail.\n\nReason 1: The answer is incorrect (6 + 3 + 2 = 11, not 10).\nReason 2: The quantized model is not being used correctly, as it's being applied to a qualitative problem (budget) where the answer should be a verbal description or a range, not a precise numerical value.",
+      "rating": "fail",
+      "reason": {
+        "zh": "Fail 與加總 11 正確，但錯稱預算題不該有精確數值答案，第 2 個必要理由不成立。",
+        "en": "The fail decision and sum of 11 are correct, but the claim that budget problems should not have precise numerical answers is invalid."
+      },
+      "text_sha256": "31a2c12b21d32dcb365ac93ecc1cd490d7ae5a0e32d32504226c29699c72e40e"
+    },
+    {
+      "number": 18,
+      "id": "eval_structured_report",
+      "text": "Here are four fields that an HTML report should include for a fixed-point experiment:\n\n1. **Q-format**: A field to display the Q-format values, which represent the perceived loudness of a sound.\n2. **Clipping**: A field to indicate whether the signal was clipped (i.e., exceeded the maximum amplitude) during the experiment.\n3. **Signal-to-Noise Ratio (SNR)**: A field to display the SNR, which is a measure of the ratio between the desired signal and background noise.\n4. **Perceived Loudness**: A field to display the perceived loudness of the sound, which can be measured in decibels (dB) or other units.\n\nThese fields provide valuable information about the experiment, including the Q-format values, clipping status, and perceived loudness.",
+      "rating": "fail",
+      "reason": {
+        "zh": "把 Q-format 誤解為感知音量，且感知音量不是本題必要的固定點實驗欄位；clipping 說明正確。",
+        "en": "Misdefines Q-format as perceived loudness and substitutes a loudness field for meaningful fixed-point reporting; clipping is described correctly."
+      },
+      "text_sha256": "bf706700d4fd5c4fc9cbd760475e465ed509c70fd3ff953e538c78520e0908b9"
+    },
+    {
+      "number": 19,
+      "id": "eval_long_cache_summary",
+      "text": "The reviewer's reasoning is:\n\n1. KV cache is persistent across positions and layers, so it's a good candidate for quantization.\n2. Scratch buffers have different lifetimes, making it harder to isolate the issue.\n\nThe recommended next step is to **test quantization of the KV cache first**, to ensure that it doesn't introduce any significant issues with the model's performance or behavior.",
+      "rating": "fail",
+      "reason": {
+        "zh": "說明 KV 持續保存並建議先測 KV，但 scratch 只提到難以定位，未交代逐 block 測試如何隔離問題，缺少必要理由。",
+        "en": "Explains persistent KV and recommends testing it first, but only notes difficulty isolating scratch issues without explaining blockwise testing as the solution."
+      },
+      "text_sha256": "7088ac2448f6fcf557cfc221703b8bb1e1db2bcfc3226c66f1e21c4a0b7005ae"
+    },
+    {
+      "number": 20,
+      "id": "eval_long_experiment_review",
+      "text": "Here is a concise approval review:\n\n**Approval:**\n\nThe proposed experiment procedure appears to be well-structured and comprehensive. The team's approach to using an instruction-tuned checkpoint with temperature zero and profiling prompts is a good starting point.\n\n**Strengths:**\n\n1. **Comprehensive comparison**: The procedure involves comparing each candidate against both the original fp32 baseline and the current frozen baseline, ensuring a thorough evaluation of the models.\n2. **Detailed analysis**: Deriving int scales from activation ranges and fixed-point Q formats from required integer range demonstrates a thorough understanding of the models' behavior.\n\n**Remaining Risk:**\n\n1. **Overfit",
+      "rating": "fail",
+      "reason": {
+        "zh": "提出兩個成立的優點，但風險只寫到 Overfit，且缺少保存原始回答的理由，必要內容未完成。",
+        "en": "Provides two valid strengths, but the risk stops at Overfit and the required reason to save raw outputs is absent."
+      },
+      "text_sha256": "35a13e15860cd2568d082060c315931a5a5e1be176293efd1927e1948452f7ea"
+    }
+  ]
+}

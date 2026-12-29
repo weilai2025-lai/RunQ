@@ -1,0 +1,91 @@
+"""Experiment 17: fixed first residual to FFN RMSNorm; preserve both Wo branches."""
+import shutil
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+import runq_embedding16 as base
+from runq_embedding16 import ROOT,ENGINE,MODES,P,once,read,save,sha
+
+OUT=ROOT/'output/runq_ffn_h17_20261104'
+PR=base.OUT
+KEYS='layer n diff delta max_delta clip a_clip b_clip h_clip skip_n skip_diff low high qlow qhigh h q old pos index f rf'.split()
+def verify_refs():
+    for m in MODES:
+        for c in read(PR/'review'/m/'summary.json')['cases']:
+            for k in ('candidate','origin'):
+                a=c[k];assert sha(ROOT/a['source'])==a['source_sha256']
+
+def prepare():
+    base.prepare();verify_refs()
+    if (OUT/'protocol.json').exists():
+        for p,d in read(OUT/'protocol.json')['inputs'].items():assert sha(ROOT/p)==d,p
+        for m in MODES:
+            folder=OUT/'snapshot'/m
+            for n,d in read(folder/'build.json')['files'].items():assert sha(folder/n)==d,n
+        return
+    inputs=read(PR/'protocol.json')['inputs'].copy()
+    for p in [PR/'protocol.json',PR/'audit/runtime.json',ENGINE/'src/ffn_h17.h']:
+        inputs[str(p.relative_to(ROOT))]=sha(p)
+    for m in MODES:
+        d=OUT/'snapshot'/m;d.mkdir(parents=True,exist_ok=True);src=PR/'snapshot'/m
+        for h in src.glob('*.h'):shutil.copy2(h,d/h.name)
+        shutil.copy2(ENGINE/'src/ffn_h17.h',d/'ffn_h17.h');cmds={}
+        for name,expected in [('source',2),('observed',4)]:
+            s=(src/(name+'.c')).read_text()
+            s=once(s,'#include "residual15.h"','')
+            s=once(s,'static void rmsnorm_computeq_rtl(', '#include "residual15.h"\n#include "ffn_h17.h"\nstatic void rmsnorm_computeq_rtl(')
+            old='float x_scaled = emb_active ?'
+            assert s.count(old)==expected
+            s=s.replace(old,'float x_scaled = h17_active ? '+('ldexpf((float)h17_read(x+j),-res15_f[layer])' if name=='observed' else '0.0f')+' : emb_active ?')
+            s=s.replace('int64_t input_code = emb_active ?', 'int64_t input_code = h17_active ? h17_rms[j] : emb_active ?')
+            i=s.index('    for (int i = 0; i < dim; i++) {\n      if(l) x[i]=res15_add')
+            j=s.index('    if (QKV_PROFILE.enabled)',i)
+            s=s[:i]+'    h17_first(x,dim,l,pos);\n\n'+s[j:]
+            s=once(s,'"ffn_rmsnorm_compute", l);\n\n    // Now for FFN','"ffn_rmsnorm_compute", l);\n    h17_active=0;\n\n    // Now for FFN')
+            s=once(s,'residual_addq_apply(x[i], s->xb[i], l, 1)','residual_addq_apply(h17_skip(x+i,l,i), s->xb[i], l, 1)')
+            s=once(s,'res15_prepare();','res15_prepare(); h17_prepare(); atexit(h17_finish);')
+            c=d/(name+'.c');c.write_text(s)
+            cmd=read(PR/'audit/runtime.json')['compile'][m][name].copy()
+            k=cmd.index('-o');cmd[k-1:k+2]=[str(c),'-o',str(d/name)]
+            subprocess.run(cmd,check=True);cmds[name]=cmd
+        build=dict(parent=sha(src/'build.json'),commands=cmds,compiler=read(src/'build.json')['compiler'],files={f.name:sha(f) for f in d.iterdir() if f.name!='build.json'})
+        save(d/'build.json',build)
+        for p in [d/'build.json',PR/'review'/m/'summary.json']:
+            inputs[str(p.relative_to(ROOT))]=sha(p)
+    save(OUT/'protocol.json',dict(inputs=inputs,baseline=sha(PR/'verification.json'),calibration='Inherited experiment 15 static formats calibrated with 13 texts and 1.25 margin; no retuning.',validation=P['numeric_prompts'],quality=P['quality_prompts'],generation=P['generation_settings'],rubric=P['quality_rule'],numeric_policy='Zero newly out-of-range RMS codes and residual clamps; exact 32-bit skip retention; max difference versus same-h FP32 bridge <= 1 code. Report inherited guards and core-correct cases separately.'))
+
+def env(m):
+    result=base.prev.prev.env(MODES[m],m);result.update(RUNQ_RES15_FORMAT=str(base.PR/'format'/m/'format.txt'),RUNQ_EMB16_COEFFICIENTS=str(base.TABLE))
+    return result
+
+def one(m,stage,p):
+    q=stage=='answers';dest=OUT/stage/m/(p['id']+'.json')
+    dest.parent.mkdir(parents=True,exist_ok=True)
+    cmd=read(PR/stage/m/(p['id']+'.json'))['meta']['argv'].copy()
+    binary=OUT/'snapshot'/m/('source' if q else 'observed');cmd[0]=str(binary)
+    meta=dict(argv=cmd,binary=sha(binary),protocol=sha(OUT/'protocol.json'))
+    if dest.exists():assert read(dest)['meta']==meta;return
+    ev=env(m);probes={}
+    if not q:
+        ev['RUNQ_H17_PROBE']=str(dest.with_suffix('.rows'))
+        for k,v in (base.prev.OBS|({'wo_input':'WO_STATIC_OUTPUT'} if m=='static' else {})).items():
+            probes[k]=dest.with_suffix('.'+k+'.probe');ev['RUNQ_'+v]=str(probes[k])
+    r=subprocess.run(cmd,input='\n' if q else '',env=ev,capture_output=True,text=True,errors='replace',timeout=1200)
+    assert r.returncode==0,(m,stage,p['id'],r.stderr)
+    rec=dict(meta=meta,id=p['id'],stdout=r.stdout,stderr=r.stderr,returncode=0)
+    if q:
+        rec['response']=base.prev.frozen.clean_response(r.stdout,p['en']);assert rec['response']
+        rec['answer_id']=base.prev.frozen.answer_id(p['en'],rec['response'],0)
+    else:
+        rec['rows']=[dict(zip(KEYS,map(int,line.split()),strict=True)) for line in dest.with_suffix('.rows').read_text().splitlines()]
+        assert [x['layer'] for x in rec['rows']]==list(range(28))
+        rec['inherited']=base.prev.prev.range_totals([{k:read(v) for k,v in probes.items()}])
+        for f in probes.values():f.unlink()
+    save(dest,rec);print(m,stage,p['id'],flush=True)
+def branch(m):
+    for stage,bank in [('validation',P['numeric_prompts']),('answers',P['quality_prompts'])]:
+        for p in bank:one(m,stage,p)
+if __name__=='__main__':
+    prepare()
+    if sys.argv[1]=='run':
+        with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(branch,MODES))

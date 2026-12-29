@@ -1,0 +1,5 @@
+{
+  "selection": "First listed coefficient/output width with zero W2 output clips, max absolute error <= 1e-4 and mean <= 1e-5 against same-input FP64 direct W2 reference on numerical validation; independently propagated candidate must also pass. Freeze before quality. No tuning against quality answers.",
+  "scope": "Saved signed32 p_code -> 64-term integer group sums with pretrained int8 W2 weights -> offline U0.B weight coefficients -> 128-group integer sum -> per-layer signed fixed W2 output -> FP32 for unchanged second FFN residual. No dynamic scale on the candidate W2 data path.",
+  "limits": "Existing Experiment19 LUT and product overflows are inherited risks; full generation counters include continuation after the scored first response. No new 4096-token guarantee."
+}

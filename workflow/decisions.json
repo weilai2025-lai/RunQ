@@ -1,0 +1,1346 @@
+[
+  {
+    "step": 1,
+    "title": [
+      "Keep keys and values",
+      "先決定 K 與 V 如何保存"
+    ],
+    "flow": [
+      "K, V",
+      "encode",
+      "KV8"
+    ],
+    "file": "kv_cache27.h",
+    "symbol": "kv24_write",
+    "problem": [
+      "Each token leaves keys and values for later tokens. A storage choice here affects many future reads. Start with this repeated operation, not with every matrix at once.",
+      "每寫入一個詞元，它的鍵和值都可能被後面的詞元反覆讀取。這是選擇快取作為量化起點的原因，並不代表所有模型都必須從這裡開始。"
+    ],
+    "decision": [
+      "Measure K and V separately in every layer. The recorded 8-bit sweep retained a 1.40 margin. The early cache experiment models the stored values; it is not yet an integer cache writer.",
+      "逐層分開量測 K、V。8 位元候選中保留了 1.40 倍的範圍餘裕。這一步先模擬快取能保存的值，尚未完成整數寫入電路。"
+    ],
+    "next": [
+      "The cache now has a range. The activations that feed it still pass through normalization.",
+      "快取範圍確定後，往前追到產生這些值之前反覆出現的正規化。"
+    ],
+    "hardware": [
+      "Reserve separate K and V planes. Carry layer, position and KV head with every transfer. E24 and E27 define the final writer.",
+      "K、V 分區存放，每次傳輸保留層、位置和 KV 頭編號。最終寫入器見 E24 與 E27。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/attention/kv_cache27.h",
+        "line": 80
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/attention/kv_cache27.h",
+        "line": 80
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/attention/kv_cache27.h",
+        "line": 80
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/attention/kv_cache27.h",
+        "line": 80
+      }
+    }
+  },
+  {
+    "step": 2,
+    "title": [
+      "Set the RMSNorm grids",
+      "設定 RMSNorm 各步驟的刻度"
+    ],
+    "flow": [
+      "x",
+      "RMSNorm",
+      "normalized x"
+    ],
+    "file": "rmsnorm.h",
+    "symbol": "rmsnorm_computeq",
+    "problem": [
+      "The input, its square and a sum over 3,072 components occupy different ranges. Sharing one binary point wastes precision or clips the sum.",
+      "輸入、平方值與 3,072 項平方和的範圍不同。共用同一個小數點位置可能浪費精度，也可能讓累加結果超界。"
+    ],
+    "decision": [
+      "Choose separate formats for attention and feed-forward normalization in every layer. Start from a 16-bit grid, retain the wider reductions recorded in rms.csv and keep the 1.25 guard where specified.",
+      "每一層分開規劃注意力與前饋網路的正規化。從 16 位元格式開始，依 rms.csv 保留需要加寬的累加結果與各節點的保護範圍。"
+    ],
+    "next": [
+      "These grids say which values can be represented. They do not yet say how to compute an inverse square root.",
+      "刻度決定哪些數值可以表示，但還沒決定倒平方根要怎麼算。"
+    ],
+    "hardware": [
+      "Index the format descriptor by layer and normalization site. Align before addition, narrow only at the C boundaries.",
+      "以層號和正規化位置查格式。先對齊再加總，只在 C 程式指定的位置縮減位數。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/loaders/rmsnorm.h",
+        "line": 4
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/loaders/rmsnorm.h",
+        "line": 4
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/loaders/rmsnorm.h",
+        "line": 4
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/loaders/rmsnorm.h",
+        "line": 4
+      }
+    }
+  },
+  {
+    "step": 3,
+    "title": [
+      "Replace division and square root",
+      "用定點係數和查表實作倒平方根"
+    ],
+    "flow": [
+      "sum x²",
+      "rsqrt LUT",
+      "gain"
+    ],
+    "file": "rsqrt.h",
+    "symbol": "rmsnorm_rtl_rsqrt",
+    "problem": [
+      "Dividing a sum by the layer dimension and evaluating a square root at runtime would leave a floating-point dependency.",
+      "即使輸出已經取整，若推論時仍以浮點計算平均值和倒平方根，就還需要浮點運算單元。"
+    ],
+    "decision": [
+      "Use a stored reciprocal of 3,072, normalize the mantissa, read a reciprocal-square-root table and restore the exponent. The 8-bit address selects one of 256 entries; each entry carries 23 fractional bits.",
+      "以預存的 3,072 倒數計算平均值，將尾數正規化後查倒平方根表，再依指數還原。8 位元位址對應 256 筆表值，每筆有 23 個小數位。"
+    ],
+    "next": [
+      "With the normalized output available, the next choice is how to encode it for each projection.",
+      "正規化結果就緒後，下一步是為各投影編碼。"
+    ],
+    "hardware": [
+      "Use one synchronous read, delay exponent parity with the request and apply the inverse-root-of-two coefficient for the odd case.",
+      "同步讀表時，指數的奇偶資訊也要跟著請求延遲。奇數情況要再使用 2 的倒平方根係數。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/norm/rsqrt.h",
+        "line": 44
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/norm/rsqrt.h",
+        "line": 44
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/norm/rsqrt.h",
+        "line": 44
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/norm/rsqrt.h",
+        "line": 44
+      }
+    }
+  },
+  {
+    "step": 4,
+    "title": [
+      "Freeze projection input scales",
+      "固定投影入口的輸入尺度"
+    ],
+    "flow": [
+      "RMSNorm",
+      "scale by layer",
+      "QKV · W1/W3"
+    ],
+    "file": "encode.h",
+    "symbol": "qkv_quantize_static_input",
+    "problem": [
+      "Q, K and V receive the same normalized vector. Searching it three times for a runtime scale is unnecessary if its range is known ahead of time.",
+      "Q、K、V 來自同一個正規化向量。若已事先掌握範圍，三個投影就可以共用同一個輸入尺度。"
+    ],
+    "decision": [
+      "Use one scale per layer for Q/K/V, and another for W1/W3. The bridge retained a margin of 1.25. This choice is independent of the 1.40 margin used for KV storage.",
+      "每層的 Q、K、V 共用一個輸入尺度，W1、W3 共用另一個。投影入口保留 1.25 倍餘裕，與 KV 儲存採用的 1.40 倍不同。"
+    ],
+    "next": [
+      "The scale is now static, so its reciprocal can be represented once and reused.",
+      "尺度固定後，倒數也可以事先編碼，供每個詞元重複使用。"
+    ],
+    "hardware": [
+      "Read the projection-site descriptor once per layer and fan out the encoded vector to the appropriate row engines.",
+      "每層讀取對應投影入口的參數，將同一份編碼向量送到對應的投影運算單元。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/projection/encode.h",
+        "line": 79
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/projection/encode.h",
+        "line": 79
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/projection/encode.h",
+        "line": 79
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/projection/encode.h",
+        "line": 79
+      }
+    }
+  },
+  {
+    "step": 5,
+    "title": [
+      "Encode normalized inputs",
+      "將正規化結果編成整數"
+    ],
+    "flow": [
+      "fixed x",
+      "× reciprocal",
+      "int8"
+    ],
+    "file": "fixed_input_encoder.h",
+    "symbol": "encoder_quantize",
+    "problem": [
+      "A static scale still leaves a division at the projection entrance. Rounding its reciprocal changes the input code when a value lies near a boundary.",
+      "輸入尺度固定後，入口仍須做除法。若倒數的精度不足，靠近取整邊界的輸入就可能變成另一個編碼。"
+    ],
+    "decision": [
+      "Store the reciprocal with 16 fractional bits. The recorded encoder comparison found no differing codes in 129,540,096 values at this step. Later stages use their own propagated inputs.",
+      "將倒數保留 16 個小數位。這一步的 129,540,096 個輸入編碼中，與參考運算不同的有 0 個。後續階段的輸入會隨前級改動而變化。"
+    ],
+    "next": [
+      "An encoded activation can now multiply an int8 weight. Each group still needs the right scale.",
+      "整數輸入已能和 int8 權重相乘，但各組的點積還要套用不同的尺度。"
+    ],
+    "hardware": [
+      "Preserve the signed multiply, rounding shift and clamp. Do not replace the reciprocal with a run-time real division.",
+      "保留有號乘法、具取整規則的位移和截限。不要在執行時以實數除法替代。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/projection/fixed_input_encoder.h",
+        "line": 115
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/projection/fixed_input_encoder.h",
+        "line": 115
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/projection/fixed_input_encoder.h",
+        "line": 115
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/projection/fixed_input_encoder.h",
+        "line": 115
+      }
+    }
+  },
+  {
+    "step": 6,
+    "title": [
+      "Combine the scales",
+      "把兩個尺度合併成每組一個係數"
+    ],
+    "flow": [
+      "s_x · s_w",
+      "U0.32",
+      "coefficient"
+    ],
+    "file": "combined_scale.h",
+    "symbol": "combined_prepare",
+    "problem": [
+      "The original projection scales each 64-term group sum by a weight scale and an activation scale. Only the former varies from group to group within a row.",
+      "原始投影將每 64 項的整數組和分別乘上權重尺度和輸入尺度。同一列中，只有權重尺度隨組別而變。"
+    ],
+    "decision": [
+      "Combine the scales offline and encode one unsigned coefficient per group with 32 fractional bits. A 3,072-column row still has 48 distinct groups, not one shared multiplier value.",
+      "先在離線階段合併兩個尺度，再為每組預存含 32 個小數位的無號係數。3,072 欄的一列仍有 48 組，並非整列共用一個倍率。"
+    ],
+    "next": [
+      "Once every group uses the same fractional precision, its products can accumulate on one integer grid.",
+      "各組乘積的小數位數一致後，就能用整數累加整列。"
+    ],
+    "hardware": [
+      "Pack coefficients in layer, row, group order. Supply one coefficient for every accepted 64-lane dot.",
+      "係數依層、列、組排序。每接收一個 64 項點積，就供應對應的一個係數。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/projection/combined_scale.h",
+        "line": 61
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/projection/combined_scale.h",
+        "line": 61
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/projection/combined_scale.h",
+        "line": 61
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/projection/combined_scale.h",
+        "line": 61
+      }
+    }
+  },
+  {
+    "step": 7,
+    "title": [
+      "Accumulate a projection row",
+      "在整數域累加整列投影"
+    ],
+    "flow": [
+      "64 MAC",
+      "× U0.32",
+      "row total"
+    ],
+    "file": "integer_group_sum.h",
+    "symbol": "integer_group_matmul",
+    "problem": [
+      "The coefficient alone does not remove floating point if each product is converted back before the row is complete.",
+      "只改係數還不夠。若每組乘完後又還原為浮點數，累加整列時仍須依賴浮點。"
+    ],
+    "decision": [
+      "Keep the signed group sums, scale products and running prefix in integer form. Check the peak prefix as well as the final sum because cancellation can hide an intermediate overflow.",
+      "組和、縮放乘積與逐組累加值都用整數保存。除了最終結果也要看累加途中的峰值，因為正負抵銷可能掩蓋中途溢位。"
+    ],
+    "next": [
+      "The wide row total now needs a clearly specified output before rotation.",
+      "整列結果的位寬較大，接到旋轉運算前必須決定輸出格式。"
+    ],
+    "hardware": [
+      "Sign-extend the dot and zero-extend the coefficient before multiplication. Reset the accumulator only on an accepted first group.",
+      "點積做符號延伸，無號係數前面補 0，再相乘。只有第一組確實被接收時才開始新一列。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/projection/integer_group_sum.h",
+        "line": 73
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/projection/integer_group_sum.h",
+        "line": 73
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/projection/integer_group_sum.h",
+        "line": 73
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/projection/integer_group_sum.h",
+        "line": 73
+      }
+    }
+  },
+  {
+    "step": 8,
+    "title": [
+      "Narrow Q and K",
+      "決定旋轉前 Q 與 K 的格式"
+    ],
+    "flow": [
+      "row total",
+      "round & clamp",
+      "Q · K"
+    ],
+    "file": "qk_fixed_output.h",
+    "symbol": "qk_output",
+    "problem": [
+      "Q and K will rotate in pairs. The full projection accumulator is unnecessarily wide for every stored component.",
+      "Q 與 K 會兩兩旋轉。若每個分量都沿用整列累加器的位寬，就要搬移許多不必要的位元。"
+    ],
+    "decision": [
+      "Keep 16-bit signed outputs with separate layer and projection fractions. V follows its own path and does not undergo RoPE.",
+      "採用有號 16 位元，依層與投影分別指定小數位數。V 有自己的輸出路徑，不做 RoPE。"
+    ],
+    "next": [
+      "The two coordinates now share a known scale. The next precision choice concerns the rotation coefficients.",
+      "兩個座標已有確定的刻度，接下來要選的是旋轉係數的精度。"
+    ],
+    "hardware": [
+      "Attach the correct Q/K fraction to the even and odd coordinates and advance them together.",
+      "偶數與奇數座標必須使用正確的 Q 或 K 小數位數，並成對前進。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/projection/qk_fixed_output.h",
+        "line": 71
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/projection/qk_fixed_output.h",
+        "line": 71
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/projection/qk_fixed_output.h",
+        "line": 71
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/projection/qk_fixed_output.h",
+        "line": 71
+      }
+    }
+  },
+  {
+    "step": 9,
+    "title": [
+      "Rotate by token position",
+      "依詞元位置旋轉座標"
+    ],
+    "flow": [
+      "Q · K",
+      "cos, sin",
+      "rotated Q · K"
+    ],
+    "file": "rope_integer.h",
+    "symbol": "rope_rotate",
+    "problem": [
+      "The model needs position information but the trigonometric values depend on the position and coordinate pair, not the text.",
+      "位置資訊不可少，但三角函數值只取決於位置與座標對，和文字內容無關。"
+    ],
+    "decision": [
+      "Use signed 32-bit cosine and sine with 30 fractional bits. The original sweep covered 4,096 positions. The article runner ships the 8,192-position table.",
+      "餘弦與正弦使用有號 32 位元、30 個小數位。原始實驗涵蓋 4,096 個位置，長文執行程式另附 8,192 個位置的表。"
+    ],
+    "next": [
+      "The rotated query can now be compared with the keys at visible positions.",
+      "旋轉後的 Q 接著與各可見位置的 K 比較。"
+    ],
+    "hardware": [
+      "Read one cosine/sine pair at position × 64 + pair. Keep both coordinates and layer tags until the response is accepted.",
+      "在「位置 × 64 ＋ 座標對編號」讀出餘弦、正弦。保留兩個座標與層號，直到回應被接收。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/attention/rope_integer.h",
+        "line": 125
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/attention/rope_integer.h",
+        "line": 125
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/attention/rope_integer.h",
+        "line": 125
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/attention/rope_integer.h",
+        "line": 125
+      }
+    }
+  },
+  {
+    "step": 10,
+    "title": [
+      "Compute attention scores",
+      "計算注意力分數"
+    ],
+    "flow": [
+      "Q · cached K",
+      "dot / √128",
+      "score"
+    ],
+    "file": "attention_integer.h",
+    "symbol": "attention_integer_score",
+    "problem": [
+      "K is retained as a cache code while Q was just rotated. Their binary points differ, and the attention dot must also include the head-size normalization.",
+      "K 是從快取讀回的編碼，Q 剛經過旋轉，兩者刻度不同。點積還要納入注意力頭維度的正規化。"
+    ],
+    "decision": [
+      "The selected Q operand uses 24 bits. The score gets a separate format and a layer-specific factor that includes the K scale. Do not interpret 24 as the score width.",
+      "選用 24 位元的 Q 乘法輸入。分數另有格式與逐層係數，係數包含 K 尺度。24 位元並不是分數的位寬。"
+    ],
+    "next": [
+      "The scores describe relative preference. Softmax must turn the whole visible row into weights.",
+      "分數反映各位置的相對重要性，接著由 Softmax 把整列轉為權重。"
+    ],
+    "hardware": [
+      "Map query head h to KV head floor(h / 3). Accumulate 128 products per visible position; never consume a future position.",
+      "第 h 個 Q 頭對應編號為 floor(h / 3) 的 KV 頭。每個可見位置累加 128 項，不能讀取未來的位置。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/attention/attention_integer.h",
+        "line": 159
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/attention/attention_integer.h",
+        "line": 159
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/attention/attention_integer.h",
+        "line": 159
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/attention/attention_integer.h",
+        "line": 159
+      }
+    }
+  },
+  {
+    "step": 11,
+    "title": [
+      "Normalize the scores",
+      "將分數轉成注意力權重"
+    ],
+    "flow": [
+      "scores",
+      "exp & reciprocal",
+      "weights"
+    ],
+    "file": "softmax_integer.h",
+    "symbol": "soft_apply",
+    "problem": [
+      "Computing exp and dividing by the row sum would leave two floating-point operations between the score and the V read.",
+      "若指數和除以整列總和仍使用浮點，就會在計分與讀取 V 之間留下兩個浮點步驟。"
+    ],
+    "decision": [
+      "The 10- and 12-bit grids both reached a peak error of 1.31 × 10⁻⁶, above the original 10⁻⁶ limit. Later stages used the interpolated G10 table. Carrying it forward did not turn that local result into a pass.",
+      "兩種網格的最大誤差都是 1.31 × 10⁻⁶，高於當時的 10⁻⁶ 上限。後續實作沿用帶插值的 G10 表；這不表示當初的局部門檻已經通過。"
+    ],
+    "next": [
+      "Check the next boundary as a separate question: how much precision must the weighted values retain?",
+      "下一步另行決定將權重套用到 V 後，輸出需要保留多少精度。"
+    ],
+    "hardware": [
+      "Subtract the row maximum, read adjacent exponent samples, interpolate and normalize with the reciprocal table. Hold the row until its sum is available.",
+      "先減去整列最大值，讀取相鄰的指數表值並插值，再以倒數表正規化。整列總和就緒前不可放掉該列資料。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/attention/softmax_integer.h",
+        "line": 97
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/attention/softmax_integer.h",
+        "line": 97
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/attention/softmax_integer.h",
+        "line": 97
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/attention/softmax_integer.h",
+        "line": 97
+      }
+    }
+  },
+  {
+    "step": 12,
+    "title": [
+      "Form the weighted value",
+      "計算 V 的加權和"
+    ],
+    "flow": [
+      "weights × V",
+      "reduce",
+      "signed 24"
+    ],
+    "file": "weighted_v_integer.h",
+    "symbol": "wv_apply",
+    "problem": [
+      "Each position contributes a cached vector, but the next projection receives just one vector for the current token.",
+      "每個位置都提供一個快取向量，下一個投影收到的卻只有當前詞元的整合向量。"
+    ],
+    "decision": [
+      "Accumulate the integer products before applying the layer’s V factor. Retain 24 signed bits per output component. Both later branches start from this exact interface.",
+      "先累加整數乘積，再套用該層的 V 係數。每個輸出分量保留有號 24 位元。後來的兩條分支都從這個介面出發。"
+    ],
+    "next": [
+      "Wo already has int8 weights. The next decision is whether to re-encode the information attention just combined.",
+      "Wo 的權重已是 int8。接下來要決定的是，注意力剛整合好的資訊是否也要重新編碼。"
+    ],
+    "hardware": [
+      "Keep the V read aligned with its weight and token position. Round only after the reduction specified in the kernel.",
+      "讀回的 V 必須與對應權重和詞元位置對齊，依核心指定的位置完成加總後再取整。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/attention/weighted_v_integer.h",
+        "line": 64
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/attention/weighted_v_integer.h",
+        "line": 64
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/attention/weighted_v_integer.h",
+        "line": 64
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/attention/weighted_v_integer.h",
+        "line": 64
+      }
+    }
+  },
+  {
+    "step": 13,
+    "title": [
+      "Choose the Wo input",
+      "保留兩條 Wo 輸入分支"
+    ],
+    "flow": [
+      "weighted V",
+      "int8 or 24",
+      "Wo"
+    ],
+    "file": "wo_static_runtime.h",
+    "symbol": "wo13_quantize",
+    "problem": [
+      "Attention has already combined information across positions. Narrowing now saves multiplier width but adds one more rounding before the projection.",
+      "注意力已經整合了各位置的資訊。此時縮減位寬能讓乘法器變窄，代價是在投影前多做一次取整。"
+    ],
+    "decision": [
+      "Keep both alternatives. Static int8 uses a per-layer reciprocal to encode the input again. Direct 24-bit uses the weighted-V code unchanged. Neither path changes the original int8 Wo weights.",
+      "兩種方式都保留。靜態 int8 以各層預存的倒數重新編碼；直接 24-bit 原樣保留加權後的 V。兩者都沿用原本的 int8 Wo 權重。"
+    ],
+    "next": [
+      "The input choice changes the unit of a group sum. This is why the next experiment selects coefficients separately.",
+      "兩條路徑的組和代表不同的單位，因此下一步要分開選縮放係數。"
+    ],
+    "hardware": [
+      "Use a real bypass for direct24. A loaded int8 input table does not mean the bypassed branch used it.",
+      "直接 24-bit 分支繞過重新編碼電路。參數檔中出現 int8 入口表，不表示兩條分支都有使用。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/wo/wo_static_runtime.h",
+        "line": 23
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/wo/wo_static_runtime.h",
+        "line": 23
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/wo/wo_static_runtime.h",
+        "line": 23
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/wo/wo_static_runtime.h",
+        "line": 23
+      }
+    }
+  },
+  {
+    "step": 14,
+    "title": [
+      "Scale the Wo group sums",
+      "選擇 Wo 組和縮放係數"
+    ],
+    "flow": [
+      "group sum",
+      "U0.32 or U0.24",
+      "row total"
+    ],
+    "file": "wo_fixed14_runtime.h",
+    "symbol": "wo14_matmul",
+    "problem": [
+      "This is not the input reciprocal. After each group dot, its coefficient restores the contribution of that group to the row.",
+      "這次比較的不是入口倒數。每組點積完成後，要以該組係數還原它對整列的貢獻。"
+    ],
+    "decision": [
+      "Test 16, 24, 32, 40 and 48 fractional bits on the same local input. The narrowest eligible formats were U0.32 for static int8 and U0.24 for direct24. The latter carries the activation fraction separately.",
+      "固定同一筆局部輸入，比較 16、24、32、40、48 個小數位。靜態 int8 最窄合格格式為 U0.32，直接 24-bit 為 U0.24。後者另保留輸入原有的小數位數。"
+    ],
+    "next": [
+      "Keep the sum wide until it meets the skip path. The next operation needs both operands in the same units.",
+      "整列先保留寬位元結果，直到和殘差支路相遇。下一步相加前，兩邊必須使用相同單位。"
+    ],
+    "hardware": [
+      "One 16-byte file record holds two little-endian uint64 words. Take word 1 for static, word 0 for direct. Use the branch macro, not the legacy file magic, to interpret fractional bits.",
+      "檔案每筆 16 bytes，含兩個小端序 uint64。靜態取第 1 號字，直接取第 0 號。小數位數依分支常數，而不是沿用舊檔頭的名稱。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/wo/wo_fixed14_runtime.h",
+        "line": 75
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/wo/wo_fixed14_runtime.h",
+        "line": 75
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/wo/wo_fixed14_runtime.h",
+        "line": 75
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/wo/wo_fixed14_runtime.h",
+        "line": 75
+      }
+    }
+  },
+  {
+    "step": 15,
+    "title": [
+      "Add the first residual",
+      "對齊第一次殘差相加"
+    ],
+    "flow": [
+      "skip + Wo",
+      "align",
+      "h"
+    ],
+    "file": "residual15.h",
+    "symbol": "res15_add",
+    "problem": [
+      "Adding raw codes with different fractional widths would give the skip path and the projection different weights.",
+      "若直接把小數位數不同的編碼相加，就等於任意改變殘差與投影結果的相對比重。"
+    ],
+    "decision": [
+      "Align the two inputs to the chosen per-layer grid, then add and narrow. The original local decision and the later shared 40-bit residual design in E22 are distinct.",
+      "先把兩個輸入對齊到該層的刻度，再相加和取整。此處是第一次殘差的局部設計，後來 E22 才統一規劃兩次殘差的位寬。"
+    ],
+    "next": [
+      "At layer 0 the skip operand comes from the token embedding. E16 supplies it without reconstructing a float.",
+      "第 0 層的殘差輸入來自詞元的嵌入向量。E16 要讓這個輸入可以直接用整數取得。"
+    ],
+    "hardware": [
+      "Keep a wide aligned temporary for both shifted operands. Count input clipping separately from saturation of the sum.",
+      "位移後的兩個輸入先用足夠寬的暫存器保存。輸入超界與相加後截限要分開記錄。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/residual/residual15.h",
+        "line": 53
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/residual/residual15.h",
+        "line": 53
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/residual/residual15.h",
+        "line": 53
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/residual/residual15.h",
+        "line": 53
+      }
+    }
+  },
+  {
+    "step": 16,
+    "title": [
+      "Read the token embedding once",
+      "從詞元嵌入讀出兩路輸入"
+    ],
+    "flow": [
+      "Token ID",
+      "Embedding product",
+      "RMSNorm · skip"
+    ],
+    "file": "embedding16.h",
+    "symbol": "emb_token",
+    "problem": [
+      "At layer 0 the same embedding feeds normalization and the first residual on different grids.",
+      "第 0 層的正規化和第一次殘差都讀取同一份嵌入向量，卻需要不同的刻度。"
+    ],
+    "decision": [
+      "Use one integer product and round it separately to 15 and 31 fractional bits. The two outputs share their source, not their rounding error.",
+      "共用一份整數乘積，分別取整至 15 與 31 個小數位。兩路共用來源，但各自取整。"
+    ],
+    "next": [
+      "The embedding now reaches both inputs. After attention, the first residual must feed a similar pair of consumers.",
+      "嵌入向量已有兩條去路。注意力結束後，第一次殘差的輸出也要同時供給兩個位置。"
+    ],
+    "hardware": [
+      "Index the embedding row by token ID. Share a coefficient across 64 entries and fork before rounding; do not recover the skip value from the 16-bit output.",
+      "依詞元編號讀取嵌入列，每 64 個分量共用一個係數。先分流再取整，不能從 16 位元的正規化輸入反推殘差。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "workflow/kernels/embedding16_static/embedding16.h",
+        "line": 37
+      },
+      "static_kv10": {
+        "path": "workflow/kernels/embedding16_static/embedding16.h",
+        "line": 37
+      },
+      "direct24_kv8": {
+        "path": "workflow/kernels/embedding16_direct24/embedding16.h",
+        "line": 37
+      },
+      "direct24_kv10": {
+        "path": "workflow/kernels/embedding16_direct24/embedding16.h",
+        "line": 37
+      }
+    }
+  },
+  {
+    "step": 17,
+    "title": [
+      "Feed the FFN and preserve the skip",
+      "送入前饋網路，同時保留殘差"
+    ],
+    "flow": [
+      "First residual",
+      "Split h",
+      "FFN norm · skip"
+    ],
+    "file": "ffn_h17.h",
+    "symbol": "h17_skip",
+    "problem": [
+      "The FFN transforms one copy while the residual adder will need the same token’s original h many cycles later.",
+      "前饋網路要處理一份 h，第二次殘差相加則要在許多週期後取回同一詞元的 h。"
+    ],
+    "decision": [
+      "Round h directly for the FFN normalizer while retaining its wide code separately for the second residual. The final decoder integrates this fork in r22_first.",
+      "把 h 直接取整到前饋正規化的刻度，另存較寬的編碼供第二次殘差使用。最終解碼器將這次分流整合在 r22_first。"
+    ],
+    "next": [
+      "The FFN can now compute both projections from a shared normalized vector.",
+      "前饋網路接著可以從同一份正規化向量產生兩個投影。"
+    ],
+    "hardware": [
+      "Tag the retained vector by layer and position. A later update must not overtake its paired FFN output.",
+      "保存向量時附上層與位置標籤，不能讓之後的寫入覆蓋尚未配對的結果。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/residual/ffn_h17.h",
+        "line": 59
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/residual/ffn_h17.h",
+        "line": 59
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/residual/ffn_h17.h",
+        "line": 59
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/residual/ffn_h17.h",
+        "line": 59
+      }
+    }
+  },
+  {
+    "step": 18,
+    "title": [
+      "Format W1 and W3",
+      "分別規劃 W1 與 W3 輸出"
+    ],
+    "flow": [
+      "FFN norm",
+      "W1 · W3",
+      "two vectors"
+    ],
+    "file": "ffn_output18.h",
+    "symbol": "f18_output",
+    "problem": [
+      "W1 provides the gate input and W3 provides the matched value. Their ranges can differ even though both receive the same vector.",
+      "W1 提供閘門輸入，W3 提供對應的值。兩者雖然從同一個向量出發，輸出範圍卻不一定相同。"
+    ],
+    "decision": [
+      "Retain signed 24-bit results with separate fractions for the two projections and each layer. Fetch the FFN format file belonging to the selected Wo branch.",
+      "保留有號 24 位元，逐層分開設定兩個投影的小數位數。讀取時要選用對應 Wo 分支的前饋格式檔。"
+    ],
+    "next": [
+      "W1 goes through a nonlinear function before it can modulate W3.",
+      "只有 W1 先經過非線性函數，再用它調節 W3。"
+    ],
+    "hardware": [
+      "Match W1[i] and W3[i] by index. Buffer the faster response when the row engines finish at different times.",
+      "依分量編號配對 W1[i] 與 W3[i]。兩個投影完成時間不同時，要暫存較早抵達的結果。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/ffn/ffn_output18.h",
+        "line": 76
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/ffn/ffn_output18.h",
+        "line": 76
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/ffn/ffn_output18.h",
+        "line": 76
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/ffn/ffn_output18.h",
+        "line": 76
+      }
+    }
+  },
+  {
+    "step": 19,
+    "title": [
+      "Interpolate the SiLU gate",
+      "插值計算 SiLU 閘門"
+    ],
+    "flow": [
+      "SiLU(W1)",
+      "× W3",
+      "gated vector"
+    ],
+    "file": "silu19.h",
+    "symbol": "s19_lookup",
+    "problem": [
+      "A single nearest table entry loses the fraction between neighboring samples. A very fine table would consume more memory.",
+      "只讀最近的表值會失去兩個節點之間的差異；若一味增加節點，又會提高記憶體容量需求。"
+    ],
+    "decision": [
+      "Read adjacent SiLU samples and interpolate using the remainder. Multiply the result by the matching W3 component. Mode 2 stores signed 32-bit samples with 26 fractional bits and emits a 32-bit gated vector.",
+      "讀取相鄰的 SiLU 表值，以餘數做線性插值，再乘上對應的 W3 分量。模式 2 的表值是有號 32 位元，含 26 個小數位；閘門乘積也保留 32 位元。"
+    ],
+    "next": [
+      "The resulting 8,192 components must project back to the 3,072-dimensional residual path.",
+      "接著要把這 8,192 個分量投影回 3,072 維的殘差路徑。"
+    ],
+    "hardware": [
+      "Use paired banks, a second read port or two cycles. Delay W3 and the interpolation remainder until both samples return.",
+      "使用雙分區、雙讀埠或兩個週期，並保留 W3 和插值餘數，直到兩個表值都回來。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/ffn/silu19.h",
+        "line": 97
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/ffn/silu19.h",
+        "line": 97
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/ffn/silu19.h",
+        "line": 97
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/ffn/silu19.h",
+        "line": 97
+      }
+    }
+  },
+  {
+    "step": 20,
+    "title": [
+      "Project back through W2",
+      "由 W2 投影回模型維度"
+    ],
+    "flow": [
+      "8,192 codes",
+      "128 groups",
+      "3,072 codes"
+    ],
+    "file": "w2_integer20.h",
+    "symbol": "w20_matmul",
+    "problem": [
+      "A W2 row is longer than a Q row: 8,192 inputs make 128 groups. Its accumulator must preserve the scale of the gated vector.",
+      "W2 每列有 8,192 個輸入，共 128 組，比 Q 投影更長。累加器也要保留閘門輸出的刻度。"
+    ],
+    "decision": [
+      "Use mode 7: the 32-fractional-bit coefficient plane and the 24-bit signed output grid. Choose the output fraction from the branch-specific W2 table.",
+      "模式 7 使用含 32 個小數位的係數，以及有號 24 位元輸出。每層輸出小數位數由對應分支的 W2 表提供。"
+    ],
+    "next": [
+      "The projected vector and the saved h have the same length. Their scales still need to be aligned.",
+      "投影結果已與保存的 h 等長，但相加前仍須對齊尺度。"
+    ],
+    "hardware": [
+      "Accumulate 128 groups per row. In mode 7 the plane index is 7 divided by 3, truncated to 2; the output index is 7 modulo 3, or 1.",
+      "每列累加 128 組。模式 7 的係數區編號是 7 除以 3 取整得到 2，輸出格式編號是 7 除以 3 的餘數 1。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/ffn/w2_integer20.h",
+        "line": 84
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/ffn/w2_integer20.h",
+        "line": 84
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/ffn/w2_integer20.h",
+        "line": 84
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/ffn/w2_integer20.h",
+        "line": 84
+      }
+    }
+  },
+  {
+    "step": 21,
+    "title": [
+      "Close the FFN residual",
+      "完成前饋殘差相加"
+    ],
+    "flow": [
+      "h + W2",
+      "align",
+      "layer output"
+    ],
+    "file": "ffn_residual21.h",
+    "symbol": "r21_apply",
+    "problem": [
+      "The second adder must join the saved h with the same token’s W2 result, rather than a rounded copy of its normalization input.",
+      "第二次相加要把保存的 h 和同一詞元的 W2 結果配對，不能改用已縮減精度的正規化輸入。"
+    ],
+    "decision": [
+      "Evaluate the operand alignment and output rounding against the sum of the same represented inputs. This isolates the adder from errors already present in W2.",
+      "以相同兩個輸入所代表的數值之和作為參考，量測對齊和輸出取整造成的差異。這樣不會把 W2 先前的誤差全算在加法器上。"
+    ],
+    "next": [
+      "Both adders now work locally. Their common storage width must support every layer.",
+      "兩個加法位置各有可用格式，下一步是讓共用的儲存位寬能容納每一層。"
+    ],
+    "hardware": [
+      "Keep input alignment and output clipping as separate boundaries. Use the E22 implementation for the final branch.",
+      "區分輸入對齊與結果截限。最終分支應使用 E22 的整合實作。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/residual/ffn_residual21.h",
+        "line": 70
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/residual/ffn_residual21.h",
+        "line": 70
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/residual/ffn_residual21.h",
+        "line": 70
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/residual/ffn_residual21.h",
+        "line": 70
+      }
+    }
+  },
+  {
+    "step": 22,
+    "title": [
+      "Unify residual storage",
+      "統一兩次殘差的儲存位寬"
+    ],
+    "flow": [
+      "two additions",
+      "40 or 48",
+      "signed 40"
+    ],
+    "file": "residual22.h",
+    "symbol": "r22_add",
+    "problem": [
+      "An independently safe width for one adder does not establish a shared storage contract for both additions across 28 layers.",
+      "只看一個加法器的安全位寬，還不能決定 28 層中兩次殘差共用的儲存方式。"
+    ],
+    "decision": [
+      "Use 40 signed bits for both residuals. The fractional position can still vary by layer and site. Read residual1 and residual2 separately in the layer map.",
+      "兩次殘差都採用有號 40 位元，但每層、每個位置的小數點仍可不同。逐層參數表中要分開讀取 residual1 和 residual2。"
+    ],
+    "next": [
+      "The next layer needs both a normalized input and an accurate copy of this residual.",
+      "下一層既要一個正規化輸入，也要一份較高精度的殘差。"
+    ],
+    "hardware": [
+      "Retain all 40 bits in storage. Splitting across banks is legal; writing a 32-bit host integer is not equivalent.",
+      "儲存時保留全部 40 位元。可以分區存放，但不能直接改存 32 位元整數。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/residual/residual22.h",
+        "line": 39
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/residual/residual22.h",
+        "line": 39
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/residual/residual22.h",
+        "line": 39
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/residual/residual22.h",
+        "line": 39
+      }
+    }
+  },
+  {
+    "step": 23,
+    "title": [
+      "Cross a layer boundary",
+      "跨越解碼層邊界"
+    ],
+    "flow": [
+      "residual 2",
+      "two alignments",
+      "next layer"
+    ],
+    "file": "interlayer23_path.h",
+    "symbol": "i23_enter",
+    "problem": [
+      "There are 27 handoffs between the 28 layers. Passing through the narrower normalization input would silently change the next skip value.",
+      "28 層之間有 27 個交接位置。若兩條路都先經過較窄的正規化入口，就會改變下一層的殘差值。"
+    ],
+    "decision": [
+      "Carry the signed 40-bit code and its fractional position. Independently align it to the next 16-bit normalization input and to the next 40-bit residual.",
+      "同時傳遞有號 40 位元編碼及其小數位數，分別對齊到下一層的 16 位元正規化入口和 40 位元殘差。"
+    ],
+    "next": [
+      "The hidden state now stays in codes across layers. The cache write must also consume codes directly.",
+      "隱藏狀態已能跨層傳遞整數編碼，快取寫入也應該直接接收編碼。"
+    ],
+    "hardware": [
+      "Release a stored vector only when both consumers have accepted it. Route layer 27 to final normalization rather than a nonexistent layer 28.",
+      "兩個使用端都接收後才能釋放向量。第 27 層的輸出要送往最後的正規化，沒有第 28 號層。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/residual/interlayer23_path.h",
+        "line": 6
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/residual/interlayer23_path.h",
+        "line": 6
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/residual/interlayer23_path.h",
+        "line": 6
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/residual/interlayer23_path.h",
+        "line": 6
+      }
+    }
+  },
+  {
+    "step": 24,
+    "title": [
+      "Encode K and V writes",
+      "決定快取寫入係數的精度"
+    ],
+    "flow": [
+      "K, V",
+      "× inverse",
+      "cache codes"
+    ],
+    "file": "kv_cache27.h",
+    "symbol": "kv24_write",
+    "problem": [
+      "Mapping a rotated K or a projected V to its cache code needs a reciprocal. Its storage width and the number of bits in the cache are different decisions.",
+      "旋轉後的 K 和投影得到的 V 都要透過倒數係數轉成快取編碼。係數本身的位寬，與快取中每筆資料的位寬是兩件事。"
+    ],
+    "decision": [
+      "Compare 16-, 24- and 32-bit reciprocal storage with the cache held at 8 bits. The retained writer uses 24-bit reciprocals. E27 later changes the payload width and corresponding scale tables.",
+      "先固定 8 位元快取，比較 16、24、32 位元的倒數係數，保留 24 位元寫入係數。到 E27 才改快取資料位寬和對應尺度表。"
+    ],
+    "next": [
+      "With the cache and layer interfaces in place, the remaining path runs from the last residual to the token decision.",
+      "快取和層間交接都已接通，接下來沿最後一次殘差走到詞元選擇。"
+    ],
+    "hardware": [
+      "Multiply by the selected reciprocal, round the signed magnitude at the recorded shift and clamp symmetrically. Select the KV27 table when that mode is active.",
+      "乘上選定的倒數，依指定位移對有號值的絕對值取整，再做對稱截限。啟用 KV27 時要選用其對應的表。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/attention/kv_cache27.h",
+        "line": 80
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/attention/kv_cache27.h",
+        "line": 80
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/attention/kv_cache27.h",
+        "line": 80
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/attention/kv_cache27.h",
+        "line": 80
+      }
+    }
+  },
+  {
+    "step": 25,
+    "title": [
+      "Normalize the final residual",
+      "決定最終 RMSNorm 精度"
+    ],
+    "flow": [
+      "layer 27",
+      "final RMSNorm",
+      "classifier input"
+    ],
+    "file": "final_rmsnorm25.h",
+    "symbol": "f25_final",
+    "problem": [
+      "The last residual has no following decoder layer. Instead it feeds a normalizer whose output is shared by every vocabulary row.",
+      "最後一層之後沒有下一個解碼層。它接到最後一次正規化，輸出會被所有詞彙列共用。"
+    ],
+    "decision": [
+      "Select this format separately by branch. The static-int8 path retained a 24-bit final RMSNorm candidate and direct24 retained a 16-bit candidate. These names describe Wo, not final normalization.",
+      "分開為兩條路徑選格式。靜態 int8 分支的最終 RMSNorm 保留 24 位元候選，直接 24-bit 分支則是 16 位元。分支名稱描述的是 Wo 入口，不是最終正規化。"
+    ],
+    "next": [
+      "The resulting vector must score 128,256 tokens without going through a floating-point classifier.",
+      "接下來要用這個向量為 128,256 個詞元計分，且不必回到浮點分類器。"
+    ],
+    "hardware": [
+      "Use final_norm.txt from the right branch. Keep reduction widths, lookup address, exponent correction and per-component gain distinct.",
+      "從對應分支取得 final_norm.txt。分開處理累加位寬、查表位址、指數校正和各分量增益。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/output/final_rmsnorm25.h",
+        "line": 206
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/output/final_rmsnorm25.h",
+        "line": 206
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/output/final_rmsnorm25.h",
+        "line": 206
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/output/final_rmsnorm25.h",
+        "line": 206
+      }
+    }
+  },
+  {
+    "step": 26,
+    "title": [
+      "Select the next token",
+      "以整數分數選出下一個詞元"
+    ],
+    "flow": [
+      "128,256 rows",
+      "integer argmax",
+      "token ID"
+    ],
+    "file": "classifier26.h",
+    "symbol": "c26_classifier",
+    "problem": [
+      "Selecting a token needs an ordering, not a floating-point probability for every word. Small coefficient errors can still swap two close scores.",
+      "選下一個詞元只需要分數的排序，不必為每個詞元計算浮點機率。不過，係數誤差仍可能讓接近的分數交換名次。"
+    ],
+    "decision": [
+      "Use the 24-fractional-bit classifier coefficient plane in both branches. Reduce row scores in integer form and select the lowest token ID on an exact tie.",
+      "兩條分支都使用有 24 個小數位的分類器係數區。以整數比較各列分數，完全同分時選詞元編號較小者。"
+    ],
+    "next": [
+      "This closes the fixed-point path. Only now do we compare cache widths on complete answers.",
+      "固定點路徑至此接通，接著才用完整回答比較快取位寬。"
+    ],
+    "hardware": [
+      "Read tied token weights, but bind the classifier coefficients rather than the embedding coefficients. Reduce signed scores together with their token IDs.",
+      "分類器與 embedding 共用詞元權重，係數卻必須使用分類器自己的表。比較有號分數時保留詞元編號。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/output/classifier26.h",
+        "line": 78
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/output/classifier26.h",
+        "line": 78
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/output/classifier26.h",
+        "line": 78
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/output/classifier26.h",
+        "line": 78
+      }
+    }
+  },
+  {
+    "step": 27,
+    "title": [
+      "Select the cache widths",
+      "從短題選出快取位寬"
+    ],
+    "flow": [
+      "2 branches",
+      "8 · 10 · 12 · 16",
+      "4 configurations"
+    ],
+    "file": "kv_cache27.h",
+    "symbol": "kv27_prepare",
+    "problem": [
+      "K and V are read repeatedly. More bits can reduce write error but every stored element costs more. Use the same 20 questions on both branches.",
+      "K、V 會被反覆讀取。增加位元可能減少寫入誤差，卻提高每筆資料的儲存成本。兩條分支使用同一批 20 道題比較。"
+    ],
+    "decision": [
+      "From KV8 to KV10, core-correct answers rose from 13 to 16 for static and from 13 to 15 for direct24. KV16 reached 16 on direct24 but only 13 on static. Retain KV8 as control and KV10 as the common wider choice.",
+      "由 KV8 改為 KV10，靜態分支答到核心的題數由 13 增到 16，直接分支由 13 增到 15。KV16 在直接分支有 16 題，靜態卻只有 13 題。因此保留 KV8 當對照、KV10 作為共同的加寬方案。"
+    ],
+    "next": [
+      "Freeze the two Wo paths and the two cache widths before introducing any article.",
+      "兩種 Wo 路徑乘上兩種快取位寬，先確定這 4 個配置，再引入長文。"
+    ],
+    "hardware": [
+      "Change the K/V write reciprocals, score factor, weighted-V factor and packing together. Ten bits in a 16-bit container do not save 6 bits on a physical bus.",
+      "同時切換 K、V 寫入倒數、計分係數、V 加權係數與封裝方式。若仍以 16 位元傳輸 10 位元資料，不會自動省下 6 位元頻寬。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/attention/kv_cache27.h",
+        "line": 62
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/attention/kv_cache27.h",
+        "line": 62
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/attention/kv_cache27.h",
+        "line": 62
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/attention/kv_cache27.h",
+        "line": 62
+      }
+    }
+  },
+  {
+    "step": 28,
+    "title": [
+      "Read the full articles",
+      "以完整文章評估選定的配置"
+    ],
+    "flow": [
+      "40 + 60",
+      "5 runs each",
+      "500 replies"
+    ],
+    "file": "driver.h",
+    "symbol": "RUNQ_LONG_PROMPT_FILE",
+    "problem": [
+      "The formats were chosen on short inputs. Long articles exercise many more cache positions without changing those parameters.",
+      "格式來自短輸入。長文會使用更多快取位置，正好能觀察這些設定能否沿用。"
+    ],
+    "decision": [
+      "Compare original RunQ with all four fixed configurations on 40 QuALITY questions and 60 MultiFieldQA-en questions. Keep the complete first response, the official metric and the content review as separate records.",
+      "原始 RunQ 和 4 個固定點配置都回答 40 道 QuALITY 選擇題與 60 道 MultiFieldQA-en 短答題。完整回答、官方指標與內容評讀分開保存。"
+    ],
+    "next": [
+      "Use the paired answers to study decisions. Use the C operator boundaries, not a text match alone, to plan RTL.",
+      "從配對回答可以看出決策差異。規劃 RTL 時還要對照 C 的各個運算邊界，不能只看最後文字是否相同。"
+    ],
+    "hardware": [
+      "Reset the logical cache length between requests. Compare one accepted token at a time before testing autonomous generation.",
+      "切換題目時重設快取有效長度。先按相同的詞元逐步對照，再測試自由生成。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/host/driver.h",
+        "line": 87
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/host/driver.h",
+        "line": 87
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/host/driver.h",
+        "line": 87
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/host/driver.h",
+        "line": 87
+      }
+    }
+  }
+]

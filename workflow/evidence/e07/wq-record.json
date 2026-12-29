@@ -1,0 +1,350 @@
+{
+  "stage": 7,
+  "input_scale": 0.042491521686315536,
+  "scales": [
+    0.0005305733066052198,
+    0.0004479115305002779,
+    0.0005305733066052198,
+    0.0004402220656629652,
+    0.0005767101538367569,
+    0.0004671352216973901,
+    0.0004479115305002779,
+    0.0006497600697912276,
+    0.0005075049120932817,
+    0.0006805179873481393,
+    0.0004921259824186563,
+    0.0006074680131860077,
+    0.00047674705274403095,
+    0.0004786694189533591,
+    0.00041138657252304256,
+    0.00037870631786063313,
+    0.0005036601796746254,
+    0.0007151205791160464,
+    0.0008381520747207105,
+    0.0003998523752670735,
+    0.0005651759565807879,
+    0.0007228100439533591,
+    0.0003498708247207105,
+    0.0003095011052209884,
+    0.0005651759565807879,
+    0.0003729392192326486,
+    0.0005805548862554133,
+    0.0004017747414764017,
+    0.0004248431359883398,
+    0.0004921259824186563,
+    0.00039216288132593036,
+    0.0005344180390238762,
+    0.0004075418401043862,
+    0.00042868786840699613,
+    0.00046136812306940556,
+    0.0005382627714425325,
+    0.0005613312241621315,
+    0.00042676550219766796,
+    0.000438299699453637,
+    0.00036909448681399226,
+    0.0005267285741865635,
+    0.0005536417593248188,
+    0.0005075049120932817,
+    0.0004075418401043862,
+    0.0005459522362798452,
+    0.0005113496445119381,
+    0.0004652128554880619,
+    0.00048828125
+  ],
+  "token": 0,
+  "row": 0,
+  "total": -247713643,
+  "reference": -0.0576753243803978,
+  "output": -0.057675328105688095,
+  "groups": [
+    {
+      "group": 0,
+      "group_sum": -452,
+      "coefficient_code": 96829,
+      "product": -43766708
+    },
+    {
+      "group": 1,
+      "group_sum": 124,
+      "coefficient_code": 81744,
+      "product": 10136256
+    },
+    {
+      "group": 2,
+      "group_sum": 0,
+      "coefficient_code": 96829,
+      "product": 0
+    },
+    {
+      "group": 3,
+      "group_sum": 50,
+      "coefficient_code": 80340,
+      "product": 4017000
+    },
+    {
+      "group": 4,
+      "group_sum": -46,
+      "coefficient_code": 105249,
+      "product": -4841454
+    },
+    {
+      "group": 5,
+      "group_sum": -223,
+      "coefficient_code": 85252,
+      "product": -19011196
+    },
+    {
+      "group": 6,
+      "group_sum": -223,
+      "coefficient_code": 81744,
+      "product": -18228912
+    },
+    {
+      "group": 7,
+      "group_sum": -122,
+      "coefficient_code": 118581,
+      "product": -14466882
+    },
+    {
+      "group": 8,
+      "group_sum": -24,
+      "coefficient_code": 92619,
+      "product": -2222856
+    },
+    {
+      "group": 9,
+      "group_sum": 980,
+      "coefficient_code": 124194,
+      "product": 121710120
+    },
+    {
+      "group": 10,
+      "group_sum": -302,
+      "coefficient_code": 89813,
+      "product": -27123526
+    },
+    {
+      "group": 11,
+      "group_sum": -175,
+      "coefficient_code": 110863,
+      "product": -19401025
+    },
+    {
+      "group": 12,
+      "group_sum": -36,
+      "coefficient_code": 87006,
+      "product": -3132216
+    },
+    {
+      "group": 13,
+      "group_sum": -76,
+      "coefficient_code": 87357,
+      "product": -6639132
+    },
+    {
+      "group": 14,
+      "group_sum": 60,
+      "coefficient_code": 75078,
+      "product": 4504680
+    },
+    {
+      "group": 15,
+      "group_sum": -700,
+      "coefficient_code": 69114,
+      "product": -48379800
+    },
+    {
+      "group": 16,
+      "group_sum": -86,
+      "coefficient_code": 91918,
+      "product": -7904948
+    },
+    {
+      "group": 17,
+      "group_sum": -383,
+      "coefficient_code": 130509,
+      "product": -49984947
+    },
+    {
+      "group": 18,
+      "group_sum": -28,
+      "coefficient_code": 152962,
+      "product": -4282936
+    },
+    {
+      "group": 19,
+      "group_sum": 50,
+      "coefficient_code": 72973,
+      "product": 3648650
+    },
+    {
+      "group": 20,
+      "group_sum": -60,
+      "coefficient_code": 103144,
+      "product": -6188640
+    },
+    {
+      "group": 21,
+      "group_sum": 351,
+      "coefficient_code": 131913,
+      "product": 46301463
+    },
+    {
+      "group": 22,
+      "group_sum": 259,
+      "coefficient_code": 63851,
+      "product": 16537409
+    },
+    {
+      "group": 23,
+      "group_sum": -122,
+      "coefficient_code": 56484,
+      "product": -6891048
+    },
+    {
+      "group": 24,
+      "group_sum": -23,
+      "coefficient_code": 103144,
+      "product": -2372312
+    },
+    {
+      "group": 25,
+      "group_sum": 124,
+      "coefficient_code": 68061,
+      "product": 8439564
+    },
+    {
+      "group": 26,
+      "group_sum": 193,
+      "coefficient_code": 105951,
+      "product": 20448543
+    },
+    {
+      "group": 27,
+      "group_sum": -239,
+      "coefficient_code": 73324,
+      "product": -17524436
+    },
+    {
+      "group": 28,
+      "group_sum": 47,
+      "coefficient_code": 77534,
+      "product": 3644098
+    },
+    {
+      "group": 29,
+      "group_sum": -130,
+      "coefficient_code": 89813,
+      "product": -11675690
+    },
+    {
+      "group": 30,
+      "group_sum": -168,
+      "coefficient_code": 71570,
+      "product": -12023760
+    },
+    {
+      "group": 31,
+      "group_sum": -26,
+      "coefficient_code": 97531,
+      "product": -2535806
+    },
+    {
+      "group": 32,
+      "group_sum": -74,
+      "coefficient_code": 74376,
+      "product": -5503824
+    },
+    {
+      "group": 33,
+      "group_sum": 16,
+      "coefficient_code": 78235,
+      "product": 1251760
+    },
+    {
+      "group": 34,
+      "group_sum": 244,
+      "coefficient_code": 84200,
+      "product": 20544800
+    },
+    {
+      "group": 35,
+      "group_sum": -118,
+      "coefficient_code": 98233,
+      "product": -11591494
+    },
+    {
+      "group": 36,
+      "group_sum": 39,
+      "coefficient_code": 102443,
+      "product": 3995277
+    },
+    {
+      "group": 37,
+      "group_sum": 1,
+      "coefficient_code": 77885,
+      "product": 77885
+    },
+    {
+      "group": 38,
+      "group_sum": -316,
+      "coefficient_code": 79990,
+      "product": -25276840
+    },
+    {
+      "group": 39,
+      "group_sum": -224,
+      "coefficient_code": 67360,
+      "product": -15088640
+    },
+    {
+      "group": 40,
+      "group_sum": 48,
+      "coefficient_code": 96128,
+      "product": 4614144
+    },
+    {
+      "group": 41,
+      "group_sum": -752,
+      "coefficient_code": 101039,
+      "product": -75981328
+    },
+    {
+      "group": 42,
+      "group_sum": -4,
+      "coefficient_code": 92619,
+      "product": -370476
+    },
+    {
+      "group": 43,
+      "group_sum": 33,
+      "coefficient_code": 74376,
+      "product": 2454408
+    },
+    {
+      "group": 44,
+      "group_sum": -76,
+      "coefficient_code": 99636,
+      "product": -7572336
+    },
+    {
+      "group": 45,
+      "group_sum": -212,
+      "coefficient_code": 93321,
+      "product": -19784052
+    },
+    {
+      "group": 46,
+      "group_sum": -6,
+      "coefficient_code": 84901,
+      "product": -509406
+    },
+    {
+      "group": 47,
+      "group_sum": -334,
+      "coefficient_code": 89111,
+      "product": -29763074
+    }
+  ],
+  "prompt_id": "val_short_umbrella"
+}

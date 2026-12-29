@@ -1,0 +1,402 @@
+#!/usr/bin/env python3
+"""Independent sequential experiment with an 85-percent initial KV guard."""
+import argparse
+import csv
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tarfile
+import time
+from unittest.mock import patch
+
+ROOT = next(p for p in Path(__file__).resolve().parents
+            if (p / 'tools/runq_precision_experiments/scripts').is_dir())
+SCRIPTS = ROOT / 'tools/runq_precision_experiments/scripts'
+sys.path.insert(0, str(SCRIPTS))
+import runq_frozen_suite as frozen
+import runq_kv_recalibration as kv
+import runq_rmsnorm_sequence as rms
+import runq_block2_sequence as bridge
+
+ENGINE = frozen.ENGINE
+RUN = ENGINE / 'runs/sequence_headroom85_20261002'
+PREVIOUS = ENGINE / 'runs/rmsnorm_sequence_20261001_observer2'
+OBSERVER = ENGINE / 'runs/block2_sequence_20261001_observer2/snapshot/observed'
+READER = ROOT / 'docs_studies/runq_sequence_20261001'
+DEST = ROOT / 'docs_studies/runq_headroom85_20261002'
+
+
+def read(path):
+    return json.loads(path.read_text())
+
+
+def save(path, value):
+    if path.exists():
+        if read(path) != value:
+            raise ValueError('Immutable record differs: ' + str(path))
+        return
+    kv.save(path, value)
+
+
+def relative(path):
+    return str(Path(path).relative_to(ROOT))
+
+
+def prepare():
+    if RUN.exists():
+        raise ValueError('Preserve existing run; resume its frozen runner')
+    prior = read(PREVIOUS / 'protocol.json')
+    original = frozen.verify(ROOT / prior['kv_protocol']['frozen_reference']['directory'])
+    if prior['frozen_protocol'] != original['protocol']:
+        raise ValueError('Generation protocol differs from exact original reference')
+    RUN.mkdir(parents=True)
+    archive = ROOT / 'archive_backups/runq_sequence_20261001.freeze_20261002.tar.gz'
+    if archive.exists():
+        raise ValueError('Freeze archive already exists; do not replace it')
+    archive.parent.mkdir(exist_ok=True)
+    with tarfile.open(archive, 'w:gz') as file:
+        file.add(READER, arcname=READER.name)
+    protected = {relative(p): frozen.sha(p) for p in READER.rglob('*') if p.is_file()}
+    evidence_roots = [ENGINE / 'runs' / name for name in
+        ('kv_recalibration_20261001', 'rmsnorm_sequence_20261001_observer2',
+         'block2_sequence_20261001_observer2', 'block2_ablation_20261001_v2')]
+    evidence = {relative(p): frozen.sha(p) for folder in evidence_roots for p in folder.rglob('*')
+                if p.is_file() and '__pycache__' not in p.parts}
+    save(RUN / 'previous_progress_freeze.json', dict(reader=protected, evidence=evidence,
+         archive=relative(archive), archive_sha256=frozen.sha(archive),
+         meaning='Fixed evidence snapshot, not acceptance of every configuration'))
+    snap = RUN / 'snapshot'
+    snap.mkdir()
+    shutil.copy2(__file__, snap / 'runner.py')
+    for name, path in [('observed', OBSERVER), ('plain', ROOT / prior['plain_executable']['path']),
+                       ('criteria.json', PREVIOUS / 'snapshot/criteria.json'),
+                       ('rubric.md', PREVIOUS / 'snapshot/rubric.md')]:
+        shutil.copy2(path, snap / name)
+    helper_names = ['runq_frozen_suite.py', 'runq_kv_recalibration.py',
+                    'runq_rmsnorm_sequence.py', 'runq_block2_sequence.py',
+                    'runq_sequential_optimization.py', 'runq_kv_supplemental_validation.py']
+    protocol = dict(schema=1, prompts=prior['prompts'], frozen_protocol=prior['frozen_protocol'],
+        numeric_steps=4096, numeric_mode='Full raw prompt plus BOS, teacher forced, own hidden states; no generated continuation',
+        kv_candidates=[round(1 + i * .05, 2) for i in range(21)],
+        kv_rule=dict(outside=0, max_occupancy_pct=85, choose='smallest passing declared candidate'),
+        kv_base_rule='FP32(exact max_abs over 13 FP32-KV calibration prompts / 127), each layer and K/V',
+        rms_policy=prior['rms_policy'], rtl_policy=prior['rtl_policy'],
+        bridge_candidates=[round(1 + i * .05, 2) for i in range(21)],
+        bridge_rule=dict(outside=0, max_occupancy_pct=95, choose='smallest passing declared candidate'),
+        later_rule=dict(kv_outside=0, rms_outside=0, arithmetic_outside=0,
+                        kv_occupancy_target=None, warning_pct=95,
+                        description='85 percent is initial-only; later stages stop on actual preclamp range violations or arithmetic overflow'),
+        quality_rule=dict(rubric='content-first-v2', threshold_pct=80,
+            selection_uses_quality=False, generation_clipping_instrumented=False,
+            continuation='Sequential research may continue after quality decline; not automatic acceptance'),
+        source_inputs={relative(p): frozen.sha(p) for p in
+            [OBSERVER, ROOT / prior['plain_executable']['path'],
+             ROOT / prior['frozen_protocol']['inputs']['source']['path']]},
+        runtime_helpers={relative(SCRIPTS / name): frozen.sha(SCRIPTS / name) for name in helper_names},
+        data_split='13 calibration texts, 12 separate parameter-selection texts, 20 known quality prompts; not blind unseen validation',
+        reader_policy='Reviewed four-stage template; self-contained methods/results, no cross-revision narrative',
+        estimated_output_bytes=150000000, adoption='independent research, no active-suite or dashboard update')
+    save(RUN / 'protocol.json', protocol)
+    save(RUN / 'manifest.json', dict(protocol_id=frozen.digest(protocol),
+        snapshot={p.name: frozen.sha(p) for p in snap.iterdir()}))
+    policy = '''# 實驗與閱讀原則
+
+本套流程依序研究 KV cache int8、RMSNorm 固定點格式、RMSNorm 整數運算與查表、
+QKV／FFN 輸入靜態 int8。每一步基於本套前序配置量測，不搬用其他路線的格式表。
+
+13 題建立參數，另外 12 題比較事先固定的 margin 候選。固定 20 題檢查回答品質，
+不參與 scale 或 margin 選擇。這些題目已在先前研究中使用，不稱為未見資料盲測。
+
+KV 起始配置要求全部層的 K、V 最高使用比例不超過 85%，且取整後、裁切前沒有
+code 超出 [-127,127]。後續不再要求維持 85%；繼續記錄最高比例與超出範圍數量，
+95% 以上醒目提示餘裕不足，但不因此自動停止。真正超出範圍或運算溢位才停止。
+20 題回答生成尚未逐項量測 clipping；不能把 12 題數值量測的零超出範圍推廣到生成。
+
+Block 2 的輸入 scale 選擇仍使用獨立的 95% 規則；85% 只屬於 KV 起始選擇。
+所有參數選定後才生成回答，每配置保存唯一答案集，下一階段直接參照，不重生基準。
+
+首頁使用已打磨閱讀框架：實驗側欄、整條路線總覽、各階段入口；階段頁固定品質驗證、
+格式與運算、分布與分析三分頁及中英切換。保留完整算例與互動，不能改成簡化版本。
+對外敘事只解釋本套方法、資料來源、參數選擇與結果，不加入新舊版本修改歷程。
+內部保存配置來源、失敗候選與操作紀錄；任何影響結論的風險仍須在對外頁面說明。
+
+既有進度保存在備份與指紋清單。獨立保存不表示已採用；不改 active-suite 或正式 dashboard。
+'''
+    DEST.mkdir()
+    (DEST / 'EXPERIMENT_POLICY.md').write_text(policy)
+    print('Prepared and froze independent 85-percent study: ' + str(RUN), flush=True)
+
+
+def load():
+    p, m = read(RUN / 'protocol.json'), read(RUN / 'manifest.json')
+    if frozen.digest(p) != m['protocol_id']:
+        raise ValueError('Protocol drift')
+    for name, sha in m['snapshot'].items():
+        if frozen.sha(RUN / 'snapshot' / name) != sha:
+            raise ValueError('Snapshot drift: ' + name)
+    for path, sha in {**p['source_inputs'], **p['runtime_helpers']}.items():
+        if frozen.sha(ROOT / path) != sha:
+            raise ValueError('Runtime/source drift: ' + path)
+    return p, m['protocol_id']
+
+
+def env(p):
+    result = {k: v for k, v in os.environ.items() if not k.startswith('RUNQ_')}
+    result.update(p['frozen_protocol']['settings']['environment'])
+    return result
+
+
+def flags(config, kv_table=None, bridge_margin=None):
+    if config == 'origin':
+        return []
+    table = kv_table or ROOT / read(RUN / 'kv_selection.json')['table']
+    result = ['-b', '8', '-g', str(table)]
+    if config in ('rmsnorm1', 'rmsnorm2', 'block2'):
+        result += ['-c', str(RUN / 'parameters/rms.csv')]
+    if config in ('rmsnorm2', 'block2'):
+        result += ['-I', str(RUN / 'parameters/rtl.csv')]
+    if config == 'block2':
+        margin = bridge_margin or read(RUN / 'bridge_selection.json')['margin']
+        folder = RUN / 'parameters' / f'bridge_margin_{margin:.2f}'
+        result += ['-u', str(folder / 'qkv.csv'), '-U', str(folder / 'ffn.csv')]
+    return result
+
+
+def parameters(args):
+    return {relative(v): frozen.sha(v) for v in args if v.startswith(str(ROOT))}
+
+
+def aggregate(records):
+    measured_kv = kv.aggregate([r['kv'] for r in records])
+    measured_kv.setdefault('passed', measured_kv['outside'] == 0)
+    with patch.object(rms, 'aggregate_kv', return_value=measured_kv):
+        return bridge.aggregate(records)
+
+
+def measure(config, bank, label=None, kv_table=None, bridge_margin=None):
+    p, pid = load()
+    dest = RUN / 'numeric' / (label or config) / bank
+    records = []
+    inputs = p['frozen_protocol']['inputs']
+    extra = flags(config, kv_table, bridge_margin)
+    for i, prompt in enumerate(p['prompts'][bank]):
+        path = dest / (prompt['id'] + '.json')
+        cmd = [str(RUN / 'snapshot/observed'), str(ROOT / inputs['checkpoint']['path']),
+            '-z', str(ROOT / inputs['tokenizer']['path']), '-m', 'kvprofile', '-n', '4096',
+            '-i', prompt['text'], *extra]
+        if path.exists():
+            record = read(path)
+            if record['protocol_id'] != pid or record['argv'] != cmd or record['parameters'] != parameters(extra):
+                raise ValueError('Numeric record drift')
+        else:
+            dest.mkdir(parents=True, exist_ok=True)
+            temporary = {key: path.with_suffix('.' + key + '.tmp.json') for key in ('kv', 'rms', 'bridge')}
+            e = env(p)
+            for key, variable in [('kv', 'RUNQ_KV_RECALIBRATION_OUTPUT'),
+                                  ('rms', 'RUNQ_RMS_SEQUENCE_OUTPUT'), ('bridge', 'RUNQ_BLOCK2_SEQUENCE_OUTPUT')]:
+                e[variable] = str(temporary[key])
+            start = time.monotonic()
+            result = subprocess.run(cmd, input=b'', capture_output=True, env=e, timeout=180, check=True)
+            parts = result.stdout.decode().strip().split()
+            info = dict(x.split('=') for x in parts[1:])
+            if parts[0] != 'KVPROFILE' or info['tokens'] != info['processed']:
+                raise ValueError('Incomplete prompt processing')
+            plain = subprocess.run([str(RUN / 'snapshot/plain'), *cmd[1:]], input=b'',
+                capture_output=True, env=env(p), timeout=180, check=True)
+            if plain.stdout != result.stdout:
+                raise ValueError('Observer changed logits')
+            record = dict(protocol_id=pid, configuration=config, prompt_id=prompt['id'], bank=bank,
+                argv=cmd, parameters=parameters(extra), tokens=int(info['tokens']), output_equal=True,
+                logits_hash=info['logits_hash'], elapsed_seconds=round(time.monotonic()-start, 3),
+                **{key: read(file) for key, file in temporary.items()})
+            for row in record['rms']['stages']:
+                count = record['tokens'] * (1 if row['stage'] in ('sum_squares', 'mean_square', 'inv_rms') else 3072)
+                if row['count'] != count:
+                    raise ValueError('Wrong RMS sample count')
+            for row in record['kv']['sites']:
+                if row['count'] != record['tokens'] * 1024:
+                    raise ValueError('Wrong KV sample count')
+            for row in record['bridge']['rows']:
+                if row['count'] != record['tokens'] * 3072 or sum(row['histogram']) != row['count']:
+                    raise ValueError('Wrong bridge sample count')
+            save(path, record)
+            for file in temporary.values():
+                file.unlink()
+        records.append(record)
+        print(f'{label or config}/{bank} {i+1}/{len(p["prompts"][bank])}: {prompt["id"]}', flush=True)
+    result = aggregate(records)
+    save(dest / 'summary.json', result)
+    return result
+
+
+def select_kv():
+    p, pid = load()
+    base_path = RUN / 'parameters/kv_base_scales.json'
+    calibration = measure('origin', 'calibration', 'kv_fp32')
+    base = [dict(layer=s['layer'], tensor=s['tensor'], max_abs=s['max_abs'],
+                 scale=kv.f32(s['max_abs']/127)) for s in calibration['kv']['sites']]
+    save(base_path, base)
+    results = []
+    for margin in p['kv_candidates']:
+        table = RUN / 'parameters' / f'kv_margin_{margin:.2f}.csv'
+        rows = [dict(layer=i, k_scale=kv.f32(base[2*i]['scale']*margin),
+                     v_scale=kv.f32(base[2*i+1]['scale']*margin)) for i in range(28)]
+        write_table(table, rows, ('layer', 'k_scale', 'v_scale'))
+        result = measure('kv', 'validation', f'kv_margin_{margin:.2f}', kv_table=table)
+        k = result['kv']
+        item = dict(margin=margin, outside=k['outside'], worst=k['worst'],
+                    passed=k['outside']==0 and k['worst']['occupancy_pct']<=85)
+        results.append(item)
+        save(RUN / 'selection_records' / f'kv_{margin:.2f}.json', item)
+        print(f'KV margin {margin:.2f}: {k["worst"]["occupancy_pct"]:.5f}%, outside={k["outside"]}', flush=True)
+        if item['passed']:
+            save(RUN / 'kv_selection.json', dict(protocol_id=pid, margin=margin, table=relative(table),
+                table_sha256=frozen.sha(table), candidates=results, selected_before_quality=True))
+            return
+    raise ValueError('No declared KV margin met initial 85-percent rule')
+
+
+def write_table(path, rows, columns):
+    import io
+    file = io.StringIO()
+    writer = csv.DictWriter(file, fieldnames=columns, lineterminator='\n')
+    writer.writeheader()
+    writer.writerows(rows)
+    text = file.getvalue()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists() and path.read_text() != text:
+        raise ValueError('Parameter table drift')
+    if not path.exists():
+        path.write_text(text)
+
+
+def select_formats():
+    p, pid = load()
+    summary = measure('kv', 'calibration')
+    profiles = {site: {stage: [] for stage in rms.STAGES} for site in ('att', 'ffn')}
+    for s in summary['stages']:
+        profiles[s['site']][s['stage']].append(dict(s, samples=s['count']))
+    rows = []
+    for site in ('att', 'ffn'):
+        rows += rms.selection.build_rmsnorm_unsigned32_reduction_rescue_rows(profiles[site], bits=16,
+            margin=p['rms_policy']['range_margin'], block=site+'_rmsnorm_compute', bound_source='max_abs')
+    for row in rows:
+        for stage in rms.STAGES:
+            row[rms.PREFIX[stage]+'_qformat_clip_rate'] = None
+    folder = RUN / 'parameters'
+    selection_path = folder / 'rms_selection.json'
+    if selection_path.exists():
+        old = read(selection_path)
+        if old['rows'] != rows or any(frozen.sha(folder/name)!=sha for name,sha in old['files'].items()):
+            raise ValueError('Selected RMS formats differ')
+        return
+    rms.selection.write_rmsnorm_compute_table_for_c(folder/'rms.csv', rows)
+    rms.selection.write_rmsnorm_compute_fixed_rows(folder/'rms_ledger.csv', rows)
+    rtl = rms.selection._write_rmsnorm_rtl_config(folder/'rtl.csv', **p['rtl_policy'])
+    save(selection_path, dict(protocol_id=pid, rows=rows, rtl=rtl,
+        files={name:frozen.sha(folder/name) for name in ('rms.csv','rms_ledger.csv','rtl.csv')},
+        selected_before_quality=True))
+
+
+def validate(config):
+    summary = measure(config, 'validation')
+    k = summary['kv']
+    status = dict(configuration=config, kv_outside=k['outside'], rms_outside=summary['outside'],
+        arithmetic_outside=summary['arithmetic_outside'], worst_kv=k['worst'],
+        passed=k['outside']==0 and summary['outside']==0 and summary['arithmetic_outside']==0,
+        headroom_warning=k['worst']['occupancy_pct']>=95, initial_85_target_applies=config=='kv')
+    save(RUN/'numeric'/config/'validation_status.json',status)
+    if not status['passed']:
+        raise ValueError('Actual range violation; stop without retuning: '+config)
+    return status
+
+
+def select_bridge():
+    p, pid = load()
+    calibration = measure('rmsnorm2', 'calibration')
+    base = [dict(layer=r['layer'], site=r['site'], scale=r['max_dynamic_scale']) for r in calibration['bridge']]
+    save(RUN/'parameters/bridge_base_scales.json',base)
+    for margin in p['bridge_candidates']:
+        scales = {(r['layer'],r['site']):kv.f32(r['scale']*margin) for r in base}
+        folder=RUN/'parameters'/f'bridge_margin_{margin:.2f}'
+        for site,name in [('att','qkv'),('ffn','ffn')]:
+            write_table(folder/(name+'.csv'),[dict(layer=i,scale=scales[(i,site)]) for i in range(28)],('layer','scale'))
+        summary=measure('block2','validation',f'bridge_margin_{margin:.2f}',bridge_margin=margin)
+        usage=[dict(layer=r['layer'],site=r['site'],occupancy_pct=r['max_abs']/(127*scales[(r['layer'],r['site'])])*100)
+               for r in summary['bridge']]
+        worst=max(usage,key=lambda r:r['occupancy_pct'])
+        result=dict(margin=margin,worst=worst,outside=summary['bridge_outside'],
+                    passed=summary['bridge_outside']==0 and worst['occupancy_pct']<=95,
+                    inherited_kv=summary['kv']['worst'])
+        save(RUN/'selection_records'/f'bridge_{margin:.2f}.json',result)
+        print(f'BRIDGE margin {margin:.2f}: {worst["occupancy_pct"]:.5f}%, outside={summary["bridge_outside"]}',flush=True)
+        if result['passed']:
+            if summary['outside'] or summary['arithmetic_outside'] or summary['kv']['outside']:
+                raise ValueError('Selected bridge has actual upstream range violation')
+            save(RUN/'bridge_selection.json',dict(protocol_id=pid,**result,parameters=parameters(flags('block2',bridge_margin=margin)),selected_before_quality=True))
+            return
+    raise ValueError('No declared bridge margin met its independent 95-percent rule')
+
+
+def quality(config):
+    p,pid=load()
+    if config=='block2':
+        selection=read(RUN/'bridge_selection.json')
+        if not selection['passed']:
+            raise ValueError('Bridge not selected')
+    elif not read(RUN/'numeric'/config/'validation_status.json')['passed']:
+        raise ValueError('Actual numeric violation before quality')
+    fp=p['frozen_protocol'];s=fp['settings'];inputs=fp['inputs'];extra=flags(config)
+    for i,prompt in enumerate(fp['prompts']):
+        path=RUN/'answers'/config/(prompt['id']+'.json')
+        cmd=[str(ROOT/inputs['executable']['path']),str(ROOT/inputs['checkpoint']['path']),'-z',str(ROOT/inputs['tokenizer']['path']),
+             '-m','chat','-n',str(s['steps']),'-t',str(s['temperature']),'-p',str(s['top_p']),'-s',str(s['seed']),
+             '-y',s['system_prompt'],'-i',prompt['en'],*extra]
+        if path.exists():
+            record=read(path)
+            if record['protocol_id']!=pid or record['argv']!=cmd or record['parameters']!=parameters(extra):
+                raise ValueError('Saved answer differs')
+        else:
+            start=time.monotonic()
+            result=subprocess.run(cmd,input='\n',text=True,errors='replace',capture_output=True,
+                timeout=s['timeout_seconds'],env=env(p))
+            response=frozen.clean_response(result.stdout,prompt['en'])
+            record=dict(protocol_id=pid,configuration=config,case_id=prompt['id'],prompt=prompt['en'],argv=cmd,
+                parameters=parameters(extra),returncode=result.returncode,response=response,stdout=result.stdout,stderr=result.stderr,
+                answer_id=frozen.answer_id(prompt['en'],response,result.returncode),elapsed_seconds=round(time.monotonic()-start,3),
+                stdout_sha256=hashlib.sha256(result.stdout.encode()).hexdigest(),stderr_sha256=hashlib.sha256(result.stderr.encode()).hexdigest())
+            save(path,record)
+        if record['returncode'] or not record['response']:
+            raise ValueError('Quality generation failed; preserve record')
+        print(f'QUALITY {config} {i+1}/20 {prompt["id"]}',flush=True)
+
+
+def run():
+    p,_=load()
+    for key in ('checkpoint','tokenizer','executable'):
+        item=p['frozen_protocol']['inputs'][key]
+        if frozen.sha(ROOT/item['path'])!=item['sha256']:
+            raise ValueError('Model/generation input drift: '+key)
+    select_kv()
+    validate('kv')
+    quality('kv')
+    select_formats()
+    for config in ('rmsnorm1','rmsnorm2'):
+        validate(config)
+        quality(config)
+    select_bridge()
+    quality('block2')
+    print('Completed all numerical stages and 80 immutable answers; full review still required',flush=True)
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('action',choices=['prepare','run','verify'])
+    args=parser.parse_args()
+    if args.action=='prepare': prepare()
+    elif args.action=='run': run()
+    else: print('Verified protocol '+load()[1])

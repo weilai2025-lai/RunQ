@@ -1,0 +1,280 @@
+#!/usr/bin/env python3
+"""Independent KV calibration, held-out margin selection and frozen quality run."""
+import argparse
+import csv
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import shutil
+import struct
+import subprocess
+import time
+
+from runq_frozen_suite import ROOT, ENGINE, sha, digest, verify, clean_response, answer_id
+from runq_kv_supplemental_validation import BANKS, LINKER
+
+RUN = ENGINE / 'runs/kv_recalibration_20261001'
+PROBE = ENGINE / 'src/kv_recalibration_probe.h'
+MARGINS = [round(1 + i * .05, 2) for i in range(21)] + [2.25, 2.5, 2.75, 3., 3.5, 4.]
+
+
+def save(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open('x') as f:
+        json.dump(value, f, ensure_ascii=False, indent=2, allow_nan=False)
+        f.write('\n')
+
+
+def f32(value):
+    return struct.unpack('f', struct.pack('f', value))[0]
+
+
+def aggregate(records):
+    if not records:
+        raise ValueError('Empty measurement')
+    sites = []
+    for i in range(56):
+        rows = [r['sites'][i] for r in records]
+        s = dict(rows[0])
+        if any(r['layer'] != i // 2 or r['tensor'] != ('K' if i % 2 == 0 else 'V') or r['scale'] != s['scale'] for r in rows):
+            raise ValueError('Site order or scale drift')
+        for k in ('count', 'outside', 'error_sum', 'error_sumsq'):
+            s[k] = sum(r[k] for r in rows)
+        for k in ('max_abs', 'max', 'max_error'):
+            s[k] = max(r[k] for r in rows)
+        s['min'] = min(r['min'] for r in rows)
+        if not s['count'] or s['count'] % 1024:
+            raise ValueError('Missing KV samples')
+        if s['scale']:
+            s.update(occupancy_pct=s['max_abs'] / (127 * s['scale']) * 100,
+                     mae=s['error_sum'] / s['count'], rmse=math.sqrt(s['error_sumsq'] / s['count']))
+        sites.append(s)
+    result = dict(sites=sites, count=sum(s['count'] for s in sites),
+                  vectors_per_site=sites[0]['count'] // 1024,
+                  outside=sum(s['outside'] for s in sites))
+    if sites[0]['scale']:
+        result['worst'] = max(sites, key=lambda s: s['occupancy_pct'])
+        result['passed'] = result['outside'] == 0 and result['worst']['occupancy_pct'] <= 95
+    return result
+
+
+def prepare():
+    if RUN.exists():
+        raise ValueError('Use an existing run only through its frozen snapshot runner')
+    frozen_dir = ROOT / json.loads((ENGINE / 'active_frozen_suite.json').read_text())['run_directory']
+    frozen = verify(frozen_dir)
+    p = frozen['protocol']
+    prompts = {}
+    for bank, path in BANKS.items():
+        key = 'calibration' if bank == 'observation' else 'validation'
+        prompts['calibration' if bank == 'observation' else bank] = json.loads(path.read_text())[key]
+    if list(map(len, prompts.values())) != [13, 12] or len({r['text'] for rows in prompts.values() for r in rows}) != 25:
+        raise ValueError('Wrong prompt split')
+    snap = RUN / 'snapshot'
+    snap.mkdir(parents=True)
+    shutil.copy2(__file__, snap / 'runner.py')
+    shutil.copy2(PROBE, snap / PROBE.name)
+    for name in ('runq_frozen_suite.py', 'runq_kv_supplemental_validation.py'):
+        shutil.copy2(Path(__file__).with_name(name), snap / name)
+    # Both executables have the same bounded teacher-forced driver and logits digest.
+    source = (ROOT / p['inputs']['source']['path']).read_text()
+    branch = '  } else if (strcmp(mode, "qkvprofile") == 0) {'
+    assert source.count(branch) == 1
+    source = source.replace(branch, '  } else if (strcmp(mode, "kvprofile") == 0) {\n    trace_teacher_force(&transformer, &tokenizer, prompt, steps);\n' + branch)
+    anchor = '  for (int pos = 0; pos < limit; pos++) {\n    int token = prompt_tokens[pos];\n    trace_reset_record(pos, token);\n    forward(transformer, token, pos);\n  }'
+    assert source.count(anchor) == 1
+    source = source.replace(anchor, '  uint64_t kv_digest = 1469598103934665603ULL;\n'
+        '  for (int pos = 0; pos < limit; pos++) {\n    int token = prompt_tokens[pos];\n'
+        '    trace_reset_record(pos, token);\n    float *logits = forward(transformer, token, pos);\n'
+        '    kv_digest = trace_hash_bytes(kv_digest, (const unsigned char *)logits,\n'
+        '                                 transformer->config.vocab_size * sizeof(float));\n  }\n'
+        '  printf("KVPROFILE tokens=%d processed=%d logits_hash=%llu\\n",\n'
+        '         num_prompt_tokens, limit, (unsigned long long)kv_digest);')
+    (snap / 'plain.c').write_text(source)
+    anchor = '    if (KV_FAKEQ.enabled) {\n      float k_scale = KV_FAKEQ.k_scale[l];'
+    assert source.count(anchor) == 1
+    observed = '#include "kv_recalibration_probe.h"\n' + source.replace(anchor,
+        '    if (getenv("RUNQ_KV_RECALIBRATION_OUTPUT")) {\n'
+        '      for (int i = 0; i < kv_dim; i++) {\n'
+        '        kv_recalibration_add(l, 0, s->k[i], KV_FAKEQ.enabled ? KV_FAKEQ.k_scale[l] : 0);\n'
+        '        kv_recalibration_add(l, 1, s->v[i], KV_FAKEQ.enabled ? KV_FAKEQ.v_scale[l] : 0);\n'
+        '      }\n    }\n' + anchor)
+    observed = observed.replace('int main(int argc, char *argv[]) {',
+                                 'int main(int argc, char *argv[]) {\n  atexit(kv_recalibration_write);')
+    (snap / 'observed.c').write_text(observed)
+    builds = []
+    for kind in ('plain', 'observed'):
+        cmd = list(p['build']['argv'])
+        cmd.insert(1, '--ld-path=' + str(LINKER))
+        cmd[cmd.index(str(ROOT / p['inputs']['source']['path']))] = str(snap / (kind + '.c'))
+        cmd[cmd.index('-o') + 1] = str(snap / kind)
+        result = subprocess.run(cmd, capture_output=True, check=True)
+        (snap / (kind + '.build.log')).write_bytes(result.stdout + result.stderr)
+        builds.append(dict(argv=cmd, executable_sha256=sha(snap / kind), source_sha256=sha(snap / (kind + '.c'))))
+    protocol = dict(schema=1, frozen_reference=dict(directory=str(frozen_dir.relative_to(ROOT)),
+        protocol_id=frozen['protocol_id'], manifest_sha256=sha(frozen_dir / 'manifest.json')),
+        frozen_protocol=p, banks={b:dict(path=str(path.relative_to(ROOT)), sha256=sha(path)) for b,path in BANKS.items()},
+        prompts=prompts, builds=builds, runner_sha256=sha(snap / 'runner.py'), probe_sha256=sha(PROBE),
+        numeric_mode='raw prompt+BOS, teacher forced; no chat wrapper, no sampled continuation',
+        numeric_steps=4096, reference_block2_numeric_steps=96,
+        numeric_scope='Full prompt if <=4096 tokens. Record and reject truncation; K after RoPE, V before cache encoding.',
+        calibration_path='q8 weights; FP32 KV cache and RMSNorm; original dynamic activation scales',
+        base_rule='FP32(max_abs across 13 calibration prompts / 127), per layer and K/V',
+        scale_rule='FP32(frozen FP32 base scale * candidate margin)',
+        candidates=MARGINS, rules=dict(outside=0, max_occupancy_pct=95, choose='smallest passing candidate; stop at first pass'),
+        quality_rule=dict(rubric='content-first v2', threshold_pct=80, selection_uses_quality=False,
+            answer_settings=p['settings'], executable=p['inputs']['executable'],
+            comparisons=['exact saved original RunQ answers', 'exact saved old KV margin1.25 answers']),
+        independence='Banks reused from Block2, disjoint within this study; not globally blind. Gate prompts are known regression tests.',
+        estimated_output_bytes=10000000, adoption='Exploratory only. Do not update existing HTML, dashboard or active suite.')
+    save(RUN / 'protocol.json', protocol)
+    save(RUN / 'manifest.json', dict(protocol_id=digest(protocol), files={str(path.relative_to(RUN)):sha(path) for path in snap.iterdir()}))
+    save(RUN / 'review_policy.json', dict(rubric='content-first v2', rubric_path='docs_studies/runq_seqopt_process/CONTENT_FIRST_RUBRIC_V2.md',
+        rubric_sha256=sha(ROOT / 'docs_studies/runq_seqopt_process/CONTENT_FIRST_RUBRIC_V2.md'), threshold_pct=80,
+        reviewer='Codex model-assisted review, not independent human blind review', fixed_before_generation=True))
+    print('Prepared ' + str(RUN), flush=True)
+
+
+def load():
+    p = json.loads((RUN / 'protocol.json').read_text())
+    m = json.loads((RUN / 'manifest.json').read_text())
+    if digest(p) != m['protocol_id']:
+        raise ValueError('Protocol drift')
+    for rel, expected in m['files'].items():
+        if sha(RUN / rel) != expected:
+            raise ValueError('Snapshot drift: ' + rel)
+    return p, m['protocol_id']
+
+
+def measure(p, protocol_id, bank, label, table=None):
+    rows = p['prompts'][bank]
+    records = []
+    env = {**os.environ, **p['frozen_protocol']['settings']['environment']}
+    paths = {k:str(ROOT / v['path']) for k,v in p['frozen_protocol']['inputs'].items()}
+    for i, prompt in enumerate(rows):
+        dest = RUN / 'numeric' / label / (prompt['id'] + '.json')
+        if dest.exists():
+            record = json.loads(dest.read_text())
+            if record['protocol_id'] != protocol_id or record['table_sha256'] != (sha(table) if table else None):
+                raise ValueError('Record drift')
+        else:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            stats = dest.with_suffix('.stats.json')
+            cmd = [str(RUN / 'snapshot/observed'), paths['checkpoint'], '-z', paths['tokenizer'],
+                   '-m', 'kvprofile', '-n', str(p['numeric_steps']), '-i', prompt['text']]
+            if table:
+                cmd += ['-b', '8', '-g', str(table)]
+            start = time.monotonic()
+            result = subprocess.run(cmd, env={**env, 'RUNQ_KV_RECALIBRATION_OUTPUT':str(stats)},
+                                    input=b'', capture_output=True, timeout=180, check=True)
+            parts = result.stdout.decode().strip().split()
+            if len(parts) != 4 or parts[0] != 'KVPROFILE':
+                raise ValueError('Unexpected numeric driver output')
+            info = dict(x.split('=') for x in parts[1:])
+            if info['tokens'] != info['processed']:
+                raise ValueError('Prompt truncated')
+            equal = None
+            if bank == 'calibration' or i == 0:
+                plain = [str(RUN / 'snapshot/plain'), *cmd[1:]]
+                reference = subprocess.run(plain, env=env, input=b'', capture_output=True, timeout=180, check=True)
+                equal = reference.stdout == result.stdout
+                if not equal:
+                    raise ValueError('Probe changed token logits: ' + prompt['id'])
+            record = dict(json.loads(stats.read_text()), protocol_id=protocol_id, prompt_id=prompt['id'],
+                bank=bank, argv=cmd, table_sha256=sha(table) if table else None, tokens=int(info['tokens']),
+                logits_hash=info['logits_hash'], output_equal=equal, stderr=result.stderr.decode(errors='replace'),
+                elapsed_seconds=round(time.monotonic()-start,3))
+            if any(s['count'] != record['tokens'] * 1024 for s in record['sites']):
+                raise ValueError('KV sample count mismatch')
+            save(dest, record)
+            stats.unlink()
+        records.append(record)
+        print(f"{label}: {i+1}/{len(rows)} {prompt['id']} tokens={record['tokens']}", flush=True)
+    return aggregate(records)
+
+
+def table_for(base, margin):
+    table = RUN / 'scale_tables' / ('margin_' + format(margin, '.2f') + '.csv')
+    scales = [[f32(base['sites'][2*l+t]['base_scale'] * margin) for t in range(2)] for l in range(28)]
+    expected = 'layer,k_scale,v_scale\n' + ''.join(f'{l},{k:.17g},{v:.17g}\n' for l,(k,v) in enumerate(scales))
+    if table.exists():
+        if table.read_text() != expected:
+            raise ValueError('Scale table drift')
+    else:
+        table.parent.mkdir(exist_ok=True)
+        table.write_text(expected)
+    return table
+
+
+def numeric():
+    p, pid = load()
+    base_path = RUN / 'base_scales.json'
+    if base_path.exists():
+        base = json.loads(base_path.read_text())
+    else:
+        base = measure(p, pid, 'calibration', 'calibration_fp32')
+        for s in base['sites']:
+            s['base_scale'] = f32(s['max_abs'] / 127)
+            if s['base_scale'] <= 0:
+                raise ValueError('Invalid calibration scale')
+        save(base_path, base)
+    for margin in p['candidates']:
+        table = table_for(base, margin)
+        label = 'margin_' + format(margin, '.2f')
+        summary_path = RUN / 'numeric' / label / 'summary.json'
+        if summary_path.exists():
+            summary = json.loads(summary_path.read_text())
+        else:
+            summary = dict(measure(p, pid, 'validation', label, table), margin=margin,
+                           table=str(table.relative_to(ROOT)), table_sha256=sha(table))
+            save(summary_path, summary)
+        print(f"MARGIN {margin:.2f}: outside={summary['outside']} occupancy={summary['worst']['occupancy_pct']:.4f}% passed={summary['passed']}", flush=True)
+        if summary['passed']:
+            if not (RUN / 'selection.json').exists():
+                save(RUN / 'selection.json', dict(protocol_id=pid, margin=margin, table=summary['table'],
+                    table_sha256=summary['table_sha256'], criteria=p['rules'], selected_before_quality=True))
+            return
+    save(RUN / 'selection_failed.json', dict(protocol_id=pid, no_passing_candidate=True))
+
+
+def quality():
+    p, pid = load()
+    selection = json.loads((RUN / 'selection.json').read_text())
+    table = ROOT / selection['table']
+    if sha(table) != selection['table_sha256']:
+        raise ValueError('Selected table drift')
+    frozen_dir = ROOT / p['frozen_reference']['directory']
+    verified = verify(frozen_dir)
+    if verified['protocol_id'] != p['frozen_reference']['protocol_id']:
+        raise ValueError('Frozen reference changed')
+    fp = p['frozen_protocol']
+    paths = {k:str(ROOT / v['path']) for k,v in fp['inputs'].items()}
+    settings = fp['settings']
+    for i, prompt in enumerate(fp['prompts']):
+        dest = RUN / 'answers/new_kv' / (prompt['id'] + '.json')
+        if not dest.exists():
+            cmd = [paths['executable'], paths['checkpoint'], '-z', paths['tokenizer'], '-m', 'chat',
+                '-n', str(settings['steps']), '-t', str(settings['temperature']), '-p', str(settings['top_p']),
+                '-s', str(settings['seed']), '-y', settings['system_prompt'], '-i', prompt['en'],
+                '-b', '8', '-g', str(table)]
+            start = time.monotonic()
+            result = subprocess.run(cmd, input='\n', text=True, errors='replace', capture_output=True,
+                timeout=settings['timeout_seconds'], env={**os.environ, **settings['environment']})
+            response = clean_response(result.stdout, prompt['en'])
+            record = dict(protocol_id=pid, configuration='new_kv', case_id=prompt['id'], prompt=prompt['en'],
+                argv=cmd, response=response, returncode=result.returncode, stdout=result.stdout, stderr=result.stderr,
+                elapsed_seconds=round(time.monotonic()-start,3), answer_id=answer_id(prompt['en'],response,result.returncode),
+                stdout_sha256=hashlib.sha256(result.stdout.encode()).hexdigest(), stderr_sha256=hashlib.sha256(result.stderr.encode()).hexdigest())
+            save(dest, record)
+            if record['returncode'] or not response:
+                raise ValueError('Failed generation; preserve and diagnose')
+        print(f'QUALITY {i+1}/20 {prompt["id"]}', flush=True)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('action', choices=['prepare', 'numeric', 'quality'])
+    args = parser.parse_args()
+    globals()[args.action]()

@@ -1,0 +1,51 @@
+{
+  "selected_bits": 24,
+  "candidates": [
+    {
+      "bits": 16,
+      "passed": false,
+      "failures": [
+        "max_error",
+        "mean_error",
+        "top1_vs_reference"
+      ],
+      "metrics": {
+        "max_error": 0.15321161424347807,
+        "mean_error": 0.01592121116951016,
+        "max_clips": 0,
+        "top1_vs_reference": 13
+      }
+    },
+    {
+      "bits": 24,
+      "passed": true,
+      "failures": [],
+      "metrics": {
+        "max_error": 0.0005461807021909237,
+        "mean_error": 6.274238354567314e-05,
+        "max_clips": 0,
+        "top1_vs_reference": 0
+      }
+    },
+    {
+      "bits": 32,
+      "passed": true,
+      "failures": [],
+      "metrics": {
+        "max_error": 4.25468698495024e-06,
+        "mean_error": 2.469309596601555e-07,
+        "max_clips": 0,
+        "top1_vs_reference": 0
+      }
+    }
+  ],
+  "policy": {
+    "max_error": 0.001,
+    "mean_error": 0.0001,
+    "max_clips": 0,
+    "top1_vs_reference": 0,
+    "selection": "Lowest width passing every validation prompt; no quality-based retuning.",
+    "reference": "Same final RMSNorm codes and same int8 weights, group sums scaled and accumulated in FP64. No activation int8 encoding.",
+    "previous": "Diagnostic Experiment25 FP32/dynamic-group-int8 classifier receives the same final RMSNorm values. Its differences are separate from coefficient error."
+  }
+}

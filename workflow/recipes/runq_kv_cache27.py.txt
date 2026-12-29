@@ -1,0 +1,308 @@
+"""Frozen Experiment26 continuation: symmetric 8/10/12/16-bit K and V cache."""
+import argparse
+import copy
+import csv
+import hashlib
+import io
+import gzip
+import json
+import math
+import os
+from pathlib import Path
+import struct
+import subprocess
+import sys
+import time
+from fractions import Fraction
+
+sys.dont_write_bytecode = True
+from runq_final_rmsnorm25 import ROOT, ENGINE, read as read_json, sha, save, freeze_bytes, once, library_fingerprints
+
+PARENT = ROOT / 'output/runq_classifier26_20261110'
+OUT = ROOT / 'output/runq_kv_cache27_20261111'
+BRANCHES = ('static', 'direct24')
+BITS = (8, 10, 12, 16)
+BUDGET = 400 * 1024 * 1024
+
+
+def record_path(path):
+    path = Path(path)
+    return path if path.exists() else path.with_suffix(path.suffix + '.gz')
+
+
+def read(path):
+    path = record_path(path)
+    if path.suffix == '.gz':
+        with gzip.open(path, 'rt') as f:
+            return json.load(f)
+    return read_json(path)
+
+
+def compress_records():
+    # Only complete records from this new experiment; compressed bytes are verified.
+    inventory = OUT/'audit/compression.json'
+    entries = read(inventory) if inventory.exists() else {}
+    for stage in ('calibration', 'validation', 'answers', 'reproduction', 'parity'):
+        for path in (OUT/stage).glob('*/*/*.json'):
+            if path.name.endswith('.failed.json'):
+                continue
+            try:
+                raw = path.read_bytes(); value = json.loads(raw)
+            except json.JSONDecodeError:
+                continue
+            if value.get('returncode') != 0 or 'measurements' not in value:
+                continue
+            dest = path.with_suffix('.json.gz')
+            freeze_bytes(dest, gzip.compress(raw, mtime=0))
+            assert gzip.decompress(dest.read_bytes()) == raw
+            entries[str(dest.relative_to(OUT))] = dict(original_sha256=hashlib.sha256(raw).hexdigest(), original_bytes=len(raw), compressed_bytes=dest.stat().st_size)
+            path.unlink()
+    if entries:
+        inventory.write_text(json.dumps(entries, indent=2)+'\n')
+    return len(entries)
+
+
+def f32(x):
+    return struct.unpack('<f', struct.pack('<f', x))[0]
+
+
+def budget():
+    n = sum(p.stat().st_size for p in OUT.rglob('*') if p.is_file()) if OUT.exists() else 0
+    assert n < BUDGET, (n, BUDGET)
+    return n
+
+
+def csv_rows(path):
+    with Path(path).open() as f:
+        return list(csv.DictReader(f))
+
+
+def csv_bytes(rows):
+    s = io.StringIO(); writer = csv.DictWriter(s, fieldnames=list(rows[0]), lineterminator='\n')
+    writer.writeheader(); writer.writerows(rows)
+    return s.getvalue().encode()
+
+
+def formats(runtime, branch):
+    env = runtime['environment'][branch]
+    old = {}
+    with Path(env['RUNQ_KV24_TABLE']).open() as f:
+        for l, p, bits, frac, code, scale in csv.reader(f):
+            if int(bits) == 24:
+                old[int(l), int(p)] = (int(frac), int(code), f32(float(scale)))
+    attention = csv_rows(env['RUNQ_ATTENTION_INTEGER_TABLE'])
+    weighted = csv_rows(env['RUNQ_WEIGHTED_V_TABLE'])
+    lines = []; report = []; tables = {b: [] for b in BITS}
+    for l in range(28):
+        for p in range(2):
+            frac8, c8, scale8 = old[l, p]
+            for bits in BITS:
+                limit = (1 << (bits - 1)) - 1
+                scale = scale8 if bits == 8 else f32(scale8 * 127 / limit)
+                if bits == 8:
+                    frac, c = frac8, c8
+                else:
+                    recip = 1 / Fraction(scale)
+                    frac = max(f for f in range(64) if round(recip * 2**f) < 2**24)
+                    c = round(recip * 2**frac)
+                lines.append(f'{l},{p},{bits},{frac},{c},{scale:.17g}\n')
+                report.append(dict(layer=l, signal='K' if p == 0 else 'V', bits=bits,
+                    scale=scale, limit=limit, represented_bound=limit*scale, baseline_bound=127*scale8,
+                    coefficient=c, coefficient_bits=24, coefficient_f=frac,
+                    max_unrounded_code_error=float(abs(Fraction(c, 2**frac)*Fraction(scale)-1)*(limit+Fraction(1, 2)))))
+    for bits in BITS:
+        a = copy.deepcopy(attention); v = copy.deepcopy(weighted); kv = []
+        for l in range(28):
+            krow = next(r for r in report if (r['layer'], r['signal'], r['bits']) == (l, 'K', bits))
+            vrow = next(r for r in report if (r['layer'], r['signal'], r['bits']) == (l, 'V', bits))
+            ks, vs = krow['scale'], vrow['scale']
+            if bits != 8:
+                a[l]['k_scale'] = f'{ks:.17g}'
+                a[l]['factor'] = round(f32(ks * float(a[l]['score_scale'])) * 2**32)
+                v[l]['scale'] = f'{vs:.17g}'
+                v[l]['factor'] = round(vs * 2**int(v[l]['scale_fraction']))
+            assert 0 < int(a[l]['factor']) < 2**32
+            assert 0 < int(v[l]['factor']) < 2**32
+            kv.append(dict(layer=l, k_scale=f'{ks:.17g}', v_scale=f'{vs:.17g}'))
+        dst = OUT/'parameters'/branch/f'b{bits}'
+        freeze_bytes(dst/'kv.csv', csv_bytes(kv))
+        freeze_bytes(dst/'attention.csv', csv_bytes(a))
+        freeze_bytes(dst/'weighted_v.csv', csv_bytes(v))
+    freeze_bytes(OUT/'parameters'/branch/'writer.csv', ''.join(lines).encode())
+    save(OUT/'parameters'/branch/'formats.json', report)
+
+
+def patch_header(name, text):
+    if name in ('attention_integer.h', 'weighted_v_integer.h'):
+        text = text.replace('int8_t', 'int16_t')
+        if name == 'attention_integer.h':
+            text = once(text, 'kv_dim, 1);', 'kv_dim, sizeof(int16_t));')
+        else:
+            text = once(text, 'seq_len * 1024, 1);', 'seq_len * 1024, sizeof(int16_t));')
+            text = text.replace('<< 39', '<< (31 + kv27_bits)').replace('<< 51', '<< (43 + kv27_bits)').replace('<< 83', '<< (75 + kv27_bits)')
+    return text
+
+
+def prepare():
+    if (OUT/'protocol.json').exists():
+        verify(); return
+    parent = read(PARENT/'protocol.json'); runtime = read(PARENT/'audit/runtime.json')
+    inputs = {}
+    def bind(path):
+        path = Path(path)
+        assert path.is_file() and not getattr(path.stat(), 'st_flags', 0) & 0x40000000, path
+        key = str(path.relative_to(ROOT)); digest = sha(path)
+        if key in parent['inputs']: assert parent['inputs'][key] == digest, key
+        inputs[key] = digest
+        return digest
+    bind(PARENT/'protocol.json'); bind(PARENT/'manifest.json'); bind(PARENT/'audit/runtime.json')
+    builds = {}; inherited = {}
+    for branch in BRANCHES:
+        selected = read(PARENT/'selection'/f'{branch}.json')['selected_bits']
+        assert selected == 24
+        bind(PARENT/'selection'/f'{branch}.json'); bind(PARENT/'review'/branch/'summary.json')
+        inherited[branch] = []
+        for prompt in parent['quality']:
+            path = PARENT/'answers'/branch/f'b{selected}-plain'/(prompt['id']+'.json')
+            r = read(path)
+            assert r['returncode'] == 0 and r['meta']['protocol'] == sha(PARENT/'protocol.json')
+            inherited[branch].append(dict(id=prompt['id'], path=str(path.relative_to(ROOT)), sha256=bind(path), answer_id=r['answer_id']))
+        runtime['environment'][branch].update(RUNQ_C26_BITS='24', RUNQ_C26_OBSERVE='0', RUNQ_C26_POISON='0',
+            RUNQ_C26_TABLE=str(PARENT/'parameters/coefficients.bin'))
+        deps = set(v for v in runtime['environment'][branch].values() if Path(v).is_absolute())
+        for cmd in runtime['commands'][branch].values():
+            deps.update(v for v in cmd[1:] if Path(v).is_absolute())
+        for path in deps:
+            if str(Path(path).relative_to(ROOT)) not in inputs: bind(path)
+        formats(runtime, branch)
+        src = PARENT/'snapshot'/branch; dst = OUT/'snapshot'/branch
+        for path in src.glob('*.h'):
+            bind(path)
+            if path.name == 'kv_write24.h': continue
+            freeze_bytes(dst/path.name, patch_header(path.name, path.read_text()).encode())
+        bind(ENGINE/'src/kv_cache27.h')
+        freeze_bytes(dst/'kv_cache27.h', (ENGINE/'src/kv_cache27.h').read_bytes())
+        builds[branch] = {}
+        for name in ('source', 'observed'):
+            bind(src/(name+'.c'))
+            assert sha(src/name) == parent['builds'][branch][name]['sha256']
+            text = once((src/(name+'.c')).read_text(), '#include "kv_write24.h"', '#include "kv_cache27.h"')
+            freeze_bytes(dst/(name+'.c'), text.encode())
+            cmd = parent['builds'][branch][name]['argv'].copy(); i = cmd.index('-o')
+            cmd[i-1:i+2] = [str(dst/(name+'.c')), '-o', str(dst/name)]
+            proc = subprocess.run(cmd, capture_output=True)
+            freeze_bytes(dst/(name+'.build.log'), proc.stdout+proc.stderr)
+            if proc.returncode: raise RuntimeError(proc.stderr.decode())
+            builds[branch][name] = dict(argv=cmd, sha256=sha(dst/name), libraries=library_fingerprints(dst/name))
+    for name in ('FROZEN_GATE_POLICY.md', 'CONTENT_FIRST_RUBRIC_V2.md'):
+        bind(ROOT/'docs_studies/runq_seqopt_process'/name)
+    save(OUT/'audit/runtime.json', runtime)
+    protocol = dict(experiment=27, parent=str(PARENT.relative_to(ROOT)), branches=list(BRANCHES), cache_bits=list(BITS),
+        inputs=inputs, builds=builds, inherited_answers=inherited, calibration=parent['calibration'],
+        validation=parent['validation'], quality=parent['quality'], context_cap=4096, storage_budget=BUDGET,
+        scope='K and V jointly use signed symmetric B-bit codes. No activation, weight, LUT, margin, rounding, prompt or sampling retuning.',
+        scales='Scale_B = FP32(scale_8 * 127 / (2^(B-1)-1)), fixed per layer and signal. Preserve inherited margin1.40 and real coverage up to parameter rounding.',
+        coefficients='Writer reciprocal remains unsigned24, maximum fitting fractional count. QK factor remains U0.32; V factor remains inherited unsigned32 format. Re-encode these constants for the new cache scale; baseline8 constants unchanged.',
+        measurements='Same-source quantization error: each saved raw K/V integer is encoded at all four widths and reconstructed in FP64; compare against raw/2^F. Only selected width feeds inference. Full-path candidates propagate independently.',
+        quality_policy='Reuse exact frozen Experiment26 baseline answers. Rate all new answers under content-first-v2. Show strict pass, core-correct, lost and regained against matching26 and original RunQ.',
+        selection='Exploratory sweep, no automatic winner or quality-based parameter tuning. Separate local error, clipping, quality and hardware cost.',
+        limits='Fixed short datasets and inherited generation budget, not a new4096-token certification. No measured RTL PPA. C uses int16 containers; nominal packed-bit cost reported separately.')
+    save(OUT/'protocol.json', protocol)
+    manifest = {str(p.relative_to(OUT)):sha(p) for folder in ('snapshot', 'parameters') for p in (OUT/folder).rglob('*') if p.is_file()}
+    save(OUT/'manifest.json', dict(files=manifest, protocol=sha(OUT/'protocol.json'), runtime=sha(OUT/'audit/runtime.json')))
+    print('PREPARED bytes', budget(), flush=True)
+
+
+def verify():
+    p = read(OUT/'protocol.json'); m = read(OUT/'manifest.json')
+    assert sha(OUT/'protocol.json') == m['protocol'] and sha(OUT/'audit/runtime.json') == m['runtime']
+    for path, digest in m['files'].items(): assert sha(OUT/path) == digest, path
+    for path, digest in p['inputs'].items(): assert sha(ROOT/path) == digest, path
+    budget()
+
+
+def execute(branch, bits, stage, prompt, observe=True, binary='source'):
+    rt = read(OUT/'audit/runtime.json'); answer = stage in ('answers', 'reproduction', 'parity')
+    label = f'b{bits}' + ('-observed' if binary == 'observed' else '') + ('-quiet' if not observe else '')
+    dest = OUT/stage/branch/label/(prompt['id']+'.json')
+    cmd = rt['commands'][branch]['quality' if answer else 'numerical'].copy()
+    cmd[0] = str(OUT/'snapshot'/branch/binary)
+    cmd[cmd.index('-i')+1] = prompt['en'] if answer else prompt['text']
+    cmd[cmd.index('-b')+1] = str(bits)
+    params = OUT/'parameters'/branch/f'b{bits}'
+    cmd[cmd.index('-g')+1] = str(params/'kv.csv')
+    env = {k:v for k, v in os.environ.items() if not k.startswith('RUNQ_')}
+    env.update(rt['environment'][branch])
+    env.update(RUNQ_KV27_BITS=str(bits), RUNQ_KV27_TABLE=str(params.parent/'writer.csv'),
+        RUNQ_ATTENTION_INTEGER_TABLE=str(params/'attention.csv'), RUNQ_WEIGHTED_V_TABLE=str(params/'weighted_v.csv'),
+        RUNQ_C26_OUTPUT=str(dest.with_suffix('.classifier.probe')))
+    probes = {'classifier': 'RUNQ_C26_OUTPUT'}
+    if observe:
+        probes.update(kv='RUNQ_KV27_OUTPUT', residual='RUNQ_R22_OUTPUT', handoff='RUNQ_I23_OUTPUT',
+                      final='RUNQ_F25_OUTPUT', encoder='RUNQ_FIXED_ENCODER_OUTPUT',
+                      attention='RUNQ_ATTENTION_INTEGER_OUTPUT', weighted='RUNQ_WEIGHTED_V_OUTPUT', softmax='RUNQ_SOFTMAX_INTEGER_OUTPUT')
+        for key, var in probes.items(): env[var] = str(dest.with_suffix(f'.{key}.probe'))
+    meta = dict(branch=branch, bits=bits, argv=cmd, binary=sha(cmd[0]), protocol=sha(OUT/'protocol.json'),
+        runtime=sha(OUT/'audit/runtime.json'), observed=observe, environment={k:v for k, v in env.items() if k.startswith('RUNQ_')})
+    if record_path(dest).exists():
+        r = read(dest); assert r['meta'] == meta and r['returncode'] == 0; return r
+    budget(); dest.parent.mkdir(parents=True, exist_ok=True)
+    assert not list(dest.parent.glob(dest.stem+'.*')), ('Incomplete run preserved', dest)
+    start = time.monotonic()
+    proc = subprocess.run(cmd, input='\n' if answer else '', env=env, capture_output=True, text=True, errors='replace', timeout=3600)
+    r = dict(id=prompt['id'], meta=meta, returncode=proc.returncode, stdout=proc.stdout, stderr=proc.stderr, elapsed=time.monotonic()-start)
+    if proc.returncode:
+        save(dest.with_suffix('.failed.json'), r); raise RuntimeError(proc.stderr[-5000:])
+    r['measurements'] = {}
+    for key in probes:
+        path = dest.with_suffix(f'.{key}.probe')
+        assert path.exists(), path
+        r['measurements'][key] = read(path)
+    if answer:
+        text = proc.stdout.strip()
+        if prompt['en'] in text: text = text.split(prompt['en'], 1)[-1].strip()
+        if text.startswith('Assistant:'): text = text[len('Assistant:'):].strip()
+        for marker in ('\nUser:', '\nQuestion:', '<|eot_id|>', '<|end_of_text|>'): text = text.split(marker, 1)[0].strip()
+        assert text
+        r.update(response=text, answer_id=hashlib.sha256((prompt['en']+'\0'+text+'\0'+'0').encode()).hexdigest())
+    freeze_bytes(dest.with_suffix('.json.gz'), gzip.compress((json.dumps(r, ensure_ascii=False, indent=2)+'\n').encode(), mtime=0))
+    for key in probes: dest.with_suffix(f'.{key}.probe').unlink()
+    print(branch, bits, stage, prompt['id'], round(r['elapsed'], 1), flush=True)
+    return r
+
+
+def smoke():
+    p = read(OUT/'protocol.json')
+    for branch in BRANCHES:
+        q = p['quality'][0]
+        baseline = execute(branch, 8, 'reproduction', q)
+        assert baseline['answer_id'] == p['inherited_answers'][branch][0]['answer_id'], ('Baseline changed', branch)
+        old = read(ROOT/p['inherited_answers'][branch][0]['path'])
+        assert baseline['measurements']['classifier']['candidates'][1]['score_hash'] == old['measurement']['candidates'][1]['score_hash']
+        a = execute(branch, 16, 'parity', q)
+        b = execute(branch, 16, 'parity', q, False)
+        assert a['answer_id'] == b['answer_id']
+        assert a['measurements']['classifier']['candidates'][1]['score_hash'] == b['measurements']['classifier']['candidates'][1]['score_hash']
+        save(OUT/'audit'/f'parity_{branch}.json', dict(passed=True, baseline8=baseline['answer_id'], widest16=a['answer_id']))
+
+
+def run(branch, bits):
+    p = read(OUT/'protocol.json')
+    assert read(OUT/'audit'/f'parity_{branch}.json')['passed']
+    for stage in ('calibration', 'validation', 'answers'):
+        for prompt in p['quality' if stage == 'answers' else stage]: execute(branch, bits, stage, prompt)
+
+
+if __name__ == '__main__':
+    cli = argparse.ArgumentParser(); cli.add_argument('action', choices=('prepare', 'verify', 'smoke', 'run', 'all', 'compress'))
+    cli.add_argument('--branch', choices=BRANCHES); cli.add_argument('--bits', type=int, choices=BITS)
+    a = cli.parse_args()
+    if a.action == 'prepare': prepare()
+    elif a.action == 'compress': print('Losslessly compressed records:', compress_records())
+    elif a.action == 'verify': verify()
+    elif a.action == 'smoke': smoke()
+    elif a.action == 'run': run(a.branch, a.bits)
+    else:
+        prepare(); smoke()
+        for branch in BRANCHES:
+            for bits in BITS[1:]: run(branch, bits)

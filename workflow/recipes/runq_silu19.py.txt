@@ -1,0 +1,185 @@
+"""Experiment 19: immutable parent, three disjoint splits, integer SiLU/gating."""
+import array
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import shutil
+import struct
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from runq_ffn18 import ROOT, ENGINE, MODES, OBS, read, save, sha, once
+
+OUT=ROOT/'output/runq_silu19_20261107'
+PR=ROOT/'output/runq_ffn18_20261107'
+CANDIDATES=[(8,24,24),(10,24,24),(10,32,32),(12,32,32)]
+
+def prepare():
+    if (OUT/'protocol.json').exists(): return
+    parent=read(PR/'protocol.json');runtime=read(PR/'audit/runtime.json')
+    inputs={}
+    for path,expected in parent['inputs'].items():
+        assert sha(ROOT/path)==expected,path
+        inputs[path]=expected
+    for m in MODES:
+        src=PR/'snapshot'/m;d=OUT/'snapshot'/m;d.mkdir(parents=True,exist_ok=True)
+        build=read(src/'build.json')
+        for h in src.glob('*.h'):
+            assert sha(h)==build['files'][h.name],str(h)
+            shutil.copy2(h,d/h.name)
+        shutil.copy2(ENGINE/'src/silu19.h',d/'silu19.h')
+        h=(d/'ffn_output18.h').read_text()
+        h=once(h,'#define RUNQ_FFN_OUTPUT18_H','#define RUNQ_FFN_OUTPUT18_H\n#include "silu19.h"')
+        h=once(h,'      output = restored;','      output = restored;\n      s19_inputs[projection][row] = (int32_t)stored;')
+        (d/'ffn_output18.h').write_text(h)
+        commands={}
+        for name in ('source','observed'):
+            path=src/(name+'.c');assert sha(path)==build['files'][path.name]
+            source=path.read_text();start=source.index('    // SwiGLU non-linearity');end=source.index('    // final matmul',start)
+            source=source[:start]+'''    // Fixed-point SiLU/gating consumes the saved W1/W3 integer codes.
+    if (FFN_FIXEDQ.enabled || QKV_PROFILE.enabled || hidden_dim != 8192 || f18_mode != 1) {
+      fprintf(stderr, "S19 requires the frozen Experiment 18 path\\n"); exit(2);
+    }
+    for (int i = 0; i < hidden_dim; i++) {
+      s->hb[i] = s19_apply(s->hb[i], s->hb2[i], f18_fraction[l][0][1],
+          f18_fraction[l][1][1], l, pos, i);
+    }
+
+'''+source[end:]
+            (d/path.name).write_text(source)
+            cmd=build['commands'][name].copy();k=cmd.index('-o');cmd[k-1:k+2]=[str(d/path.name),'-o',str(d/name)]
+            subprocess.run(cmd,check=True);commands[name]=cmd
+        save(d/'build.json',dict(parent_build=sha(src/'build.json'),commands=commands,files={p.name:sha(p) for p in d.iterdir() if p.name!='build.json'}))
+        for path in [src/'build.json',PR/'review'/m/'summary.json',PR/'formats'/m/'formats.txt',PR/'formats'/m/'selected.json']:
+            inputs[str(path.relative_to(ROOT))]=sha(path)
+        assert read(PR/'formats'/m/'selected.json')['mode']==1
+        runtime['environment'][m].update(RUNQ_F18_MODE='1',RUNQ_F18_FORMAT=str(PR/'formats'/m/'formats.txt'))
+    splits=[set(p.get('text',p.get('en')) for p in parent[k]) for k in ('calibration','validation','quality')]
+    assert all(not splits[i]&splits[j] for i in range(3) for j in range(i))
+    save(OUT/'audit/runtime.json',runtime)
+    save(OUT/'protocol.json',dict(inputs=inputs,parent_protocol=sha(PR/'protocol.json'),
+         calibration=parent['calibration'],validation=parent['validation'],quality=parent['quality'],
+         generation=parent['generation'],rubric=parent['rubric'],margin=1.25,product_margin=2.0,candidates=CANDIDATES,
+         revision='Product-output guard increased from 1.25 to 2.0 after the first validation found one Layer 21 product overflow per branch. Previous attempt preserved in runq_silu19_20261107_margin125. Validation reused for engineering selection; not a fresh holdout. Quality set not inspected for tuning.',
+         selection='First listed candidate: zero LUT misses/output clips, SiLU max <= 1e-5 and mean <= 1e-6, product max <= 1e-4 and mean <= 1e-5, on same-input numerical validation; repeat checks on independently propagated candidate. Freeze before quality testing. Inherited failures reported separately, never silently accepted.',
+         scope='W1/W3 saved signed24 codes -> direct SiLU LUT + integer linear interpolation -> integer elementwise W3 product -> fixed output -> FP32 for unchanged W2. No dynamic scale or reciprocal.',
+         sampling='16 indices 0,512,...,7680 per 8192-element SiLU/product vector at every token/layer. Independent-path samples; not full-vector propagation metrics.',
+         local_error_histogram=[0,1e-8,1e-7,1e-6,1e-5,1e-4,1e-3,1e-2,'larger'],
+         output_budget='Compact summaries and deterministic samples; <100 MB expected. No model or full-vector copies.'))
+
+def env(m): return os.environ|read(OUT/'audit/runtime.json')['environment'][m]
+
+def execute(m,stage,p,mode=-1,table=False,answer=False):
+    dest=OUT/stage/m/(p['id']+'.json');dest.parent.mkdir(parents=True,exist_ok=True)
+    if dest.exists():return read(dest)
+    base=PR/('answers' if answer else 'validation')/m/('existing_chat_compare_01.json' if answer else 'val_short_umbrella.json')
+    cmd=read(base)['meta']['argv'].copy();cmd[0]=str(OUT/'snapshot'/m/('source' if answer else 'observed'))
+    cmd[cmd.index('-i')+1]=p['en'] if answer else p['text']
+    ev=env(m);ev['RUNQ_S19_MODE']=str(mode);ev['RUNQ_S19_OUTPUT']=str(dest.with_suffix('.probe'))
+    if table:ev['RUNQ_S19_TABLE']=str(OUT/'parameters'/m/'table.bin')
+    probes={}
+    if stage in ('shadow','validation'):ev['RUNQ_S19_SAMPLE']=str(dest.with_suffix('.sample'))
+    if stage=='validation':
+        for k,v in OBS.items():
+            probes[k]=dest.with_suffix('.'+k+'.probe');ev['RUNQ_'+v]=str(probes[k])
+        if m=='static':
+            probes['wo_input']=dest.with_suffix('.wo_input.probe');ev['RUNQ_WO_STATIC_OUTPUT']=str(probes['wo_input'])
+        probes['ffn18']=dest.with_suffix('.ffn18.probe');ev['RUNQ_F18_OUTPUT']=str(probes['ffn18'])
+        ev['RUNQ_H17_PROBE']=str(dest.with_suffix('.h17.csv'))
+    result=subprocess.run(cmd,input='\n' if answer else '',env=ev,capture_output=True,text=True,errors='replace',timeout=1200)
+    assert result.returncode==0,(cmd,result.stderr)
+    rec=dict(id=p['id'],returncode=0,stdout=result.stdout,stderr=result.stderr,measurement=read(dest.with_suffix('.probe')),
+             meta=dict(argv=cmd,binary=sha(cmd[0]),protocol=sha(OUT/'protocol.json'),mode=mode,table=sha(OUT/'parameters'/m/'table.bin') if table else None))
+    dest.with_suffix('.probe').unlink()
+    if answer:
+        text=result.stdout.strip();prompt=p['en']
+        if prompt in text:text=text.split(prompt,1)[-1].strip()
+        if text.startswith('Assistant:'):text=text[len('Assistant:'):].strip()
+        for marker in ['\nUser:','\nQuestion:','<|eot_id|>','<|end_of_text|>']:text=text.split(marker,1)[0].strip()
+        assert text
+        rec.update(response=text,answer_id=hashlib.sha256((prompt+'\0'+text+'\0'+'0').encode()).hexdigest())
+    if probes:
+        rec['inherited']={k:read(v) for k,v in probes.items()}
+        for v in probes.values():v.unlink()
+    save(dest,rec);print(m,stage,p['id'],flush=True);return rec
+
+def fraction(bound,bits,margin):
+    f=bits-1
+    while bound*margin*(1<<f)>((1<<(bits-1))-1):f-=1
+    assert f>=0
+    return f
+
+def tables(m,records):
+    folder=OUT/'parameters'/m;folder.mkdir(parents=True,exist_ok=True)
+    if (folder/'table.bin').exists():return
+    amendment=OUT/'parameters'/m/'amendment.json'
+    product_margin=read(amendment)['product_margin'] if amendment.exists() else read(OUT/'protocol.json')['product_margin']
+    layers=[]
+    for l in range(28):
+        rows=[r['measurement']['rows'][l] for r in records]
+        layers.append(dict(layer=l,n=sum(r['n'] for r in rows),fa=rows[0]['fa'],fb=rows[0]['fb'],low=[min(r['low'][j] for r in rows) for j in range(4)],high=[max(r['high'][j] for r in rows) for j in range(4)]))
+    bound=math.ceil(1.25*max(max(abs(r['low'][0]),abs(r['high'][0])) for r in layers))
+    assert 1<=bound<=1024
+    data=bytearray(struct.pack('<II',0x53313931,bound));configs=[]
+    for g,sbits,pbits in CANDIDATES:
+        fs=sbits-1
+        while bound*(1<<fs)>(1<<(sbits-1))-1:fs-=1
+        fp=[fraction(max(abs(r['low'][3]),abs(r['high'][3])),pbits,product_margin) for r in layers]
+        count=2*bound*(1<<g)+1
+        assert all(r['fa']>=g and fs+r['fb']>=fp[r['layer']] for r in layers)
+        data.extend(struct.pack('<5I',g,sbits,fs,pbits,count));data.extend(struct.pack('<28I',*fp))
+        entries=[]
+        for i in range(count):
+            a=-bound+i/(1<<g)
+            silu=a/(1+math.exp(-a)) if a>=0 else a*math.exp(a)/(1+math.exp(a))
+            code=math.floor(abs(silu)*(1<<fs)+0.5)*(1 if silu>=0 else -1)
+            assert -(1<<(sbits-1))<=code<(1<<(sbits-1));entries.append(code)
+        data.extend(struct.pack('<'+str(count)+'i',*entries))
+        configs.append(dict(grid=g,silu_bits=sbits,fs=fs,product_bits=pbits,fp=fp,entries=count,lut_bytes=count*(sbits//8),simulation_bytes=count*4))
+    (folder/'table.bin').write_bytes(data)
+    save(folder/'formats.json',dict(bound=bound,margin=1.25,product_margin=product_margin,amendment=sha(amendment) if amendment.exists() else None,configs=configs,layers=layers))
+
+def summary(records):
+    rows=[]
+    for l in range(28):
+        parts=[r['measurement']['rows'][l] for r in records];n=sum(r['n'] for r in parts);cs=[]
+        for k in range(4):
+            cc=[p['candidates'][k] for p in parts]
+            stages=[]
+            for j in range(2):
+                ss=[c['stages'][j] for c in cc]
+                stages.append(dict(clips=sum(s['clips'] for s in ss),mean=sum(s['error_sum'] for s in ss)/n,max=max(s['max'] for s in ss),hist=[sum(s['hist'][b] for s in ss) for b in range(9)]))
+            cs.append(dict(outside=sum(c['outside'] for c in cc),stages=stages))
+        rows.append(dict(layer=l,n=n,low=[min(p['low'][j] for p in parts) for j in range(4)],high=[max(p['high'][j] for p in parts) for j in range(4)],candidates=cs))
+    totals=[]
+    for k in range(4):
+        n=sum(r['n'] for r in rows);outside=sum(r['candidates'][k]['outside'] for r in rows);ss=[]
+        for j in range(2):
+            stages=[r['candidates'][k]['stages'][j] for r in rows]
+            ss.append(dict(clips=sum(s['clips'] for s in stages),mean=sum(s['mean']*r['n'] for s,r in zip(stages,rows))/n,max=max(s['max'] for s in stages)))
+        passed=outside==0 and all(s['clips']==0 and s['mean']<=gate[0] and s['max']<=gate[1] for s,gate in zip(ss,[(1e-6,1e-5),(1e-5,1e-4)]))
+        totals.append(dict(candidate=k,n=n,outside=outside,stages=ss,passed=passed))
+    return dict(rows=rows,candidates=totals)
+
+def branch(m):
+    proto=read(OUT/'protocol.json');case=proto['quality'][0]
+    repro=execute(m,'reproduction',case,answer=True)
+    assert repro['answer_id']==read(PR/'answers'/m/(case['id']+'.json'))['answer_id'],('Parent reproduction failed',m)
+    records=[execute(m,'calibration',p) for p in proto['calibration']];tables(m,records)
+    records=[execute(m,'shadow',p,table=True) for p in proto['validation']]
+    s=summary(records);save(OUT/'summary'/m/'shadow.json',s)
+    choices=[i for i,c in enumerate(s['candidates']) if c['passed']]
+    assert choices,('No candidate passed',m,s['candidates'])
+    selected=choices[0];save(OUT/'parameters'/m/'selected.json',dict(mode=selected,configuration=CANDIDATES[selected],table=sha(OUT/'parameters'/m/'table.bin'),amendment=read(OUT/'parameters'/m/'formats.json').get('amendment'),reason=proto['selection']))
+    print(m,'SELECTED',selected,s['candidates'][selected],flush=True)
+    records=[execute(m,'validation',p,selected,True) for p in proto['validation']]
+    s=summary(records);save(OUT/'summary'/m/'validation.json',s)
+    assert s['candidates'][selected]['passed'],('Independent local check failed',m)
+    for p in proto['quality']:execute(m,'answers',p,selected,True,True)
+
+if __name__=='__main__':
+    prepare()
+    if len(sys.argv)>1 and sys.argv[1]=='run':
+        with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(branch,MODES))

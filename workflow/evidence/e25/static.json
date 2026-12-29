@@ -1,0 +1,376 @@
+{
+  "status": "numerically_selected_not_quality_gated",
+  "branch": "static",
+  "selected_bits": 24,
+  "candidates": [
+    {
+      "bits": 16,
+      "passed": false,
+      "failures": [
+        "inv_rms_p99_relative_error"
+      ],
+      "metrics": {
+        "clips": 0,
+        "inv_rms_p99_relative_error": 0.0010044934203102885,
+        "inv_rms_max_relative_error": 0.0010229626736862727,
+        "output_relative_l2": 0.0030290840805415656,
+        "reciprocal_relative_error": 6.103515624994449e-05
+      },
+      "prompts": [
+        {
+          "id": "val_short_umbrella",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0008351795747881975,
+            "inv_rms_max_relative_error": 0.0008351795747881975,
+            "output_relative_l2": 0.0026309202861176423
+          }
+        },
+        {
+          "id": "val_short_temperature",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0008251023137617249,
+            "inv_rms_max_relative_error": 0.0008251023137617249,
+            "output_relative_l2": 0.0025168213338026837
+          }
+        },
+        {
+          "id": "val_short_deadline",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0007805055440137111,
+            "inv_rms_max_relative_error": 0.0007805055440137111,
+            "output_relative_l2": 0.0025299729765098466
+          }
+        },
+        {
+          "id": "val_medium_factory_debug",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0008153463520572942,
+            "inv_rms_max_relative_error": 0.0008153463520572942,
+            "output_relative_l2": 0.002576963922072553
+          }
+        },
+        {
+          "id": "val_medium_storage_tradeoff",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.000798367781424643,
+            "inv_rms_max_relative_error": 0.000798367781424643,
+            "output_relative_l2": 0.002563429631206261
+          }
+        },
+        {
+          "id": "val_medium_probability",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0007105176918905281,
+            "inv_rms_max_relative_error": 0.0007105176918905281,
+            "output_relative_l2": 0.0030290840805415656
+          }
+        },
+        {
+          "id": "val_medium_policy_summary",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0010044934203102885,
+            "inv_rms_max_relative_error": 0.0010044934203102885,
+            "output_relative_l2": 0.002477010049866888
+          }
+        },
+        {
+          "id": "val_structured_incident",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0007496717941798483,
+            "inv_rms_max_relative_error": 0.0007496717941798483,
+            "output_relative_l2": 0.0026331770244260146
+          }
+        },
+        {
+          "id": "val_structured_comparison",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0007797908444957665,
+            "inv_rms_max_relative_error": 0.0007797908444957665,
+            "output_relative_l2": 0.0024805538180508804
+          }
+        },
+        {
+          "id": "val_long_project_handoff",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0008818296960979135,
+            "inv_rms_max_relative_error": 0.0008874952505112375,
+            "output_relative_l2": 0.0024142822311362276
+          }
+        },
+        {
+          "id": "val_long_schedule_reasoning",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0008595274094446801,
+            "inv_rms_max_relative_error": 0.0008825096109382889,
+            "output_relative_l2": 0.00262493093468315
+          }
+        },
+        {
+          "id": "val_long_numeric_audit",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0009620642958813845,
+            "inv_rms_max_relative_error": 0.0010229626736862727,
+            "output_relative_l2": 0.0025569283836073178
+          }
+        }
+      ]
+    },
+    {
+      "bits": 24,
+      "passed": true,
+      "failures": [],
+      "metrics": {
+        "clips": 0,
+        "inv_rms_p99_relative_error": 0.0009211553604898695,
+        "inv_rms_max_relative_error": 0.0009703538109183245,
+        "output_relative_l2": 0.00047476738382630376,
+        "reciprocal_relative_error": 6.103515624994449e-05
+      },
+      "prompts": [
+        {
+          "id": "val_short_umbrella",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0008358006646779783,
+            "inv_rms_max_relative_error": 0.0008358006646779783,
+            "output_relative_l2": 0.00046283044765311744
+          }
+        },
+        {
+          "id": "val_short_temperature",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0008265354050578808,
+            "inv_rms_max_relative_error": 0.0008265354050578808,
+            "output_relative_l2": 0.00037390032701158424
+          }
+        },
+        {
+          "id": "val_short_deadline",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0007915253101069315,
+            "inv_rms_max_relative_error": 0.0007915253101069315,
+            "output_relative_l2": 0.0004033009492544307
+          }
+        },
+        {
+          "id": "val_medium_factory_debug",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0008157109427647278,
+            "inv_rms_max_relative_error": 0.0008157109427647278,
+            "output_relative_l2": 0.00042790349786590794
+          }
+        },
+        {
+          "id": "val_medium_storage_tradeoff",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0007877795125985933,
+            "inv_rms_max_relative_error": 0.0007877795125985933,
+            "output_relative_l2": 0.0004130768213912689
+          }
+        },
+        {
+          "id": "val_medium_probability",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0007065178755460849,
+            "inv_rms_max_relative_error": 0.0007065178755460849,
+            "output_relative_l2": 0.00039888043613466327
+          }
+        },
+        {
+          "id": "val_medium_policy_summary",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0009211553604898695,
+            "inv_rms_max_relative_error": 0.0009211553604898695,
+            "output_relative_l2": 0.00047476738382630376
+          }
+        },
+        {
+          "id": "val_structured_incident",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0007475300547460095,
+            "inv_rms_max_relative_error": 0.0007475300547460095,
+            "output_relative_l2": 0.000395751741564899
+          }
+        },
+        {
+          "id": "val_structured_comparison",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0008390253967816024,
+            "inv_rms_max_relative_error": 0.0008390253967816024,
+            "output_relative_l2": 0.00040227795253733166
+          }
+        },
+        {
+          "id": "val_long_project_handoff",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0008676887729490702,
+            "inv_rms_max_relative_error": 0.0008853532161165912,
+            "output_relative_l2": 0.00044676592292246595
+          }
+        },
+        {
+          "id": "val_long_schedule_reasoning",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0008538371793941274,
+            "inv_rms_max_relative_error": 0.000877752475509596,
+            "output_relative_l2": 0.00042984668141882794
+          }
+        },
+        {
+          "id": "val_long_numeric_audit",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0009101165566649112,
+            "inv_rms_max_relative_error": 0.0009703538109183245,
+            "output_relative_l2": 0.0004502046192365012
+          }
+        }
+      ]
+    },
+    {
+      "bits": 32,
+      "passed": true,
+      "failures": [],
+      "metrics": {
+        "clips": 0,
+        "inv_rms_p99_relative_error": 0.0009211553604898695,
+        "inv_rms_max_relative_error": 0.0009703538109183245,
+        "output_relative_l2": 0.0004747389985655818,
+        "reciprocal_relative_error": 6.103515624994449e-05
+      },
+      "prompts": [
+        {
+          "id": "val_short_umbrella",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0008358006646779783,
+            "inv_rms_max_relative_error": 0.0008358006646779783,
+            "output_relative_l2": 0.000462636605281346
+          }
+        },
+        {
+          "id": "val_short_temperature",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0008265354050578808,
+            "inv_rms_max_relative_error": 0.0008265354050578808,
+            "output_relative_l2": 0.000373790261223371
+          }
+        },
+        {
+          "id": "val_short_deadline",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0007915253101069315,
+            "inv_rms_max_relative_error": 0.0007915253101069315,
+            "output_relative_l2": 0.00040325398039407464
+          }
+        },
+        {
+          "id": "val_medium_factory_debug",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0008157109427647278,
+            "inv_rms_max_relative_error": 0.0008157109427647278,
+            "output_relative_l2": 0.000429010470817547
+          }
+        },
+        {
+          "id": "val_medium_storage_tradeoff",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0007877795125985933,
+            "inv_rms_max_relative_error": 0.0007877795125985933,
+            "output_relative_l2": 0.00041289150252477394
+          }
+        },
+        {
+          "id": "val_medium_probability",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0007065178755460849,
+            "inv_rms_max_relative_error": 0.0007065178755460849,
+            "output_relative_l2": 0.0003987192434780376
+          }
+        },
+        {
+          "id": "val_medium_policy_summary",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0009211553604898695,
+            "inv_rms_max_relative_error": 0.0009211553604898695,
+            "output_relative_l2": 0.0004747389985655818
+          }
+        },
+        {
+          "id": "val_structured_incident",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0007475300547460095,
+            "inv_rms_max_relative_error": 0.0007475300547460095,
+            "output_relative_l2": 0.00039560008538715375
+          }
+        },
+        {
+          "id": "val_structured_comparison",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0008390253967816024,
+            "inv_rms_max_relative_error": 0.0008390253967816024,
+            "output_relative_l2": 0.0004021560176603794
+          }
+        },
+        {
+          "id": "val_long_project_handoff",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0008676887729490702,
+            "inv_rms_max_relative_error": 0.0008853532161165912,
+            "output_relative_l2": 0.0004466841865684948
+          }
+        },
+        {
+          "id": "val_long_schedule_reasoning",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0008538371793941274,
+            "inv_rms_max_relative_error": 0.000877752475509596,
+            "output_relative_l2": 0.0004297492062736765
+          }
+        },
+        {
+          "id": "val_long_numeric_audit",
+          "metrics": {
+            "clips": 0,
+            "inv_rms_p99_relative_error": 0.0009101165566649112,
+            "inv_rms_max_relative_error": 0.0009703538109183245,
+            "output_relative_l2": 0.00045072179073463625
+          }
+        }
+      ]
+    }
+  ],
+  "protocol": "5f74e6bfde459a4fdbfa3f1c725c684ff402763bde8a0fee436e4fabec80f6a8"
+}

@@ -1,0 +1,29 @@
+{
+  "protocol_id": "96a345d9e94059dd7a6958f0bd03edda76ab069dbe6c485357edba7ad0ac2635",
+  "fractional": 32,
+  "passed": true,
+  "coefficient_format": "U0.32",
+  "coefficient_bits": 32,
+  "product_bits": 64,
+  "coefficient_audit_sha256": "fcaceaf813e977092ca885b04856b1a693c14b0da36dbde0eec57f224a5bb7fa",
+  "numeric_sha256": "82c1732d7f1e391cdaca70be14f3011754b1c97c48bb15a7a30b1783584b00b6",
+  "kv": {
+    "layer": 3,
+    "tensor": "V",
+    "count": 771072,
+    "outside": 0,
+    "scale": 0.0265391543507576,
+    "min": -2.56911039352417,
+    "max": 2.7168972492218018,
+    "max_abs": 2.7168972492218018,
+    "max_error": 0.013269573450088501,
+    "error_sum": 5088.05477006291,
+    "error_sumsq": 44.89883475072286,
+    "occupancy_pct": 80.60879198867626,
+    "mae": 0.006598676608751077,
+    "rmse": 0.007630799956955459
+  },
+  "rms_outside": 0,
+  "encoder_outside": 0,
+  "arithmetic_outside": 0
+}

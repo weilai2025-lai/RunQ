@@ -1,0 +1,488 @@
+{
+  "1": [
+    {
+      "role": "kv",
+      "file": "workflow/evidence/e01/kv.json",
+      "original": "tools/runq_precision_experiments/runs/sequence_headroom85_20261002/kv_selection.json",
+      "original_sha256": "1c3acaf05935f886c063aa32175dce647484a2c59434be0a21f377f1fc96a0f7"
+    }
+  ],
+  "2": [
+    {
+      "role": "normalization",
+      "file": "workflow/evidence/e02/normalization.json",
+      "original": "tools/runq_precision_experiments/runs/sequence_headroom85_20261002/parameters/rms_selection.json",
+      "original_sha256": "ec285a3b45a69bb92c148410d838a478f8775d3983ede725afe7f7570e7c631b"
+    }
+  ],
+  "3": [
+    {
+      "role": "normalization",
+      "file": "workflow/evidence/e02/normalization.json",
+      "original": "tools/runq_precision_experiments/runs/sequence_headroom85_20261002/parameters/rms_selection.json",
+      "original_sha256": "ec285a3b45a69bb92c148410d838a478f8775d3983ede725afe7f7570e7c631b"
+    }
+  ],
+  "4": [
+    {
+      "role": "bridge",
+      "file": "workflow/evidence/e04/bridge.json",
+      "original": "tools/runq_precision_experiments/runs/sequence_headroom85_20261002/bridge_selection.json",
+      "original_sha256": "5b5cb57009b6955a90361d7378f39e0590e1d5e7004110d31b348b1a4682a1a4"
+    }
+  ],
+  "5": [
+    {
+      "role": "selection",
+      "file": "workflow/evidence/e05/selection.json",
+      "original": "tools/runq_precision_experiments/runs/fixed_input_encoder_20261002_v2/selection.json",
+      "original_sha256": "e1baacc0c346fa25211d224932dde7975756e77f3d7a206c31efef4306d0c23c"
+    },
+    {
+      "role": "method",
+      "file": "workflow/evidence/e05/method.json",
+      "original": "tools/runq_precision_experiments/runs/fixed_input_encoder_20261002_v2/protocol.json",
+      "original_sha256": "2e4e2e614a127bc4fa6fad87f2e26f754a758ae5e2c51b6e77960159761d3096"
+    }
+  ],
+  "6": [
+    {
+      "role": "selection",
+      "file": "workflow/evidence/e06/selection.json",
+      "original": "tools/runq_precision_experiments/runs/combined_scale_20261005/selection.json",
+      "original_sha256": "66739e388621be2202930ebc71058152573b9f30715912e576279c2c10c3ba62"
+    },
+    {
+      "role": "method",
+      "file": "workflow/evidence/e06/method.json",
+      "original": "tools/runq_precision_experiments/runs/combined_scale_20261005/protocol.json",
+      "original_sha256": "dc1d12aa4b8b0401731d8db46bf626be783cc29d76680d4a91e539f4cd2cb550"
+    }
+  ],
+  "7": [
+    {
+      "role": "groups",
+      "file": "workflow/evidence/e07/groups.json",
+      "original": "tools/runq_precision_experiments/runs/integer_group_sum_20261007/numeric/summary.json",
+      "original_sha256": "031866d7c154e35c0d32fabdea24fc949439e574eccfd72720b1267569db740a"
+    },
+    {
+      "role": "method",
+      "file": "workflow/evidence/e07/method.json",
+      "original": "tools/runq_precision_experiments/runs/integer_group_sum_20261007/protocol.json",
+      "original_sha256": "bbef77625c233c5a82db164996f7b22ab562eb3311c9d7a859663eb9850f305c"
+    }
+  ],
+  "8": [
+    {
+      "role": "selection",
+      "file": "workflow/evidence/e08/selection.json",
+      "original": "tools/runq_precision_experiments/runs/qk_fixed_output_20261011/selection.json",
+      "original_sha256": "8f47cab4b472b92b443c83fec20b20ca977b063702dc945f7de133d808f1f11f"
+    },
+    {
+      "role": "method",
+      "file": "workflow/evidence/e08/method.json",
+      "original": "tools/runq_precision_experiments/runs/qk_fixed_output_20261011/protocol.json",
+      "original_sha256": "212505082306174978004385937d99a28be4943c0ab29fa0cf4e7ce5fd801125"
+    }
+  ],
+  "9": [
+    {
+      "role": "selection",
+      "file": "workflow/evidence/e09/selection.json",
+      "original": "tools/runq_precision_experiments/runs/rope_integer_20261013/selection.json",
+      "original_sha256": "72c6a129faf06cedcbbdca73f12911a9763bf065fc68b3b25008f2fec2710ae4"
+    },
+    {
+      "role": "lut",
+      "file": "workflow/evidence/e09/lut.json",
+      "original": "tools/runq_precision_experiments/runs/rope_integer_20261013/parameters/lut.json",
+      "original_sha256": "08c09d8d09d52de74cf3f1de950c8f9bf27009b0b00072ca3f8a9ded581e4698"
+    },
+    {
+      "role": "method",
+      "file": "workflow/evidence/e09/method.json",
+      "original": "tools/runq_precision_experiments/runs/rope_integer_20261013/protocol.json",
+      "original_sha256": "db32e31726163e01a1edfa5f2c9bc944d9e50cfa31636d7fa6f70b9aeb7d08fc"
+    }
+  ],
+  "10": [
+    {
+      "role": "selection",
+      "file": "workflow/evidence/e10/selection.json",
+      "original": "tools/runq_precision_experiments/runs/attention_integer_20261026/selection.json",
+      "original_sha256": "880e2eed8a93e817a1f79794bf8fb503db547c9db962e7d9e25fa68486ede1a7"
+    },
+    {
+      "role": "method",
+      "file": "workflow/evidence/e10/method.json",
+      "original": "tools/runq_precision_experiments/runs/attention_integer_20261026/protocol.json",
+      "original_sha256": "8c05bbc3edd26d1cb449530c3baae4c1441036ac19614623c1f54bce618c95ac"
+    }
+  ],
+  "11": [
+    {
+      "role": "selection",
+      "file": "workflow/evidence/e11/selection.json",
+      "original": "tools/runq_precision_experiments/runs/softmax_interpolated_20261028/selection.json",
+      "original_sha256": "1ea0e4c6973b086216bb770384c0624d7959b7d83ae7d9dc315c838713833c12"
+    },
+    {
+      "role": "method",
+      "file": "workflow/evidence/e11/method.json",
+      "original": "tools/runq_precision_experiments/runs/softmax_interpolated_20261028/protocol.json",
+      "original_sha256": "20a44dfbddbca415b7b4e79fba1feb98af193d2a7cf59507494b2522ca3e0e2e"
+    }
+  ],
+  "12": [
+    {
+      "role": "selection",
+      "file": "workflow/evidence/e12/selection.json",
+      "original": "tools/runq_precision_experiments/runs/weighted_v_u032_20261101/reader_selection.json",
+      "original_sha256": "62aac2649bba9df302c6605c3b8ea671b82d4328145d09b5b23f3c61c4507a9b"
+    },
+    {
+      "role": "method",
+      "file": "workflow/evidence/e12/method.json",
+      "original": "tools/runq_precision_experiments/runs/weighted_v_u032_20261101/protocol.json",
+      "original_sha256": "5d4eb7532fe2e0a522cf4e780f2521ab592eb5cfa21c4aa06cb91e59becc150b"
+    }
+  ],
+  "13": [
+    {
+      "role": "static",
+      "file": "workflow/evidence/e13/static.json",
+      "original": "output/runq_wo_static_20261101/selection.json",
+      "original_sha256": "9349cb654e6e7974676fb5e1e066e7414fcf2fdb374f25a02dc6b96af9eb2d3e"
+    },
+    {
+      "role": "direct24",
+      "file": "workflow/evidence/e13/direct24.json",
+      "original": "output/runq_wo_direct24_20261101/numeric/summary.json",
+      "original_sha256": "abe04b0b8913a0eaef33b2e538397b8c84f2e3642d3044713c58a53f165ca81d"
+    },
+    {
+      "role": "method",
+      "file": "workflow/evidence/e13/method.json",
+      "original": "output/runq_wo_direct24_20261101/protocol.json",
+      "original_sha256": "909102c75fb23267e7db8e030a64df0b3e46e8086383e588ecb141b384a2d3d9"
+    }
+  ],
+  "14": [
+    {
+      "role": "coefficients",
+      "file": "workflow/evidence/e14/coefficients.json",
+      "original": "output/runq_wo_fixed14_width_20261102/numeric/summary.json",
+      "original_sha256": "f3b519a7099e0ca1bbb10a5d72f21f560f76d5d9b9a26fb6af2d28ff3b20dcb8"
+    },
+    {
+      "role": "selection",
+      "file": "workflow/evidence/e14/selection.json",
+      "original": "output/runq_wo_fixed14_width_20261102/selection.json",
+      "original_sha256": "03dd9be18e7f0ec782abe51d76631dc81d3a9182a8bb4a53d1c20ef5eed3c3db"
+    },
+    {
+      "role": "method",
+      "file": "workflow/evidence/e14/method.json",
+      "original": "output/runq_wo_fixed14_width_20261102/protocol.json",
+      "original_sha256": "75196bd329cf26c3face0d7c0f77be7254184d66d41b7356dae5e363ea6db77f"
+    }
+  ],
+  "15": [
+    {
+      "role": "static",
+      "file": "workflow/evidence/e15/static.json",
+      "original": "output/runq_residual15_20261103/summary/static.json",
+      "original_sha256": "acfed62f2482273d0a134955a84b27056f998b65de79201e56245344a736ca04"
+    },
+    {
+      "role": "direct24",
+      "file": "workflow/evidence/e15/direct24.json",
+      "original": "output/runq_residual15_20261103/summary/direct24.json",
+      "original_sha256": "2f77483845bc57b9aefdd64d3651f4f7283fa8ca819944fb82f04f4e33e69e97"
+    },
+    {
+      "role": "method",
+      "file": "workflow/evidence/e15/method.json",
+      "original": "output/runq_residual15_20261103/protocol.json",
+      "original_sha256": "dd9249aff1e650784e89c6a329634031f7f0233230ad6a15d0fac91da7e8920d"
+    }
+  ],
+  "16": [
+    {
+      "file": "workflow/evidence/e16/embedding16_static.json",
+      "role": "static",
+      "original": "output/runq_embedding16_20261103/summary/static.json",
+      "original_sha256": "1dfe53a439646cf3209dd962ca2a298a53c22c0923bc027f84b2811cb309a7f1"
+    },
+    {
+      "file": "workflow/evidence/e16/embedding16_direct24.json",
+      "role": "direct24",
+      "original": "output/runq_embedding16_20261103/summary/direct24.json",
+      "original_sha256": "fe58cd9c65c8b7f10207c0f386dbeda71c554a81d29dd263bd1cdb2a2fe538cf"
+    }
+  ],
+  "17": [
+    {
+      "role": "static",
+      "file": "workflow/evidence/e17/static.json",
+      "original": "output/runq_ffn_h17_20261104/summary/static.json",
+      "original_sha256": "4a737c7c08a5bb3fd9affa87748e01728c328ede497fa63c0b1049be3fd7e04e"
+    },
+    {
+      "role": "direct24",
+      "file": "workflow/evidence/e17/direct24.json",
+      "original": "output/runq_ffn_h17_20261104/summary/direct24.json",
+      "original_sha256": "b0620b70d35dc8109620224f34b08665420e317cff92fc31fabe8fd0fb0dcb38"
+    }
+  ],
+  "18": [
+    {
+      "role": "static",
+      "file": "workflow/evidence/e18/static.json",
+      "original": "output/runq_ffn18_20261107/summary/static/validation.json",
+      "original_sha256": "690ecee93ac55a51182c6e8521fe94989f1e8018c1a1568a8dffeb08252ae8e7"
+    },
+    {
+      "role": "direct24",
+      "file": "workflow/evidence/e18/direct24.json",
+      "original": "output/runq_ffn18_20261107/summary/direct24/validation.json",
+      "original_sha256": "b45cce63af1c182b0ea717f88660cfc502caf970b0c632a91098ccbb05faa1a6"
+    },
+    {
+      "role": "method",
+      "file": "workflow/evidence/e18/method.json",
+      "original": "output/runq_ffn18_20261107/protocol.json",
+      "original_sha256": "86a775d286d4ec46ec1e9823221919d42a0ee027543fce8f6f0bea1360bf35ee"
+    }
+  ],
+  "19": [
+    {
+      "role": "static",
+      "file": "workflow/evidence/e19/static.json",
+      "original": "output/runq_silu19_20261107/summary/static/validation.json",
+      "original_sha256": "ada68ecda8e6ad22dd3c9eaa37fd627dcd0bd371703d4f5cda2892e2eb6383b7"
+    },
+    {
+      "role": "direct24",
+      "file": "workflow/evidence/e19/direct24.json",
+      "original": "output/runq_silu19_20261107/summary/direct24/validation.json",
+      "original_sha256": "57330c07c72b69a0a50fd07379a129693ac995438bc32ec1bf8a580e95865e6e"
+    },
+    {
+      "role": "method",
+      "file": "workflow/evidence/e19/method.json",
+      "original": "output/runq_silu19_20261107/protocol.json",
+      "original_sha256": "c1f450081e429d2ea195688dd0da9e46d81b3c94f0f98d52b63c19d6bf658748"
+    }
+  ],
+  "20": [
+    {
+      "role": "static",
+      "file": "workflow/evidence/e20/static.json",
+      "original": "output/runq_w2_20_20261108/summary/static/validation.json",
+      "original_sha256": "6229c444394e1d1dfacbfb5e443b4339231db3f83b2c847b42b6587a1528694f"
+    },
+    {
+      "role": "direct24",
+      "file": "workflow/evidence/e20/direct24.json",
+      "original": "output/runq_w2_20_20261108/summary/direct24/validation.json",
+      "original_sha256": "950293480b9f86956082b121e02453ed2b921aefd62d1674a4e8c3ece0ac186f"
+    },
+    {
+      "role": "method",
+      "file": "workflow/evidence/e20/method.json",
+      "original": "output/runq_w2_20_20261108/protocol.json",
+      "original_sha256": "ca826db759de768e2a400db86184d00a25974e939e5b2978a637cacea8b0880b"
+    }
+  ],
+  "21": [
+    {
+      "role": "static",
+      "file": "workflow/evidence/e21/static.json",
+      "original": "output/runq_residual21_20261108/summary/static/validation.json",
+      "original_sha256": "9025ca9a8156c3d624f21dd5ad6a302c0e93d6e6e10758d3118d01f758dabacb"
+    },
+    {
+      "role": "direct24",
+      "file": "workflow/evidence/e21/direct24.json",
+      "original": "output/runq_residual21_20261108/summary/direct24/validation.json",
+      "original_sha256": "7de8ec308d4bbf16a3437730c7dcc48fb7a06e6e3231ec1ce3b6cbac36e6a137"
+    },
+    {
+      "role": "method",
+      "file": "workflow/evidence/e21/method.json",
+      "original": "output/runq_residual21_20261108/protocol.json",
+      "original_sha256": "47a14d75dd02f0ec8d67740b194d53cd72615797e4d1140e234935478b92402d"
+    }
+  ],
+  "22": [
+    {
+      "role": "static",
+      "file": "workflow/evidence/e22/static.json",
+      "original": "output/runq_residual22_20261108/summary/static/validation40.json",
+      "original_sha256": "e24d2d4ac8aaf9e467d971b54a842a6f5d0c37003ba32d6c4bc85b0d090fd913"
+    },
+    {
+      "role": "direct24",
+      "file": "workflow/evidence/e22/direct24.json",
+      "original": "output/runq_residual22_20261108/summary/direct24/validation40.json",
+      "original_sha256": "381233f871308d5c13ce44fa41b564ab31a5b29bf00568eb9f443c6ce28f3393"
+    },
+    {
+      "role": "method",
+      "file": "workflow/evidence/e22/method.json",
+      "original": "output/runq_residual22_20261108/protocol.json",
+      "original_sha256": "44021bce85850188f78c9f41fb554559f2038c1eb35cc95ec2161bcb3c8ef9b5"
+    }
+  ],
+  "23": [
+    {
+      "role": "static",
+      "file": "workflow/evidence/e23/static.json",
+      "original": "output/runq_interlayer23_20261108/summary/static/validation.json",
+      "original_sha256": "dd6a60a172a4a48590e50aade32aada81ce721c266dba3c49c06ce925695e950"
+    },
+    {
+      "role": "direct24",
+      "file": "workflow/evidence/e23/direct24.json",
+      "original": "output/runq_interlayer23_20261108/summary/direct24/validation.json",
+      "original_sha256": "c66f009b09d56d2b55d7bec566ae57415c5b1fa0c1c1de035f9bc2ce5981c4fa"
+    },
+    {
+      "role": "method",
+      "file": "workflow/evidence/e23/method.json",
+      "original": "output/runq_interlayer23_20261108/protocol.json",
+      "original_sha256": "4d70a90ecbb37fda04ff596153a01f45ab5bdfd63e0f7846e57327cee3483547"
+    }
+  ],
+  "24": [
+    {
+      "role": "comparison",
+      "file": "workflow/evidence/e24/comparison.json",
+      "original": "output/runq_kv_write24_width_sweep_20261109/analysis.json",
+      "original_sha256": "fc7b5bcd9954153ac490e2eba77404bf18b344ad808decd1f0d4f448a9705c7f"
+    },
+    {
+      "role": "static",
+      "file": "workflow/evidence/e24/static.json",
+      "original": "output/runq_kv_write24_width_sweep_20261109/summary/static/24/validation.json",
+      "original_sha256": "62efdbfdfb1c97974bd8e6278289cbb5d91ddea2df46afc6b45c8f37edae287e"
+    },
+    {
+      "role": "direct24",
+      "file": "workflow/evidence/e24/direct24.json",
+      "original": "output/runq_kv_write24_width_sweep_20261109/summary/direct24/24/validation.json",
+      "original_sha256": "c3348cf315e5c732ebf91b4f572f581eacb475fbb8ea4def4f8a340843303fe4"
+    },
+    {
+      "role": "method",
+      "file": "workflow/evidence/e24/method.json",
+      "original": "output/runq_kv_write24_width_sweep_20261109/protocol.json",
+      "original_sha256": "f648d39f8d718f2e43094fdc017d530de34fc2877894746c4aa41cdbba99c730"
+    }
+  ],
+  "25": [
+    {
+      "role": "static",
+      "file": "workflow/evidence/e25/static.json",
+      "original": "output/runq_final_rmsnorm25_20261110/selection/static.json",
+      "original_sha256": "9d39c0fadbf2813b691c5759afa1e0f32484c1e5292531afab8198b8c41692b5"
+    },
+    {
+      "role": "direct24",
+      "file": "workflow/evidence/e25/direct24.json",
+      "original": "output/runq_final_rmsnorm25_20261110/selection/direct24.json",
+      "original_sha256": "1bc46534f62816904300b301947d9773de05d099962ab910032b3665decf77b3"
+    },
+    {
+      "role": "method",
+      "file": "workflow/evidence/e25/method.json",
+      "original": "output/runq_final_rmsnorm25_20261110/protocol.json",
+      "original_sha256": "5f74e6bfde459a4fdbfa3f1c725c684ff402763bde8a0fee436e4fabec80f6a8"
+    }
+  ],
+  "26": [
+    {
+      "role": "static",
+      "file": "workflow/evidence/e26/static.json",
+      "original": "output/runq_classifier26_20261110/selection/static.json",
+      "original_sha256": "ca9dbf1b7b6695a31d6e9ac29c7f3e86995e16d1e3e485b91e4adbe4ad4614a9"
+    },
+    {
+      "role": "direct24",
+      "file": "workflow/evidence/e26/direct24.json",
+      "original": "output/runq_classifier26_20261110/selection/direct24.json",
+      "original_sha256": "784b0f15cd78a28c65b9c34049f99c60889f43d47467b743a629504e5807f72f"
+    },
+    {
+      "role": "method",
+      "file": "workflow/evidence/e26/method.json",
+      "original": "output/runq_classifier26_20261110/protocol.json",
+      "original_sha256": "63699984e2f0b12fed944ae58eb76bf6a0a2b3a3019cd991c534e5d503d19d34"
+    }
+  ],
+  "27": [
+    {
+      "role": "static-kv10",
+      "file": "workflow/evidence/e27/static-kv10.json",
+      "original": "output/runq_kv_cache27_20261111/analysis/static/b10.json",
+      "original_sha256": "6f3bfec7ad9eca5062dc5b1982d40cd3396a4e4628848743676777e50e530ef3"
+    },
+    {
+      "role": "static-kv12",
+      "file": "workflow/evidence/e27/static-kv12.json",
+      "original": "output/runq_kv_cache27_20261111/analysis/static/b12.json",
+      "original_sha256": "7d77cdef6e4fc0d9b72e97bf58dab61735a0a4ee646d118372902357a0c5e3f5"
+    },
+    {
+      "role": "static-kv16",
+      "file": "workflow/evidence/e27/static-kv16.json",
+      "original": "output/runq_kv_cache27_20261111/analysis/static/b16.json",
+      "original_sha256": "8002a642f5fa410b71efaa521b3575f76162ef1f90066d5d72523f526605c5b3"
+    },
+    {
+      "role": "direct24-kv10",
+      "file": "workflow/evidence/e27/direct24-kv10.json",
+      "original": "output/runq_kv_cache27_20261111/analysis/direct24/b10.json",
+      "original_sha256": "e07cd5163a323efaaf5d69c443e76e61a971266012498d68864ec76449873513"
+    },
+    {
+      "role": "direct24-kv12",
+      "file": "workflow/evidence/e27/direct24-kv12.json",
+      "original": "output/runq_kv_cache27_20261111/analysis/direct24/b12.json",
+      "original_sha256": "a02f9dfcb14410fa8a57e519d7f5aad262a563f0c5ffdbc946a80aeaa6e0e2eb"
+    },
+    {
+      "role": "direct24-kv16",
+      "file": "workflow/evidence/e27/direct24-kv16.json",
+      "original": "output/runq_kv_cache27_20261111/analysis/direct24/b16.json",
+      "original_sha256": "569744ac0c924e1bd44881a1ab89771983656235685746e53ad55ce98153e7fc"
+    },
+    {
+      "role": "method",
+      "file": "workflow/evidence/e27/method.json",
+      "original": "output/runq_kv_cache27_20261111/protocol.json",
+      "original_sha256": "389ac1b76df9c22138401ed0aad9ef0ca0ec457f805c69387bf731ea41b4e3c8"
+    },
+    {
+      "role": "final-turns",
+      "file": "workflow/short/final.json"
+    }
+  ],
+  "28": [
+    {
+      "role": "cohort",
+      "file": "articles/roster.json"
+    },
+    {
+      "role": "observations",
+      "file": "articles/outcomes.json"
+    },
+    {
+      "role": "study-summary",
+      "file": "articles/recorded_summary.json"
+    }
+  ]
+}

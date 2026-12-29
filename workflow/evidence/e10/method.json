@@ -1,0 +1,24 @@
+{
+  "generation_settings": {
+    "steps": 256,
+    "steps_semantics": "total prompt plus decode positions, not max_new_tokens",
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 1,
+    "context_cap": 4096,
+    "timeout_seconds": 180,
+    "system_prompt": "You are a helpful assistant. Answer clearly and briefly.",
+    "environment": {
+      "OMP_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "LC_ALL": "C"
+    }
+  },
+  "guard_numerator": 5,
+  "guard_denominator": 4,
+  "format_rule": "Calibrate the unchanged 09 path. Per layer choose the largest Q F in [0,B-1] and score F in [0,31] whose positive limit covers 1.25 times the measured max absolute value. Retain all 28 existing K scales. Encode factor = binary32(K scale) * binary32(1/sqrt(128)) in unsigned U0.32 offline.",
+  "rounding": "Nearest integer, exact half ties away from zero; count every Q and score saturation. Product and every dot prefix retain full precision. Existing K quantization and float cache reconstruction are unchanged; a side buffer retains exactly those int8 codes for scoring.",
+  "selection_rule": "Test Q widths 16,24,32 in order. Select the smallest with zero Q/score/cache-code or inherited range violations, local score max absolute error <=0.001 and mean absolute error <=0.0001 on 12 validation texts. These predeclared engineering tolerances do not guarantee answer quality. Freeze before a single 20-question answer set; no quality-driven retuning.",
+  "unchanged": "K/V cache scales and encoding, V projection, softmax, weighted V sum, Wo, residuals, RMSNorm, FFN and generation settings.",
+  "data_limit": "Reused calibration and validation texts are disjoint from each other; known 20 quality questions. Context allocation is capped at 4096, not a 4096-token quality claim."
+}

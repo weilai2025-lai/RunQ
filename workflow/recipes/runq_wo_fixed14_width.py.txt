@@ -1,0 +1,332 @@
+#!/usr/bin/env python3
+"""Controlled coefficient-width study; never overwrite the original experiment."""
+import json
+import copy
+from concurrent.futures import ThreadPoolExecutor
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import runq_wo_fixed14 as old
+import runq_wo_static as base
+import runq_frozen_suite as frozen
+import publish_rmsnorm_sequence as metrics
+
+ROOT=old.ROOT
+OUT=ROOT/'output/runq_wo_fixed14_width_20261102'
+PROTOCOL=OUT/'protocol.json'
+PARAMETERS=OUT/'parameters'
+
+def audit_tables():
+    old.verify_inputs()
+    model=ROOT/base.read(old.PREVIOUS/'protocol.json')['model_inputs']['checkpoint']['path']
+    cmd=[str(OUT/'snapshot/width_table'),str(model),str(old.STATIC_TABLE),str(PARAMETERS),str(old.TABLE)]
+    result=subprocess.run(cmd,check=True,text=True,capture_output=True,timeout=1800)
+    report=json.loads(result.stdout)
+    assert report['groups']==28*3072*48 and report['u48_mismatches']==0
+    for bits in (16,24,32,40):
+        path=PARAMETERS/f'u{bits}.bin';assert path.stat().st_size==8+28*3072*48*16
+    base.save(PARAMETERS/'audit.json',dict(result=report,argv=cmd,stderr=result.stderr,
+        protocol_sha256=base.sha(PROTOCOL),original_table_sha256=base.sha(old.TABLE),
+        original_build_sha256=base.sha(old.OUT/'build.json'),
+        source_sha256=base.sha(old.ENGINE/'tests/wo_fixed14_width_table.c'),
+        executable_sha256=base.sha(OUT/'snapshot/width_table'),
+        table_sha256={str(bits):base.sha(PARAMETERS/f'u{bits}.bin') for bits in (16,24,32,40)}))
+    print(json.dumps(report),flush=True)
+
+def crosscheck():
+    audit=base.read(PARAMETERS/'audit.json');assert audit['protocol_sha256']==base.sha(PROTOCOL)
+    paths=[PARAMETERS/f'u{bits}.bin' for bits in (16,24,32,40)]+[old.TABLE]
+    for bits,path in zip((16,24,32,40),paths[:4],strict=True):assert base.sha(path)==audit['table_sha256'][str(bits)]
+    assert base.sha(paths[4])==audit['original_table_sha256']
+    executable=OUT/'snapshot/crosscheck';cmd=[str(executable),*[str(x) for x in paths]]
+    result=subprocess.run(cmd,check=True,text=True,capture_output=True,timeout=600);report=json.loads(result.stdout)
+    assert report['groups']==28*3072*48
+    assert all(x['direct_mismatch']==0 and x['static_unexplained']==0 for x in report['candidates'])
+    record=dict(result=report,argv=cmd,protocol_sha256=base.sha(PROTOCOL),table_audit_sha256=base.sha(PARAMETERS/'audit.json'),
+        source_sha256=base.sha(old.ENGINE/'tests/wo_fixed14_width_crosscheck.c'),executable_sha256=base.sha(executable),
+        scope='Direct scales match rounding the exact U0.48 representation; combined-scale differences are allowed only when the U0.48 code is exactly at the coarser half-step.')
+    dest=PARAMETERS/'crosscheck.json'
+    if dest.exists():assert base.read(dest)==record
+    else:base.save(dest,record)
+    print(json.dumps(report),flush=True)
+
+def prepare():
+    old.verify_inputs();audit=base.read(PARAMETERS/'audit.json');assert audit['protocol_sha256']==base.sha(PROTOCOL)
+    original=base.read(old.OUT/'build.json');built={}
+    obs=base.read(old.OUT/'observed_build.json');assert base.sha(old.OUT/'snapshot/observed.c')==obs['source_sha256']
+    for bits in (16,24,32,40):
+        directory=OUT/'snapshot'/f'u{bits}';directory.mkdir(parents=True,exist_ok=True)
+        for name in ('source.c','numeric.c','observed.c','weighted_v_integer.h','wo_static_runtime.h','wo_direct24_probe.h'):
+            shutil.copy2(old.OUT/'snapshot'/name,directory/name)
+        math=(old.OUT/'snapshot/wo_fixed14_math.h').read_text().replace('#define WO14_FRACTION 48',f'#define WO14_FRACTION {bits}')
+        (directory/'wo_fixed14_math.h').write_text(math)
+        runtime=(old.OUT/'snapshot/wo_fixed14_runtime.h').read_text().replace('const unsigned total_bits = wo14_mode == 2 ? 92 : 76;',f'const unsigned total_bits = wo14_mode == 2 ? {44+bits} : {28+bits};')
+        (directory/'wo_fixed14_runtime.h').write_text(runtime)
+        commands=[]
+        for kind,template in [('source',original['commands'][0]),('numeric',original['commands'][1]),('observed',obs['command'])]:
+            command=template.copy();src=old.OUT/'snapshot'/f'{kind}.c';target=directory/f'{kind}.c'
+            command[command.index(str(src))]=str(target);command[command.index('-o')+1]=str(directory/('runq' if kind=='source' else kind))
+            subprocess.run(command,check=True);commands.append(command)
+        built[str(bits)]=dict(commands=commands,files={p.name:base.sha(p) for p in directory.iterdir() if p.is_file()})
+    base.save(OUT/'build.json',dict(protocol_sha256=base.sha(PROTOCOL),table_audit_sha256=base.sha(PARAMETERS/'audit.json'),candidates=built))
+    print('prepared 4 independent width-specific executables',flush=True)
+
+def env(bits,mode):
+    result=base.environment();result['RUNQ_WO_STATIC_TABLE']=str(old.STATIC_TABLE)
+    result['RUNQ_WO14_MODE']=mode;result['RUNQ_WO14_TABLE']=str(PARAMETERS/f'u{bits}.bin')
+    return result
+
+def numeric():
+    audit=base.read(PARAMETERS/'audit.json');build=base.read(OUT/'build.json');p=base.read(old.PREVIOUS/'protocol.json')
+    assert build['protocol_sha256']==base.sha(PROTOCOL) and build['table_audit_sha256']==base.sha(PARAMETERS/'audit.json')
+    for item in audit['result']['candidates']:
+      bits=item['bits']
+      if bits==48:continue
+      table=PARAMETERS/f'u{bits}.bin';assert base.sha(table)==audit['table_sha256'][str(bits)]
+      binary=OUT/'snapshot'/f'u{bits}'/'numeric';assert base.sha(binary)==build['candidates'][str(bits)]['files']['numeric']
+      for mode in ('static','direct24'):
+        for prompt in p['numeric_prompts']:
+          dest=OUT/'numeric'/f'u{bits}'/mode/(prompt['id']+'.json')
+          command=base.argv(binary,prompt['text'])
+          if dest.exists():
+            saved=base.read(dest);assert saved['argv']==command and saved['table_sha256']==base.sha(table);continue
+          dest.parent.mkdir(parents=True,exist_ok=True);probe=dest.with_suffix('.probe.json')
+          environment=env(bits,mode);environment['RUNQ_WO14_OUTPUT']=str(probe);start=time.monotonic()
+          result=subprocess.run(command,env=environment,input='',capture_output=True,text=True,timeout=1800)
+          assert result.returncode==0,result.stderr
+          rows=base.read(probe)['rows'];assert len(rows)==28 and all(r['count'] and not r['overflow'] for r in rows)
+          base.save(dest,dict(prompt_id=prompt['id'],mode=mode,bits=bits,argv=command,stdout=result.stdout,rows=rows,
+            table_sha256=base.sha(table),binary_sha256=base.sha(binary),protocol_sha256=base.sha(PROTOCOL),elapsed_seconds=time.monotonic()-start))
+          probe.unlink();print('numeric',bits,mode,prompt['id'],round(time.monotonic()-start,1),flush=True)
+
+def summarize():
+    old.verify_inputs();protocol=base.read(PROTOCOL);audit=base.read(PARAMETERS/'audit.json');p=base.read(old.PREVIOUS/'protocol.json');built=base.read(OUT/'build.json')
+    results={};candidates=protocol['coefficient_fraction_bits'];criteria=protocol['selection'];old_table_sha=base.sha(old.TABLE)
+    for mode in protocol['branches']:
+        results[mode]=[]
+        for bits in candidates:
+            paths=[(old.OUT/'numeric'/mode if bits==48 else OUT/'numeric'/f'u{bits}'/mode)/(x['id']+'.json') for x in p['numeric_prompts']]
+            records=[base.read(x) for x in paths];count=sum(row['count'] for r in records for row in r['rows'])
+            assert len(records)==12 and count==64770048
+            for record,prompt in zip(records,p['numeric_prompts'],strict=True):
+                assert record['prompt_id']==prompt['id'] and record['mode']==mode
+                if bits==48:
+                    assert record['observer_equal'] and record['table_sha256']==old_table_sha
+                    assert record['design_sha256']==base.sha(old.OUT/'design.json')
+                else:
+                    binary=OUT/'snapshot'/f'u{bits}'/'numeric'
+                    assert record['bits']==bits and record['protocol_sha256']==base.sha(PROTOCOL)
+                    assert record['table_sha256']==audit['table_sha256'][str(bits)]
+                    assert record['binary_sha256']==built['candidates'][str(bits)]['files']['numeric']==base.sha(binary)
+                    assert record['argv']==base.argv(binary,prompt['text'])
+            layers=[]
+            for layer in range(28):
+                group=[r['rows'][layer] for r in records];n=sum(row['count'] for row in group)
+                assert n and all(row['layer']==layer for row in group)
+                layers.append(dict(layer=layer,count=n,mean_abs_error=sum(row['error_sum'] for row in group)/n,max_abs_error=max(row['error_max'] for row in group)))
+            mean=sum(row['error_sum'] for r in records for row in r['rows'])/count
+            maximum=max(row['error_max'] for r in records for row in r['rows'])
+            overflow=sum(row['overflow'] for r in records for row in r['rows'])
+            scale=next(x for x in audit['result']['candidates'] if x['bits']==bits)
+            zeros=scale['static_zero' if mode=='static' else 'direct_zero']
+            eligible=(zeros<=criteria['max_nonzero_scale_rounded_to_zero'] and overflow<=criteria['max_wo_overflows'] and mean<=criteria['mean_same_input_abs_error'] and maximum<=criteria['max_same_input_abs_error'])
+            results[mode].append(dict(bits=bits,outputs=count,rows=layers,mean_abs_error=mean,max_abs_error=maximum,overflow=overflow,
+                nonzero_to_zero=zeros,numerically_eligible=eligible,records_sha256={str(x.relative_to(ROOT)):base.sha(x) for x in paths}))
+    shortlist={mode:next((x['bits'] for x in rows if x['numerically_eligible']),None) for mode,rows in results.items()}
+    summary=dict(protocol_sha256=base.sha(PROTOCOL),audit_sha256=base.sha(PARAMETERS/'audit.json'),candidates=results,
+        numerical_shortlist=shortlist,selection_status='pending inherited range checks; quality has not been evaluated')
+    dest=OUT/'numeric/summary.json'
+    if dest.exists():assert base.read(dest)==summary
+    else:base.save(dest,summary)
+    print(json.dumps({'shortlist':shortlist,'results':{k:[{x:r[x] for x in ('bits','nonzero_to_zero','mean_abs_error','max_abs_error','numerically_eligible')} for r in v] for k,v in results.items()}},ensure_ascii=False),flush=True)
+
+def range_totals(records):
+    totals={}
+    for name,section,keys in [('kv','sites',['outside']),('rms','stages',['outside','arithmetic_outside']),
+        ('bridge','rows',['outside']),('encoder','rows',['outside']),('qk','rows',['clipped']),
+        ('attention','rows',['outside']),('weighted_v','rows',['outside']),('softmax','rows',['outside'])]:
+        totals[name]=sum(row.get(k,0) for r in records for row in r[name][section] for k in keys)
+    totals['attention_q']=sum(row.get('outside',0) for r in records for row in r['attention']['q_rows'])
+    totals['attention_cache_checks']=sum(r['attention']['cache_checks'] for r in records)
+    totals['attention_cache_mismatch']=sum(r['attention']['cache_mismatches'] for r in records)
+    totals['softmax_tail']=sum(row.get('tail',0) for r in records for row in r['softmax']['rows'])
+    if 'wo_input' in records[0]:totals['wo_input']=sum(row.get('outside',0) for r in records for row in r['wo_input']['rows'])
+    return totals
+
+def ranges():
+    summary=base.read(OUT/'numeric/summary.json');assert summary['protocol_sha256']==base.sha(PROTOCOL)
+    protocol=base.read(old.PREVIOUS/'protocol.json');built=base.read(OUT/'build.json')
+    observers={'weighted_v':'WEIGHTED_V_OUTPUT','softmax':'SOFTMAX_INTEGER_OUTPUT','attention':'ATTENTION_INTEGER_OUTPUT',
+        'qk':'QK_OUTPUT','kv':'KV_RECALIBRATION_OUTPUT','rms':'RMS_SEQUENCE_OUTPUT','bridge':'BLOCK2_SEQUENCE_OUTPUT','encoder':'FIXED_ENCODER_OUTPUT'}
+    selection={};audited={}
+    for mode in ('static','direct24'):
+      selection[mode]=None;audited[mode]=[]
+      for candidate in summary['candidates'][mode]:
+       if not candidate['numerically_eligible']:continue
+       bits=candidate['bits']
+       if bits==48:
+        records=[base.read(old.OUT/'ranges'/mode/(prompt['id']+'.json')) for prompt in protocol['numeric_prompts']]
+        totals=range_totals(records);passed=all(v==0 for k,v in totals.items() if k!='attention_cache_checks')
+        audited[mode].append(dict(bits=bits,totals=totals,passed=passed,source='saved experiment 14 U0.48'))
+        if passed:selection[mode]=bits;break
+        continue
+       binary=OUT/'snapshot'/f'u{bits}'/'observed';assert base.sha(binary)==built['candidates'][str(bits)]['files']['observed']
+       for prompt in protocol['numeric_prompts']:
+        dest=OUT/'ranges'/f'u{bits}'/mode/(prompt['id']+'.json')
+        if dest.exists():
+          saved=base.read(dest);assert saved['prompt_id']==prompt['id'] and saved['bits']==bits and saved['mode']==mode
+          assert saved['protocol_sha256']==base.sha(PROTOCOL) and saved['binary_sha256']==base.sha(binary) and saved['observer_equal']
+          continue
+        dest.parent.mkdir(parents=True,exist_ok=True);environment=env(bits,mode);outputs={}
+        for key,var in observers.items():outputs[key]=dest.with_suffix('.'+key+'.probe.json');environment['RUNQ_'+var]=str(outputs[key])
+        if mode=='static':outputs['wo_input']=dest.with_suffix('.wo_input.probe.json');environment['RUNQ_WO_STATIC_OUTPUT']=str(outputs['wo_input'])
+        start=time.monotonic();command=base.argv(binary,prompt['text'])
+        result=subprocess.run(command,env=environment,input='',capture_output=True,text=True,timeout=1800)
+        assert result.returncode==0,result.stderr
+        numeric_record=base.read(OUT/'numeric'/f'u{bits}'/mode/(prompt['id']+'.json'))
+        assert result.stdout==numeric_record['stdout'],'observer changed execution'
+        record=dict(prompt_id=prompt['id'],mode=mode,bits=bits,observer_equal=True,argv=command,
+            protocol_sha256=base.sha(PROTOCOL),binary_sha256=base.sha(binary),**{k:base.read(v) for k,v in outputs.items()})
+        base.save(dest,record)
+        for path in outputs.values():path.unlink()
+        print('ranges',bits,mode,prompt['id'],round(time.monotonic()-start,1),flush=True)
+       paths=[OUT/'ranges'/f'u{bits}'/mode/(prompt['id']+'.json') for prompt in protocol['numeric_prompts']]
+       records=[base.read(x) for x in paths];totals=range_totals(records)
+       passed=all(v==0 for k,v in totals.items() if k!='attention_cache_checks')
+       audited[mode].append(dict(bits=bits,totals=totals,passed=passed,records_sha256={str(x.relative_to(ROOT)):base.sha(x) for x in paths}))
+       if passed:selection[mode]=bits;break
+    report=dict(protocol_sha256=base.sha(PROTOCOL),numeric_summary_sha256=base.sha(OUT/'numeric/summary.json'),selected=selection,range_checks=audited)
+    dest=OUT/'selection.json'
+    if dest.exists():assert base.read(dest)==report
+    else:base.save(dest,report)
+    print(json.dumps({'selected':selection,'range_checks':audited},ensure_ascii=False),flush=True)
+
+def quality():
+    old.verify_inputs();contract=base.read(old.OUT/'comparison_contract.json')
+    for path,digest in contract['source_sha256'].items():assert base.sha(ROOT/path)==digest,path
+    assert contract['design_sha256']==base.sha(old.OUT/'design.json') and contract['table_sha256']==base.sha(old.TABLE)
+    selection=base.read(OUT/'selection.json');assert selection['protocol_sha256']==base.sha(PROTOCOL)
+    assert selection['numeric_summary_sha256']==base.sha(OUT/'numeric/summary.json')
+    p=base.read(old.PREVIOUS/'protocol.json');template=base.read(base.OLD/'review/summary.json')
+    def run_mode(mode):
+      bits=selection['selected'][mode]
+      if bits is None:return
+      if bits==48:
+        print('quality',mode,'reuse saved experiment 14 U0.48 answers',flush=True);return
+      binary=OUT/'snapshot'/f'u{bits}'/'runq';built=base.read(OUT/'build.json')['candidates'][str(bits)]
+      assert base.sha(binary)==built['files']['runq']
+      for i,prompt in enumerate(p['quality_prompts']):
+        dest=OUT/'answers'/mode/(prompt['id']+'.json');command=template['cases'][i]['candidate']['argv'].copy()
+        assert command[-1]==prompt['en'];command[0]=str(binary)
+        if dest.exists():
+          saved=base.read(dest);assert saved['argv']==command and saved['selection_sha256']==base.sha(OUT/'selection.json')
+          assert saved['answer_id']==frozen.answer_id(prompt['en'],saved['response'],saved['returncode']);continue
+        start=time.monotonic();result=subprocess.run(command,env=env(bits,mode),input='\n',text=True,errors='replace',capture_output=True,timeout=900)
+        response=frozen.clean_response(result.stdout,prompt['en']);assert result.returncode==0 and response,result.stderr
+        base.save(dest,dict(case_id=prompt['id'],mode=mode,bits=bits,prompt=prompt['en'],argv=command,stdout=result.stdout,stderr=result.stderr,
+          response=response,returncode=result.returncode,answer_id=frozen.answer_id(prompt['en'],response,result.returncode),
+          selection_sha256=base.sha(OUT/'selection.json'),table_sha256=base.sha(PARAMETERS/f'u{bits}.bin'),binary_sha256=base.sha(binary),elapsed_seconds=time.monotonic()-start))
+        print('quality',mode,bits,i+1,prompt['id'],round(time.monotonic()-start,1),flush=True)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+      for task in [pool.submit(run_mode,mode) for mode in ('static','direct24')]:task.result()
+
+def review_inventory():
+    selection=base.read(OUT/'selection.json');protocol=base.read(old.PREVIOUS/'protocol.json')
+    for mode in ('static','direct24'):
+      bits=selection['selected'][mode]
+      if bits is None:continue
+      if bits==48:
+        print('review',mode,'saved U0.48 review reused',flush=True);continue
+      prior=base.read(old.OUT/'review'/mode/'summary.json');decisions=[];unmatched=[]
+      assert prior['rubric']==protocol['quality_rule']['version']
+      assert prior['decisions_sha256']==base.sha(old.OUT/'review'/mode/'decisions.json')
+      assert prior['contract_sha256']==base.sha(old.OUT/'comparison_contract.json')
+      manual_path=OUT/'review'/mode/'manual.json';manual=base.read(manual_path) if manual_path.exists() else {}
+      for c,prompt in zip(prior['cases'],protocol['quality_prompts'],strict=True):
+        answer=base.read(OUT/'answers'/mode/(prompt['id']+'.json'))
+        assert answer['answer_id']==frozen.answer_id(prompt['en'],answer['response'],answer['returncode'])
+        matching=next((c[k] for k in ('candidate','experiment13','origin','experiment12') if c[k]['response']==answer['response'] and c[k].get('returncode',0)==answer['returncode']),None)
+        if matching:
+          decisions.append(dict(id=prompt['id'],rating=matching['rating'],reason=matching['reason'],statuses=[x['status'] for x in matching['checks']],presentation=matching.get('presentation',[]),reused_exact_answer=True))
+        elif prompt['id'] in manual:
+          item=manual[prompt['id']];assert item['answer_id']==answer['answer_id']
+          decisions.append(dict(id=prompt['id'],rating=item['rating'],reason=item['reason'],statuses=item['statuses'],presentation=item.get('presentation',[]),reused_exact_answer=False))
+        else:
+          decisions.append(dict(id=prompt['id'],rating=None,reason=None,statuses=None,presentation=[],reused_exact_answer=False));unmatched.append(prompt['id'])
+      dest=OUT/'review'/mode/'decisions.json'
+      if not dest.exists():base.save(dest,decisions)
+      print(json.dumps({'mode':mode,'bits':bits,'exact_answer_reviews_reused':sum(d['reused_exact_answer'] for d in decisions),'manually_reviewed':sum(d['rating'] is not None and not d['reused_exact_answer'] for d in decisions),'require_review':unmatched},ensure_ascii=False),flush=True)
+
+def review_build(mode):
+    assert mode in ('static','direct24');selection=base.read(OUT/'selection.json');bits=selection['selected'][mode]
+    assert bits is not None and bits!=48
+    protocol=base.read(old.PREVIOUS/'protocol.json');prior=base.read(old.OUT/'review'/mode/'summary.json')
+    decisions=base.read(OUT/'review'/mode/'decisions.json');assert len(decisions)==len(prior['cases'])==20
+    cases=[]
+    for previous,prompt,decision in zip(prior['cases'],protocol['quality_prompts'],decisions,strict=True):
+      assert previous['id']==prompt['id']==decision['id']
+      path=OUT/'answers'/mode/(prompt['id']+'.json');answer=base.read(path)
+      assert answer['selection_sha256']==base.sha(OUT/'selection.json')
+      assert answer['prompt']==prompt['en'] and answer['returncode']==0
+      assert answer['answer_id']==frozen.answer_id(prompt['en'],answer['response'],answer['returncode'])
+      for key in ('experiment13','origin','experiment12'):
+        ref=previous[key];source=ROOT/ref['source'];assert base.sha(source)==ref['source_sha256']
+        assert base.read(source)['response']==ref['response']
+      assert decision['rating'] in ('pass','warning','fail') and decision['reason']['zh'] and decision['reason']['en']
+      checks=copy.deepcopy(previous['candidate']['checks']);assert len(checks)==len(decision['statuses'])
+      for check,status in zip(checks,decision['statuses'],strict=True):
+        assert status in ('met','partial','wrong','missing');check['status']=status
+      candidate=dict(response=answer['response'],returncode=answer['returncode'],answer_id=answer['answer_id'],rating=decision['rating'],
+        reason=decision['reason'],checks=checks,presentation=decision.get('presentation',[]),source=str(path.relative_to(ROOT)),source_sha256=base.sha(path))
+      cases.append(dict(id=prompt['id'],index=previous['index'],prompt=prompt,candidate=candidate,
+        experiment13=copy.deepcopy(previous['experiment13']),origin=copy.deepcopy(previous['origin']),experiment12=copy.deepcopy(previous['experiment12'])))
+    summary=dict(counts={r:sum(c['candidate']['rating']==r for c in cases) for r in ('pass','warning','fail')},
+      experiment13=metrics.transitions(cases,'experiment13'),origin=metrics.transitions(cases,'origin'),experiment12=metrics.transitions(cases,'experiment12'),
+      cases=cases,rubric=protocol['quality_rule']['version'],method='Model-assisted full-response review; not independent blind review.',
+      selection_sha256=base.sha(OUT/'selection.json'),decisions_sha256=base.sha(OUT/'review'/mode/'decisions.json'))
+    dest=OUT/'review'/mode/'summary.json'
+    if dest.exists():assert base.read(dest)==summary
+    else:base.save(dest,summary)
+    print(json.dumps({k:summary[k] for k in ('counts','experiment13','origin','experiment12')},ensure_ascii=False),flush=True)
+
+def validate():
+    old.verify_inputs();protocol=base.read(old.PREVIOUS/'protocol.json');selection=base.read(OUT/'selection.json')
+    cross=base.read(PARAMETERS/'crosscheck.json');assert cross['protocol_sha256']==base.sha(PROTOCOL) and cross['table_audit_sha256']==base.sha(PARAMETERS/'audit.json')
+    assert all(x['direct_mismatch']==0 and x['static_unexplained']==0 for x in cross['result']['candidates'])
+    assert selection['protocol_sha256']==base.sha(PROTOCOL)
+    assert selection['numeric_summary_sha256']==base.sha(OUT/'numeric/summary.json')
+    result={}
+    for mode in ('static','direct24'):
+      bits=selection['selected'][mode];assert bits is not None
+      summary_path=(old.OUT if bits==48 else OUT)/'review'/mode/'summary.json';summary=base.read(summary_path)
+      assert len(summary['cases'])==20
+      original_cases={c['id']:c for c in base.read(old.OUT/'review'/mode/'summary.json')['cases']}
+      if bits!=48:assert summary['selection_sha256']==base.sha(OUT/'selection.json')
+      for case,prompt in zip(summary['cases'],protocol['quality_prompts'],strict=True):
+        assert case['id']==prompt['id'] and case['candidate']['returncode']==0
+        assert case['candidate']['answer_id']==frozen.answer_id(prompt['en'],case['candidate']['response'],0)
+        assert base.sha(ROOT/case['candidate']['source'])==case['candidate']['source_sha256']
+        for key in ('experiment13','origin','experiment12'):
+          ref=case[key];assert base.sha(ROOT/ref['source'])==ref['source_sha256']
+        assert case['candidate']['rating'] in ('pass','warning','fail')
+        assert case['candidate']['reason']['zh'] and case['candidate']['reason']['en']
+        original_case=original_cases[case['id']]
+        for key in ('candidate','experiment13','origin','experiment12'):
+          previous=original_case[key]
+          if previous['response']==case['candidate']['response'] and previous.get('returncode',0)==0:
+            assert previous['rating']==case['candidate']['rating'],(mode,case['id'],'identical saved answer has different rating')
+      for key in ('experiment13','origin','experiment12'):assert summary[key]==metrics.transitions(summary['cases'],key)
+      assert sum(summary['counts'].values())==20
+      result[mode]=dict(bits=bits,review_sha256=base.sha(summary_path),counts=summary['counts'],experiment13=summary['experiment13'],origin=summary['origin'],experiment12=summary['experiment12'])
+    report=dict(status='passed',protocol_sha256=base.sha(PROTOCOL),selection_sha256=base.sha(OUT/'selection.json'),branches=result)
+    dest=OUT/'validation.json'
+    if dest.exists():assert base.read(dest)==report
+    else:base.save(dest,report)
+    print(json.dumps(report,ensure_ascii=False),flush=True)
+
+if __name__=='__main__':
+    actions={'audit':audit_tables,'crosscheck':crosscheck,'prepare':prepare,'numeric':numeric,'summarize':summarize,'ranges':ranges,'quality':quality,'review-inventory':review_inventory,'review-build':lambda:review_build(sys.argv[2]),'validate':validate}
+    actions[sys.argv[1]]()

@@ -1,0 +1,20 @@
+{
+  "branch": "origin",
+  "checkpoint": "model/llama3_2_3b_instruct_q8.bin",
+  "context": 8192,
+  "arguments": {
+    "-z": "model/tokenizer.bin",
+    "-m": "chat",
+    "-n": "8192",
+    "-t": "0",
+    "-p": "1",
+    "-s": "1",
+    "-y": "You are a helpful assistant. Answer clearly and briefly.",
+    "-i": ""
+  },
+  "environment": {
+    "RUNQ_LONG_MAX_NEW_TOKENS": "256",
+    "RUNQ_LONG_PROMPT_FILE": "@PROMPT@",
+    "RUNQ_LONG_REPORT": "@JOB@/progress.json"
+  }
+}

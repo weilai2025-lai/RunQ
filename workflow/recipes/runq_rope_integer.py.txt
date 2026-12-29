@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+"""09: frozen fixed-point RoPE LUT and integer rotation after selected 08 Q/K."""
+import argparse
+import math
+import shutil
+import struct
+import subprocess
+import time
+from pathlib import Path
+
+import runq_qk_fixed_output as previous
+
+ROOT, ENGINE = previous.ROOT, previous.ENGINE
+RUN = ENGINE / 'runs/rope_integer_20261013'
+DEST = ROOT / 'docs_studies/runq_rope_integer_20261013'
+read, save, relative, frozen = previous.read, previous.save, previous.relative, previous.frozen
+CANDIDATES = (16, 24, 32)
+
+
+def instrument(source):
+    old = '#include "qk_fixed_output.h"'
+    assert source.count(old) == 1
+    source = source.replace(old, old+'\n#include "rope_integer.h"')
+    assert source.count('  qk_prepare();') == 1
+    source = source.replace('  qk_prepare();','  qk_prepare();\n  rope_prepare();')
+    begin = source.index('    // RoPE relative positional encoding:')
+    end = source.index('\n    if (QKV_PROFILE.enabled) {\n      qkv_q_after_rope_stats', begin)
+    original = source[begin:end]
+    return source[:begin] + ('    if (rope_bits) {\n'
+        '      rope_rotate(s->q, s->k, dim, kv_dim, head_size, pos, l);\n'
+        '    } else {\n' + original + '\n    }\n') + source[end:]
+
+
+def compile_checked(command, log):
+    result = subprocess.run(command, capture_output=True)
+    log.write_bytes(result.stdout + result.stderr)
+    result.check_returncode()
+
+
+def prepare():
+    if (RUN/'manifest.json').exists():
+        load(True)
+        return
+    previous.validate()
+    parent, parent_id = previous.load(True)
+    assert read(previous.RUN/'selection.json')['bits'] == 16
+    snapshot = RUN/'snapshot'
+    snapshot.mkdir(parents=True, exist_ok=True)
+    for f in (previous.RUN/'snapshot').iterdir():
+        if f.suffix == '.h' or f.name in ('criteria.json','rubric.md'):
+            shutil.copy2(f, snapshot/f.name)
+    header = (snapshot/'qk_fixed_output.h').read_text()
+    header = header.replace('static int qk_bits,', 'static int16_t qk_codes[2][3072];\nstatic int qk_bits,')
+    assert header.count('  return output;') == 1
+    header = header.replace('  return output;',
+        '  if (qk_bits == 16) qk_codes[projection][row] = (int16_t)code;\n  return output;')
+    (snapshot/'qk_fixed_output.h').write_text(header)
+    for name in ('rope_integer.h','rope_integer_lut.c'):
+        shutil.copy2(ENGINE/'src'/name, snapshot/name)
+    shutil.copy2(__file__, snapshot/'runner.py')
+    builds = []
+    for i,kind in enumerate(('source','observed','numeric')):
+        target = snapshot/(kind+'.c')
+        target.write_text(instrument((previous.RUN/'snapshot'/(kind+'.c')).read_text()))
+        command = list(parent['builds'][i])
+        command[command.index(str(previous.RUN/'snapshot'/(kind+'.c')))] = str(target)
+        command[command.index('-o')+1] = str(snapshot/('runq' if i == 0 else kind))
+        compile_checked(command, snapshot/(kind+'_build.log'))
+        builds.append(command)
+    lut_build = [parent['builds'][0][0], parent['builds'][0][1], '-O3','-std=c11',
+        str(snapshot/'rope_integer_lut.c'),'-lm','-o',str(snapshot/'build_lut')]
+    compile_checked(lut_build, snapshot/'lut_build.log')
+    parameters = RUN/'parameters'; parameters.mkdir(exist_ok=True)
+    for b in (0,*CANDIDATES):
+        target = parameters/('reference_fp32.bin' if b == 0 else f'coefficients_b{b}.bin')
+        subprocess.run([str(snapshot/'build_lut'),str(b),str(target)],check=True)
+        assert target.stat().st_size == 4096*64*2*(4 if not b else b//8)
+    refs = struct.unpack('<524288f',(parameters/'reference_fp32.bin').read_bytes())
+    tables = {}
+    for b in CANDIDATES:
+        path = parameters/f'coefficients_b{b}.bin'; raw=path.read_bytes(); width=b//8
+        codes=[int.from_bytes(raw[i:i+width],'little',signed=True) for i in range(0,len(raw),width)]
+        errors=[abs(code/2**(b-2)-ref) for code,ref in zip(codes,refs)]
+        assert max(errors) <= 2**(-(b-1))
+        assert codes[:128] == [v for _ in range(64) for v in (1<<(b-2),0)]
+        tables[str(b)]=dict(bits=b,fractional=b-2,integer=1,path=relative(path),sha256=frozen.sha(path),
+            bytes=len(raw),entries=4096*64,values=len(codes),minimum=min(codes),maximum=max(codes),
+            coefficient_max_error=max(errors),product_bits=b+16,sum_bits=b+16,
+            product_bound=(1<<15)*(1<<(b-2)),sum_bound=2*(1<<15)*(1<<(b-2)),
+            examples=[dict(pos=pos,index=index,address=pos*64+(index>>1),
+                c=codes[2*(pos*64+(index>>1))],s=codes[2*(pos*64+(index>>1))+1],
+                ref_c=refs[2*(pos*64+(index>>1))],ref_s=refs[2*(pos*64+(index>>1))+1])
+                for pos,index in [(0,0),(1,2),(4095,126)]])
+    save(parameters/'lut.json',dict(positions=4096,pairs_per_head=64,head_size=128,base=500000,
+        address='pos * 64 + (head_local_element_index >> 1)',
+        layout='row-major [position][pair][cos,sin], signed little-endian packed codes',tables=tables,
+        reference=dict(path=relative(parameters/'reference_fp32.bin'),sha256=frozen.sha(parameters/'reference_fp32.bin'))))
+    inherited_qk=read(previous.RUN/'parameters/formats.json')['tables']['16']
+    protected={relative(f):frozen.sha(f) for f in previous.RUN.rglob('*') if f.is_file()}
+    pointer=ENGINE/'active_implementation_baseline.json'; protected[relative(pointer)]=frozen.sha(pointer)
+    protocol=dict(schema=1,adjacent_protocol_id=parent_id,adjacent_run=relative(previous.RUN),
+        adjacent_review=relative(previous.RUN/'review/summary.json'),
+        adjacent_review_sha256=frozen.sha(previous.RUN/'review/summary.json'),
+        model_inputs=parent['model_inputs'],libraries=parent['libraries'],
+        inherited_parameters=parent['inherited_parameters'],inherited_qk=inherited_qk,
+        generation_settings=parent['generation_settings'],quality_prompts=parent['quality_prompts'],
+        numeric_prompts=parent['numeric_prompts'],calibration_prompts=parent['calibration_prompts'],
+        candidates=list(CANDIDATES),lut_sha256=frozen.sha(parameters/'lut.json'),
+        operator_rule='Use captured signed16 Q/K codes; signed Q1.(B-2) LUT coefficients; full integer products and add/subtract without intermediate rounding; convert completed rotation once per element with ldexpf((float)R,-(F+B-2)).',
+        rounding='Offline coefficient encoding: nearest integer, exact half ties away from zero. No product/sum narrowing; final output rounds to FP32.',
+        selection_rule='Smallest coefficient width with zero RoPE storage violations and zero inherited Q/K, KV, RMSNorm or int8 input violations across 12 texts. Freeze selection before one 20-question quality run; no quality-driven retuning.',
+        numeric_scope='Every Q/K element at RoPE output in all 28 layers and all prompt tokens. Each candidate propagates its own states. Local error compares fixed rotation with original FP32 rotation on the same candidate input codes, not independent baseline hidden states.',
+        quality_rule=parent['quality_rule'],builds=builds,lut_build=lut_build,
+        snapshots={relative(f):frozen.sha(f) for f in snapshot.iterdir() if f.is_file()},
+        protected=protected,output_estimate_bytes=150000000,adoption='not promoted')
+    save(RUN/'protocol.json',protocol)
+    save(RUN/'manifest.json',dict(protocol_id=frozen.digest(protocol),adoption='not promoted'))
+    print('09 protocol and all LUTs frozen before numerical and quality runs',flush=True)
+
+
+def load(model=False):
+    p=read(RUN/'protocol.json'); pid=read(RUN/'manifest.json')['protocol_id']
+    assert frozen.digest(p)==pid
+    for path,digest in p['snapshots'].items(): assert frozen.sha(ROOT/path)==digest,path
+    assert frozen.sha(RUN/'parameters/lut.json')==p['lut_sha256']
+    lut=read(RUN/'parameters/lut.json')
+    for r in [lut['reference'],*lut['tables'].values()]: assert frozen.sha(ROOT/r['path'])==r['sha256']
+    assert frozen.sha(ROOT/p['inherited_qk']['path'])==p['inherited_qk']['sha256']
+    if model: previous.load(True)
+    return p,pid
+
+
+def environment(bits=0,observed=None):
+    env=previous.environment(16)
+    for key in list(env):
+        if key.startswith('RUNQ_ROPE_'): del env[key]
+    env['RUNQ_ROPE_BITS']=str(bits)
+    if bits: env['RUNQ_ROPE_LUT']=str(RUN/f'parameters/coefficients_b{bits}.bin')
+    if observed:
+        env['RUNQ_ROPE_OUTPUT']=str(observed)
+        env['RUNQ_ROPE_REFERENCE']=str(RUN/'parameters/reference_fp32.bin')
+    return env
+
+
+def command(p,kind):
+    return [str(RUN/'snapshot'/kind),*previous.command(p,kind)[1:]]
+
+
+def observe(prompt,bits):
+    p,pid=load(); path=RUN/f'numeric/b{bits}'/(prompt['id']+'.json')
+    if path.exists():
+        r=read(path); assert r['protocol_id']==pid and r['bits']==bits
+        return r
+    path.parent.mkdir(parents=True,exist_ok=True)
+    argv=command(p,'observed')+['-m','kvprofile','-n','4096','-i',prompt['text']]
+    temp=path.with_suffix('.rope.tmp.json'); env=environment(bits,temp)
+    outputs={key:path.with_suffix('.'+key+'.tmp.json') for key in ('qk','kv','rms','bridge','encoder')}
+    for key,var in [('qk','RUNQ_QK_OUTPUT'),('kv','RUNQ_KV_RECALIBRATION_OUTPUT'),
+        ('rms','RUNQ_RMS_SEQUENCE_OUTPUT'),('bridge','RUNQ_BLOCK2_SEQUENCE_OUTPUT'),('encoder','RUNQ_FIXED_ENCODER_OUTPUT')]: env[var]=str(outputs[key])
+    start=time.monotonic()
+    result=subprocess.run(argv,env=env,input=b'',capture_output=True,timeout=1800,check=True)
+    control=subprocess.run([str(RUN/'snapshot/numeric'),*argv[1:]],env=environment(bits),input=b'',capture_output=True,timeout=1800,check=True)
+    assert result.stdout==control.stdout,'09 observer changes scores'
+    fields=dict(item.split('=') for item in result.stdout.decode().strip().split()[1:])
+    record=dict(protocol_id=pid,bits=bits,prompt_id=prompt['id'],argv=argv,tokens=int(fields['tokens']),
+        logits_hash=fields['logits_hash'],observer_equal=True,elapsed_seconds=round(time.monotonic()-start,3),
+        rope=read(temp),**{k:read(f) for k,f in outputs.items()})
+    assert fields['tokens']==fields['processed']
+    for row in record['rope']['rows']:
+        assert row['count']==record['tokens']*(1024 if row['projection']=='Wk' else 3072)
+        previous.previous.full_rows.check_distribution(row['error'],row['count'])
+    save(path,record)
+    for f in [temp,*outputs.values()]: f.unlink()
+    print(f'09 b{bits} {prompt["id"]}: {record["tokens"]} tokens, {record["elapsed_seconds"]}s',flush=True)
+    return record
+
+
+def aggregate(records):
+    result=previous.aggregate(records)
+    result['qk_clipped']=sum(r['clipped'] for r in result['rows'])
+    result['qk_rows']=result.pop('rows'); rows=[]
+    for i in range(56):
+        parts=[r['rope']['rows'][i] for r in records]; row=dict(parts[0])
+        for k in ('count','outside'): row[k]=sum(r[k] for r in parts)
+        row['min_code']=min(r['min_code'] for r in parts)
+        for k in ('max_code','max_product','max_position'): row[k]=max(r[k] for r in parts)
+        ds=[r['error'] for r in parts]; d=dict(ds[0])
+        for k in ('count','zero','sum_abs','sum_squares'): d[k]=sum(r[k] for r in ds)
+        d['bins']=[sum(r['bins'][j] for r in ds) for j in range(len(d['bins']))]
+        win=max(range(len(ds)),key=lambda j:ds[j]['max_abs'])
+        d['max_abs']=ds[win]['max_abs'];d['maximum']=dict(ds[win]['maximum'],prompt_id=records[win]['prompt_id'])
+        d['mean_abs']=d['sum_abs']/d['count'];d['rmse']=math.sqrt(d['sum_squares']/d['count'])
+        row['error']=d;row['example']=dict(row['example'],prompt_id=records[0]['prompt_id'])
+        rows.append(row)
+    result['rows']=rows
+    return result
+
+
+def bypass():
+    p,pid=load(True); records=[]
+    for prompt in p['numeric_prompts']:
+        argv=command(p,'numeric')+['-m','kvprofile','-n','4096','-i',prompt['text']]
+        r=subprocess.run(argv,env=environment(0),input=b'',capture_output=True,timeout=1800,check=True)
+        fields=dict(item.split('=') for item in r.stdout.decode().strip().split()[1:])
+        old=read(previous.RUN/'numeric/b16'/(prompt['id']+'.json'))
+        assert fields['logits_hash']==old['logits_hash'] and int(fields['tokens'])==old['tokens'],'09 bypass differs from saved 08'
+        records.append(dict(prompt_id=prompt['id'],argv=argv,logits_hash=fields['logits_hash'],tokens=int(fields['tokens'])))
+    save(RUN/'bypass.json',dict(protocol_id=pid,records=records,all_equal=True))
+    print('09 bypass matches saved 08 prediction scores on all 12 texts',flush=True)
+
+
+def numeric():
+    p,pid=load(True); results=[]
+    for b in p['candidates']:
+        records=[observe(t,b) for t in p['numeric_prompts']]; summary=aggregate(records)
+        summary['same_logits_hash']=sum(r['logits_hash']==read(previous.RUN/'numeric/b16'/(r['prompt_id']+'.json'))['logits_hash'] for r in records)
+        save(RUN/f'numeric/b{b}/summary.json',summary)
+        inherited=summary['outside']+summary['arithmetic_outside']+summary['encoder_outside']+summary['kv']['outside']+summary['qk_clipped']
+        outside=sum(r['outside'] for r in summary['rows'])
+        results.append(dict(bits=b,passed=inherited==0 and outside==0,inherited_violations=inherited,
+            outside=outside,max_abs=max(r['error']['max_abs'] for r in summary['rows']),elements=summary['elements'],
+            summary_sha256=frozen.sha(RUN/f'numeric/b{b}/summary.json')))
+        print(results[-1],flush=True)
+    selected=next((r['bits'] for r in results if r['passed']),None)
+    save(RUN/'selection.json',dict(protocol_id=pid,bits=selected,passed=selected is not None,candidates=results,
+        lut_sha256=p['lut_sha256'],inherited_qk_sha256=p['inherited_qk']['sha256']))
+
+
+def quality():
+    p,pid=load(True); selection=read(RUN/'selection.json'); assert selection['passed']
+    bits=selection['bits'];s=p['generation_settings']
+    for i,prompt in enumerate(p['quality_prompts'],1):
+        path=RUN/'answers'/(prompt['id']+'.json')
+        argv=command(p,'runq')+['-m','chat','-n',str(s['steps']),'-t',str(s['temperature']),
+            '-p',str(s['top_p']),'-s',str(s['seed']),'-y',s['system_prompt'],'-i',prompt['en']]
+        if path.exists():
+            r=read(path);assert r['protocol_id']==pid and r['argv']==argv and r['bits']==bits
+        else:
+            start=time.monotonic()
+            result=subprocess.run(argv,env=environment(bits),input='\n',text=True,errors='replace',capture_output=True,timeout=900)
+            response=frozen.clean_response(result.stdout,prompt['en'])
+            r=dict(protocol_id=pid,configuration='rope_integer',bits=bits,case_id=prompt['id'],prompt=prompt['en'],
+                argv=argv,returncode=result.returncode,stdout=result.stdout,stderr=result.stderr,response=response,
+                answer_id=frozen.answer_id(prompt['en'],response,result.returncode),elapsed_seconds=round(time.monotonic()-start,3),
+                lut_sha256=selection['lut_sha256'],inherited_qk_sha256=selection['inherited_qk_sha256'])
+            save(path,r)
+        assert r['returncode']==0 and r['response']
+        print(f'09 QUALITY {i}/20 {prompt["id"]}',flush=True)
+
+
+def validate():
+    p,pid=load(True)
+    for path,digest in p['protected'].items(): assert frozen.sha(ROOT/path)==digest,path
+    assert read(RUN/'bypass.json')['all_equal']
+    selection=read(RUN/'selection.json');assert selection['protocol_id']==pid
+    for c in selection['candidates']:
+        b=c['bits'];records=[read(RUN/f'numeric/b{b}'/(t['id']+'.json')) for t in p['numeric_prompts']]
+        summary=read(RUN/f'numeric/b{b}/summary.json')
+        assert frozen.sha(RUN/f'numeric/b{b}/summary.json')==c['summary_sha256']
+        for k,v in aggregate(records).items(): assert summary[k]==v,k
+        assert summary['elements']==86360064
+        for r in records:
+            assert r['protocol_id']==pid and r['observer_equal'] and r['bits']==b
+    for prompt in p['quality_prompts']:
+        r=read(RUN/'answers'/(prompt['id']+'.json'))
+        assert r['protocol_id']==pid and r['bits']==selection['bits']
+        assert r['answer_id']==frozen.answer_id(r['prompt'],r['response'],r['returncode'])
+        assert r['lut_sha256']==p['lut_sha256'] and r['inherited_qk_sha256']==p['inherited_qk']['sha256']
+    print('09 immutable inputs, bypass, full numerical coverage and saved answers validated',flush=True)
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser();parser.add_argument('action',choices=('prepare','bypass','numeric','quality','validate','run'))
+    action=parser.parse_args().action
+    if action=='run': bypass();numeric();quality();validate()
+    else: globals()[action]()

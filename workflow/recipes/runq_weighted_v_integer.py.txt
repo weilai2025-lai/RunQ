@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""Experiment 12: frozen softmax integer weights, int8 V and one scale after reduction."""
+import argparse
+import copy
+import json
+import math
+import os
+import shutil
+import subprocess
+import time
+import runq_softmax_integer as previous
+
+ROOT, ENGINE = previous.ROOT, previous.ENGINE
+RUN = ENGINE / 'runs/weighted_v_integer_20261030'
+DEST = ROOT / 'docs_studies/runq_weighted_v_integer_20261030'
+read, save, relative, frozen = previous.read, previous.save, previous.relative, previous.frozen
+immutable = previous.immutable
+CANDIDATES = (16, 24, 32)
+
+def prepare():
+    if (RUN / 'manifest.json').exists():
+        load(True)
+        return
+    previous.validate()
+    p, pid = previous.load(True)
+    assert previous.accepted_selection()['bits'] == 10
+    snapshot = RUN / 'snapshot'
+    snapshot.mkdir(parents=True)
+    for f in (previous.RUN / 'snapshot').iterdir():
+        if f.suffix == '.h' or f.name in ('criteria.json', 'rubric.md'):
+            shutil.copy2(f, snapshot / f.name)
+    shutil.copy2(ENGINE / 'src/weighted_v_integer.h', snapshot / 'weighted_v_integer.h')
+    header = (snapshot / 'softmax_integer.h').read_text()
+    marker = '    out[i]=ldexpf((float)weight,-SOFT_WEIGHT_F);'
+    assert header.count(marker) == 1
+    header = header.replace(marker, '    weighted_v_weight_codes[head][i]=(uint32_t)weight;\n' + marker)
+    (snapshot / 'softmax_integer.h').write_text(header)
+    builds = []
+    for i, kind in enumerate(('source', 'observed', 'numeric')):
+        source = (previous.RUN / 'snapshot' / (kind + '.c')).read_text()
+        marker = '#include "softmax_integer.h"'
+        assert source.count(marker) == 1
+        source = source.replace(marker, 'static uint32_t weighted_v_weight_codes[24][4096];\n' + marker + '\n#include "weighted_v_integer.h"')
+        marker = '            kv_fakeq_value(s->v[i], v_scale, KV_FAKEQ.qmax);'
+        assert source.count(marker) == 1
+        source = source.replace(marker, marker + '\n        wv_store(l, pos, i, s->v[i], v_scale, KV_FAKEQ.qmax, value_cache_row[i]);')
+        start = source.index('      memset(xb, 0, head_size * sizeof(float));', source.index('// weighted sum of the values'))
+        end = source.index('      if (WEIGHTED_SUM_FIXEDQ.enabled)', start)
+        original = source[start:end]
+        source = source[:start] + '      if (!wv_bits) {\n' + original + '      }\n      if (wv_bits || wv_output) wv_apply(xb, att, s->value_cache + loff + (h / kv_mul) * head_size, l, h, pos);\n' + source[end:]
+        marker = '  soft_prepare();'
+        assert source.count(marker) == 1
+        source = source.replace(marker, marker + '\n  wv_prepare(transformer.config.seq_len);')
+        path = snapshot / (kind + '.c')
+        path.write_text(source)
+        argv = list(p['builds'][i])
+        argv[argv.index(str(previous.RUN / 'snapshot' / (kind + '.c')))] = str(path)
+        argv[argv.index('-o') + 1] = str(snapshot / ('runq' if i == 0 else kind))
+        previous.previous.previous.compile_checked(argv, snapshot / (kind + '_build.log'))
+        builds.append(argv)
+    shutil.copy2(__file__, snapshot / 'runner.py')
+    protected = [f for f in previous.RUN.rglob('*') if f.is_file()]
+    protected.append(ENGINE / 'active_implementation_baseline.json')
+    protocol = dict(schema=1, adjacent_run=relative(previous.RUN), adjacent_protocol_id=pid,
+        adjacent_review=relative(previous.RUN / 'review/summary.json'),
+        model_inputs=p['model_inputs'], libraries=p['libraries'], inherited_parameters=p['inherited_parameters'],
+        generation_settings=p['generation_settings'], quality_prompts=p['quality_prompts'],
+        calibration_prompts=p['calibration_prompts'], numeric_prompts=p['numeric_prompts'], quality_rule=p['quality_rule'],
+        candidates=list(CANDIDATES), max_context=4096, weight_fraction=30,
+        format_rule='Per layer: bound=1.25*maximum absolute baseline weighted-V output on calibration texts. Choose largest nonnegative fractional bits fitting this bound into signed B-bit. V scale uses the largest nonnegative fractional bits fitting its exact FP32 value into unsigned32; this binary encoding is exact for the inherited normal FP32 scales. Signed rounding uses nearest, ties away from zero.',
+        widths=dict(weight_storage=32, v_storage=8, product=40, accumulator=52, factor=32, scaled_product=84),
+        limits=dict(maximum=1e-4, mean=1e-5),
+        selection_rule='Choose smallest output width with zero full-configuration range violations, zero inherited softmax tail cases, identical V cache reconstruction, local weighted-V FP32 output maximum absolute difference <=1e-4 and mean <=1e-5. Freeze before quality generation. No retuning after quality.',
+        comparison='Same candidate-path U1.30 weight codes and int8 V codes. Reference reconstructs each weight and V in FP32, multiplies and accumulates in original position order. Candidate sums integer products, applies common fixed-point V scale once and rounds to output format, then converts to FP32. Local errors are not independent baseline propagated-state errors.',
+        changed='Weighted-V only: integer weight by int8 V multiplication, integer reduction, fixed-point V scale and fixed-point output before FP32 Wo boundary.',
+        unchanged='Exact selected experiment 11 QK/softmax, V projection and cache quantization/scales, Wo, residuals, FFN, final normalization, classifier, generation settings and quality rubric.',
+        data_limit='13 calibration and 12 numeric texts reused from preceding research; disjoint roles, not unseen tests. Fixed 20-question regression suite. Model profiling is shorter than 4096; independent kernel tests cover 4096-position rows.',
+        builds=builds, snapshots={relative(f):frozen.sha(f) for f in snapshot.iterdir() if f.is_file()},
+        protected={relative(f):frozen.sha(f) for f in protected}, output_estimate_bytes=350_000_000, adoption='not promoted')
+    save(RUN / 'protocol.json', protocol)
+    save(RUN / 'manifest.json', dict(protocol_id=frozen.digest(protocol), adoption='not promoted'))
+    print('12 protocol and numerical criteria frozen', flush=True)
+
+def load(model=False):
+    p = read(RUN / 'protocol.json'); pid = read(RUN / 'manifest.json')['protocol_id']
+    assert frozen.digest(p) == pid
+    for path, sha in p['snapshots'].items(): assert frozen.sha(ROOT / path) == sha, path
+    if model:
+        previous.load(True)
+        for path, sha in p['protected'].items(): assert frozen.sha(ROOT / path) == sha, path
+    return p, pid
+
+def environment(bits=0, output=None):
+    env = previous.environment(10)
+    env['RUNQ_WEIGHTED_V_BITS'] = str(bits)
+    if bits: env['RUNQ_WEIGHTED_V_TABLE'] = str(RUN / f'parameters/b{bits}.csv')
+    if output: env['RUNQ_WEIGHTED_V_OUTPUT'] = str(output)
+    return env
+
+def command(p, kind):
+    return [str(RUN / 'snapshot' / kind), *previous.command(p, kind)[1:]]
+
+def observe(prompt, bits, folder):
+    p, pid = load(); path = RUN / folder / (prompt['id'] + '.json')
+    if path.exists():
+        r = read(path); assert r['protocol_id'] == pid and r['bits'] == bits
+        return r
+    path.parent.mkdir(parents=True, exist_ok=True)
+    files = {key:path.with_suffix('.' + key + '.tmp.json') for key in ('weighted_v','softmax','attention','qk','kv','rms','bridge','encoder')}
+    env = environment(bits, files['weighted_v'])
+    for key, var in [('softmax','RUNQ_SOFTMAX_INTEGER_OUTPUT'),('attention','RUNQ_ATTENTION_INTEGER_OUTPUT'),('qk','RUNQ_QK_OUTPUT'),('kv','RUNQ_KV_RECALIBRATION_OUTPUT'),('rms','RUNQ_RMS_SEQUENCE_OUTPUT'),('bridge','RUNQ_BLOCK2_SEQUENCE_OUTPUT'),('encoder','RUNQ_FIXED_ENCODER_OUTPUT')]: env[var] = str(files[key])
+    argv = command(p, 'observed') + ['-m','kvprofile','-n','4096','-i',prompt['text']]
+    start = time.monotonic()
+    result = subprocess.run(argv, env=env, input=b'', capture_output=True, timeout=1800, check=True)
+    control = subprocess.run([str(RUN / 'snapshot/numeric'), *argv[1:]], env=environment(bits), input=b'', capture_output=True, timeout=1800, check=True)
+    assert result.stdout == control.stdout, 'Observation changed logits'
+    fields = dict(x.split('=') for x in result.stdout.decode().strip().split()[1:])
+    assert fields['tokens'] == fields['processed']
+    r = dict(protocol_id=pid,bits=bits,prompt_id=prompt['id'],tokens=int(fields['tokens']),logits_hash=fields['logits_hash'],observer_equal=True,
+        elapsed_seconds=round(time.monotonic()-start,3), **{k:read(f) for k,f in files.items()})
+    assert all(x['count'] == r['tokens']*3072 for x in r['weighted_v']['rows'])
+    save(path,r)
+    for f in files.values(): f.unlink()
+    print(f'12 {folder} {prompt["id"]}: {r["tokens"]} tokens, {r["elapsed_seconds"]}s',flush=True)
+    return r
+
+def aggregate(records):
+    inherited = previous.aggregate(records)
+    rows = []
+    for i in range(28):
+        parts = [r['weighted_v']['rows'][i] for r in records]
+        winner = max(range(len(parts)), key=lambda j:parts[j]['error_max'])
+        row = copy.deepcopy(parts[winner]); row['maximum_location']['prompt_id'] = records[winner]['prompt_id']
+        for key in ('count','outside','cache_checks','cache_mismatches','error_sum'): row[key] = sum(x[key] for x in parts)
+        for key in ('minimum','code_min'): row[key] = min(x[key] for x in parts)
+        for key in ('maximum','code_max','product_max','prefix_max'): row[key] = max(x[key] for x in parts)
+        row['scaled_max'] = str(max(int(x['scaled_max']) for x in parts))
+        row['bins'] = [sum(x['bins'][j] for x in parts) for j in range(32)]
+        row['mean_abs'] = row['error_sum']/row['count']; rows.append(row)
+    return dict(rows=rows,tokens=sum(r['tokens'] for r in records), count=sum(x['count'] for x in rows),
+        outside=sum(x['outside'] for x in rows)+inherited['outside'], inherited_outside=inherited['outside'], tail=inherited['tail'],
+        cache_mismatches=sum(x['cache_mismatches'] for x in rows), observer_equal=all(r['observer_equal'] for r in records),
+        max_abs=max(x['error_max'] for x in rows), mean_abs=sum(x['error_sum'] for x in rows)/sum(x['count'] for x in rows),
+        examples=[dict(x,prompt_id=records[0]['prompt_id']) for x in records[0]['weighted_v']['examples']])
+
+def calibrate():
+    p,pid = load(True); records = [observe(t,0,'calibration') for t in p['calibration_prompts']]
+    summary = aggregate(records); immutable(RUN / 'calibration/summary.json',summary)
+    tables = {}
+    for bits in CANDIDATES:
+        rows = []
+        for r in summary['rows']:
+            bound = 1.25*max(abs(r['minimum']),abs(r['maximum']))
+            fraction = min(bits-1, math.floor(math.log2(((1 << (bits-1))-1)/max(bound,1e-30))))
+            assert fraction >= 0
+            while bound*2**fraction > (1 << (bits-1))-1: fraction -= 1
+            sf = min(60,math.floor(math.log2((2**32-1)/r['scale'])))
+            factor = round(r['scale']*2**sf)
+            assert 0 < factor < 2**32 and factor/2**sf == r['scale']
+            rows.append(dict(layer=r['layer'],fraction=fraction,scale_fraction=sf,factor=factor,scale=r['scale'],bound=bound,observed_min=r['minimum'],observed_max=r['maximum'],bits=bits))
+        path = RUN / f'parameters/b{bits}.csv'; path.parent.mkdir(exist_ok=True)
+        content = 'layer,fraction,scale_fraction,factor,scale\n' + ''.join(f'{r["layer"]},{r["fraction"]},{r["scale_fraction"]},{r["factor"]},{r["scale"]:.17g}\n' for r in rows)
+        if path.exists(): assert path.read_text() == content
+        else: path.write_text(content)
+        tables[str(bits)] = dict(rows=rows,path=relative(path),sha256=frozen.sha(path))
+    immutable(RUN / 'parameters/formats.json',dict(protocol_id=pid,tables=tables,calibration_sha256=frozen.sha(RUN / 'calibration/summary.json')))
+    print('12 output formats frozen',flush=True)
+
+def bypass():
+    p,pid = load(True); records=[]
+    for t in p['numeric_prompts']:
+        r=observe(t,0,'bypass'); old=read(previous.RUN/'numeric/g10'/(t['id']+'.json'))
+        assert r['tokens']==old['tokens'] and r['logits_hash']==old['logits_hash']
+        records.append(dict(prompt_id=t['id'],tokens=r['tokens'],logits_hash=r['logits_hash']))
+    immutable(RUN/'bypass.json',dict(protocol_id=pid,all_equal=True,records=records))
+
+def numeric():
+    p,pid=load(True); candidates=[]
+    for bits in CANDIDATES:
+        records=[observe(t,bits,f'numeric/b{bits}') for t in p['numeric_prompts']]
+        s=aggregate(records);immutable(RUN/f'numeric/b{bits}/summary.json',s)
+        passed=not(s['outside'] or s['tail'] or s['cache_mismatches']) and s['max_abs']<=p['limits']['maximum'] and s['mean_abs']<=p['limits']['mean']
+        c=dict(bits=bits,passed=passed,**{k:s[k] for k in ('outside','inherited_outside','tail','cache_mismatches','max_abs','mean_abs','count')},summary_sha256=frozen.sha(RUN/f'numeric/b{bits}/summary.json'))
+        candidates.append(c);print(c,flush=True)
+    selected=next((c['bits'] for c in candidates if c['passed']),None)
+    immutable(RUN/'selection.json',dict(protocol_id=pid,bits=selected,passed=selected is not None,candidates=candidates,formats_sha256=frozen.sha(RUN/'parameters/formats.json')))
+
+def selection_path(): return RUN/'selection.json'
+
+def quality():
+    p,pid=load(True); selection=read(selection_path());assert selection['passed'];bits=selection['bits'];s=p['generation_settings']
+    for i,t in enumerate(p['quality_prompts'],1):
+        path=RUN/'answers'/(t['id']+'.json');argv=command(p,'runq')+['-m','chat','-n',str(s['steps']),'-t',str(s['temperature']),'-p',str(s['top_p']),'-s',str(s['seed']),'-y',s['system_prompt'],'-i',t['en']]
+        if path.exists():
+            r=read(path);assert r['protocol_id']==pid and r['argv']==argv and r['selection_sha256']==frozen.sha(selection_path())
+        else:
+            start=time.monotonic();out=subprocess.run(argv,env=environment(bits),input='\n',text=True,errors='replace',capture_output=True,timeout=900)
+            response=frozen.clean_response(out.stdout,t['en'])
+            r=dict(protocol_id=pid,configuration='weighted_v_integer',bits=bits,case_id=t['id'],prompt=t['en'],argv=argv,returncode=out.returncode,stdout=out.stdout,stderr=out.stderr,response=response,answer_id=frozen.answer_id(t['en'],response,out.returncode),elapsed_seconds=round(time.monotonic()-start,3),formats_sha256=selection['formats_sha256'],selection_sha256=frozen.sha(selection_path()))
+            save(path,r)
+        assert r['returncode']==0 and r['response'];print(f'12 QUALITY {i}/20 {t["id"]}',flush=True)
+
+def validate():
+    p,pid=load(True);assert read(RUN/'bypass.json')['all_equal']
+    formats=read(RUN/'parameters/formats.json');selection=read(selection_path())
+    assert formats['calibration_sha256']==frozen.sha(RUN/'calibration/summary.json')
+    assert selection['formats_sha256']==frozen.sha(RUN/'parameters/formats.json')
+    for c in selection['candidates']:
+        bits=c['bits'];assert frozen.sha(ROOT/formats['tables'][str(bits)]['path'])==formats['tables'][str(bits)]['sha256']
+        records=[read(RUN/f'numeric/b{bits}'/(t['id']+'.json')) for t in p['numeric_prompts']]
+        assert all(r['observer_equal'] and r['protocol_id']==pid for r in records)
+        assert aggregate(records)==read(RUN/f'numeric/b{bits}/summary.json')
+        assert c['summary_sha256']==frozen.sha(RUN/f'numeric/b{bits}/summary.json')
+    if selection['passed']:
+        for t in p['quality_prompts']:
+            a=read(RUN/'answers'/(t['id']+'.json'));assert a['protocol_id']==pid and a['bits']==selection['bits']
+            assert a['answer_id']==frozen.answer_id(a['prompt'],a['response'],a['returncode'])
+            assert a['selection_sha256']==frozen.sha(selection_path())
+    print('12 numerical records, saved answers and preserved baseline verified',flush=True)
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser();parser.add_argument('action',choices=('prepare','calibrate','bypass','numeric','quality','validate','run'));args=parser.parse_args()
+    if args.action=='run':
+        prepare();calibrate();bypass();numeric()
+        if read(selection_path())['passed']:quality()
+        validate()
+    else:globals()[args.action]()

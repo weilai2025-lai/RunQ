@@ -1,0 +1,3 @@
+{
+  "selection": "Smallest shared operand/output width whose per-layer step is <= 1e-4 on calibration; validate without retuning."
+}

@@ -1,0 +1,65 @@
+{
+  "margin": 1.25,
+  "passed": true,
+  "candidates": [
+    {
+      "margin": 1.25,
+      "passed": true,
+      "inherited": {
+        "kv": 0,
+        "rms": 0,
+        "encoder": 0,
+        "qk": 0,
+        "attention": 0,
+        "weighted_v": 0,
+        "softmax": 0,
+        "attention_q": 0
+      },
+      "outside": 0,
+      "count": 64770048,
+      "mismatch": 3,
+      "max_abs": 0.02184663712978363,
+      "mean_abs": 0.004564757419093453
+    },
+    {
+      "margin": 1.5,
+      "passed": false,
+      "inherited": {
+        "kv": 0,
+        "rms": 0,
+        "encoder": 2,
+        "qk": 0,
+        "attention": 0,
+        "weighted_v": 0,
+        "softmax": 0,
+        "attention_q": 0
+      },
+      "outside": 0,
+      "count": 64770048,
+      "mismatch": 0,
+      "max_abs": 0.026215702295303345,
+      "mean_abs": 0.005383363124535608
+    },
+    {
+      "margin": 2.0,
+      "passed": true,
+      "inherited": {
+        "kv": 0,
+        "rms": 0,
+        "encoder": 0,
+        "qk": 0,
+        "attention": 0,
+        "weighted_v": 0,
+        "softmax": 0,
+        "attention_q": 0
+      },
+      "outside": 0,
+      "count": 64770048,
+      "mismatch": 0,
+      "max_abs": 0.03495468199253082,
+      "mean_abs": 0.006939578013746603
+    }
+  ],
+  "criteria_sha256": "31a341184c6ba18ca20f3662935352b61adde1f1079d9adce98fbfd83a6752cc",
+  "formats_sha256": "3cd6e1d1094ed7fc70789571a2c6c43779f5bf852607d9fd6cad55ee81648149"
+}

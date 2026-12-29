@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "status": "proposed_examples_not_signed_off",
+  "operator_catalog": "workflow/operators.json",
+  "checkpoint_layout": "rtl/checkpoint_layout.json",
+  "source_of_truth": [
+    "decoder/configs/{configuration}.json",
+    "decoder/src/{configuration}/source.c",
+    "decoder/layers.csv",
+    "decoder/src/{configuration}/forward.h"
+  ],
+  "configurations": [
+    "static_kv8",
+    "static_kv10",
+    "direct24_kv8",
+    "direct24_kv10"
+  ],
+  "software_reference": "origin",
+  "model": {
+    "dim": 3072,
+    "ffn": 8192,
+    "layers": 28,
+    "query_heads": 24,
+    "kv_heads": 8,
+    "head_width": 128,
+    "vocab": 128256,
+    "group": 64,
+    "article_capacity": 8192,
+    "tied_token_weights": true
+  },
+  "host": {
+    "task": "offline export to DMA-visible integer words",
+    "endianness": "little",
+    "weight_lane_order": "byte 0 -> bits 7:0",
+    "selector": "rtl/images.py",
+    "metadata": "image.json",
+    "board_address_supplied_by": "external driver, not file offset"
+  },
+  "clock": {
+    "clock": "clk",
+    "edge": "positive",
+    "reset": "rst_n synchronous active-low, reset DMA peer too",
+    "transfer": "pre-edge valid && ready",
+    "stall": "hold valid and payload stable across stalled edges",
+    "local_read": "registered output after request edge; earliest response acceptance at next edge"
+  },
+  "interfaces": {
+    "tile": {
+      "source": "rtl/runq_tile.sv",
+      "address_unit": "4-byte word for local read; byte for DMA command",
+      "memory": "single port synchronous RAM",
+      "command": "cmd_byte, cmd_words, cmd_valid, cmd_ready",
+      "response": "data_word, data_last, data_error, data_valid, data_ready",
+      "commit": "final accepted beat, matching count, error free",
+      "stall": "one outstanding read, no simultaneous replacement",
+      "recovery": "discard erroneous transfer; reset peers on timeout"
+    },
+    "row": {
+      "source": "rtl/runq_wq_row.sv",
+      "scope": "one 3072-input Wq row before Q/K narrowing",
+      "tile_words": 816,
+      "weight_words": [
+        0,
+        767
+      ],
+      "coefficient_words": [
+        768,
+        815
+      ],
+      "activation_words": 768,
+      "activation_interface": "act_word, act_valid, act_ready",
+      "lanes": 4,
+      "lane_bits": 8,
+      "dot_bits": 24,
+      "dot_signed": true,
+      "coefficient": "U0.32",
+      "coefficient_signed": false,
+      "groups": 48,
+      "result": "signed 64-bit with 32 fractional bits",
+      "missing": [
+        "activation source",
+        "external DDR controller",
+        "downstream Q/K conversions"
+      ]
+    },
+    "rsqrt": {
+      "source": "rtl/runq_rsqrt_table.sv",
+      "scope": "lookup only",
+      "address_bits": 8,
+      "word_bits": 32,
+      "code_bits": 24,
+      "fraction": 23,
+      "tag_bits": 16,
+      "missing": [
+        "exponent normalization",
+        "correction",
+        "RMSNorm vector path"
+      ]
+    },
+    "kv": {
+      "source": "rtl/runq_kv_page.sv",
+      "scope": "one page for one layer, head, K or V, and sequence owner",
+      "positions": 16,
+      "word_count": 512,
+      "lanes": 4,
+      "bits": [
+        8,
+        10
+      ],
+      "word_index": "32*(pos%16)+floor(component/4)",
+      "lane": "component%4",
+      "miss": "ignore read_codes and refill page when rsp_valid && rsp_ready && rsp_miss",
+      "missing": [
+        "owner tags",
+        "dirty tracking",
+        "DDR writeback and refill",
+        "bus width conversion"
+      ]
+    }
+  },
+  "forbidden": [
+    "DUT simulation file input",
+    "hierarchical memory preload",
+    "DPI arithmetic",
+    "real-valued DUT operations",
+    "simulator-only LUT initialization",
+    "assuming a RAM attribute proves mapping",
+    "claiming synthesis from functional evidence"
+  ],
+  "future_evidence": [
+    "golden integer inputs and outputs with provenance",
+    "simulation using public pins and backpressure",
+    "primitive type, depth, ports and connectivity in mapped netlist",
+    "target-specific STA with constraints",
+    "board or ASIC validation separate from simulation"
+  ],
+  "decision_history": "workflow/decisions.json",
+  "module_index": "decoder/modules.json"
+}

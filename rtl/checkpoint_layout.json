@@ -1,0 +1,106 @@
+{
+  "entries": {
+    "attention_norm": {
+      "offset": 256,
+      "rows": 28,
+      "columns": 3072,
+      "type": "float32-le"
+    },
+    "ffn_norm": {
+      "offset": 344320,
+      "rows": 28,
+      "columns": 3072,
+      "type": "float32-le"
+    },
+    "final_norm": {
+      "offset": 688384,
+      "rows": 1,
+      "columns": 3072,
+      "type": "float32-le"
+    },
+    "token": {
+      "offset": 700672,
+      "layers": 1,
+      "rows": 128256,
+      "columns": 3072,
+      "scale_offset": 394703104,
+      "layer_stride": 418627584,
+      "group": 64,
+      "type": "int8 followed by a float32-le scale plane per layer"
+    },
+    "Wq": {
+      "offset": 419328256,
+      "layers": 28,
+      "rows": 3072,
+      "columns": 3072,
+      "scale_offset": 428765440,
+      "layer_stride": 10027008,
+      "group": 64,
+      "type": "int8 followed by a float32-le scale plane per layer"
+    },
+    "Wk": {
+      "offset": 700084480,
+      "layers": 28,
+      "rows": 1024,
+      "columns": 3072,
+      "scale_offset": 703230208,
+      "layer_stride": 3342336,
+      "group": 64,
+      "type": "int8 followed by a float32-le scale plane per layer"
+    },
+    "Wv": {
+      "offset": 793669888,
+      "layers": 28,
+      "rows": 1024,
+      "columns": 3072,
+      "scale_offset": 796815616,
+      "layer_stride": 3342336,
+      "group": 64,
+      "type": "int8 followed by a float32-le scale plane per layer"
+    },
+    "Wo": {
+      "offset": 887255296,
+      "layers": 28,
+      "rows": 3072,
+      "columns": 3072,
+      "scale_offset": 896692480,
+      "layer_stride": 10027008,
+      "group": 64,
+      "type": "int8 followed by a float32-le scale plane per layer"
+    },
+    "W1": {
+      "offset": 1168011520,
+      "layers": 28,
+      "rows": 8192,
+      "columns": 3072,
+      "scale_offset": 1193177344,
+      "layer_stride": 26738688,
+      "group": 64,
+      "type": "int8 followed by a float32-le scale plane per layer"
+    },
+    "W2": {
+      "offset": 1916694784,
+      "layers": 28,
+      "rows": 3072,
+      "columns": 8192,
+      "scale_offset": 1941860608,
+      "layer_stride": 26738688,
+      "group": 64,
+      "type": "int8 followed by a float32-le scale plane per layer"
+    },
+    "W3": {
+      "offset": 2665378048,
+      "layers": 28,
+      "rows": 8192,
+      "columns": 3072,
+      "scale_offset": 2690543872,
+      "layer_stride": 26738688,
+      "group": 64,
+      "type": "int8 followed by a float32-le scale plane per layer"
+    }
+  },
+  "checkpoint_bytes": 3414061312,
+  "classifier": "alias token, separate coefficient table",
+  "offset_units": "bytes from file start, little-endian",
+  "header_bytes": 256
+}

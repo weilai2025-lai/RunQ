@@ -1,0 +1,206 @@
+{
+  "prompts": 12,
+  "rows": [
+    {
+      "layer": 0,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 9.878985736538835e-10,
+      "fp32_vs_fp64_local_max": 1.0190534704968002e-07
+    },
+    {
+      "layer": 1,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 1.4392868493739801e-09,
+      "fp32_vs_fp64_local_max": 1.0053685983724137e-07
+    },
+    {
+      "layer": 2,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 1.6255025284009758e-09,
+      "fp32_vs_fp64_local_max": 2.9729246264764697e-07
+    },
+    {
+      "layer": 3,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 2.1101761918932643e-09,
+      "fp32_vs_fp64_local_max": 1.443798379741068e-07
+    },
+    {
+      "layer": 4,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 2.871330914928816e-09,
+      "fp32_vs_fp64_local_max": 1.8152298653095755e-07
+    },
+    {
+      "layer": 5,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 2.79874988088349e-09,
+      "fp32_vs_fp64_local_max": 2.5680268567196407e-07
+    },
+    {
+      "layer": 6,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 3.626085509467866e-09,
+      "fp32_vs_fp64_local_max": 1.404951552874678e-07
+    },
+    {
+      "layer": 7,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 4.6233481239104766e-09,
+      "fp32_vs_fp64_local_max": 3.704688884553775e-07
+    },
+    {
+      "layer": 8,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 4.245468562846684e-09,
+      "fp32_vs_fp64_local_max": 3.3362215878796064e-07
+    },
+    {
+      "layer": 9,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 5.080704236557261e-09,
+      "fp32_vs_fp64_local_max": 5.043416162475722e-07
+    },
+    {
+      "layer": 10,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 4.665425365027686e-09,
+      "fp32_vs_fp64_local_max": 4.895403562521494e-07
+    },
+    {
+      "layer": 11,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 5.311461059645206e-09,
+      "fp32_vs_fp64_local_max": 2.8898701454060927e-07
+    },
+    {
+      "layer": 12,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 4.988025644489067e-09,
+      "fp32_vs_fp64_local_max": 4.3382698855509716e-07
+    },
+    {
+      "layer": 13,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 6.309979427633884e-09,
+      "fp32_vs_fp64_local_max": 3.1297931046836425e-07
+    },
+    {
+      "layer": 14,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 6.22137694428851e-09,
+      "fp32_vs_fp64_local_max": 5.408384113891884e-07
+    },
+    {
+      "layer": 15,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 4.841158208014952e-09,
+      "fp32_vs_fp64_local_max": 5.290032880633788e-07
+    },
+    {
+      "layer": 16,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 3.788121892045996e-09,
+      "fp32_vs_fp64_local_max": 2.8342830482586123e-07
+    },
+    {
+      "layer": 17,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 3.3486036307342754e-09,
+      "fp32_vs_fp64_local_max": 1.6684428649771377e-07
+    },
+    {
+      "layer": 18,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 3.5628162224830105e-09,
+      "fp32_vs_fp64_local_max": 3.5147964361215145e-07
+    },
+    {
+      "layer": 19,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 5.961916000182623e-09,
+      "fp32_vs_fp64_local_max": 4.0150258984184006e-07
+    },
+    {
+      "layer": 20,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 4.49339351755098e-09,
+      "fp32_vs_fp64_local_max": 2.466891950714256e-07
+    },
+    {
+      "layer": 21,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 3.494299488014718e-09,
+      "fp32_vs_fp64_local_max": 1.7316618261542516e-07
+    },
+    {
+      "layer": 22,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 4.540054675147651e-09,
+      "fp32_vs_fp64_local_max": 3.217912447617266e-07
+    },
+    {
+      "layer": 23,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 4.533720023701622e-09,
+      "fp32_vs_fp64_local_max": 1.157494607717524e-06
+    },
+    {
+      "layer": 24,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 6.1156486149977734e-09,
+      "fp32_vs_fp64_local_max": 5.495958370627108e-07
+    },
+    {
+      "layer": 25,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 5.866934297906291e-09,
+      "fp32_vs_fp64_local_max": 5.991899119095478e-07
+    },
+    {
+      "layer": 26,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 1.0726040874671565e-08,
+      "fp32_vs_fp64_local_max": 2.073420491299771e-06
+    },
+    {
+      "layer": 27,
+      "count": 2313216,
+      "overflow": 0,
+      "fp32_vs_fp64_local_mean": 1.6041665031367177e-08,
+      "fp32_vs_fp64_local_max": 1.926464353374513e-06
+    }
+  ],
+  "overflow": 0,
+  "total_outputs": 64770048,
+  "max_local_fp32_vs_fp64": 2.073420491299771e-06,
+  "mean_local_fp32_vs_fp64": 4.7935425817792745e-09,
+  "scope": "FP32 group-scale and accumulation vs FP64 for the same direct integer sums and FP32 weight scales; not full-path model error."
+}

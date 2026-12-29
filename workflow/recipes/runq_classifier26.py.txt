@@ -1,0 +1,268 @@
+"""Integer classifier: fixed inherited inputs, immutable evidence, integer argmax."""
+import argparse
+import copy
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import struct
+import subprocess
+import shutil
+import sys
+import time
+
+sys.dont_write_bytecode = True
+from runq_final_rmsnorm25 import ROOT, ENGINE, read, sha, save, freeze_bytes, once, library_fingerprints
+
+PARENT = ROOT / 'output/runq_final_rmsnorm25_20261110'
+OUT = ROOT / 'output/runq_classifier26_20261110'
+BRANCHES = ('static', 'direct24')
+BITS = (16, 24, 32)
+BUDGET = 300 * 1024 * 1024
+
+
+def budget():
+    size = sum(p.stat().st_size for p in OUT.rglob('*') if p.is_file()) if OUT.exists() else 0
+    assert size < BUDGET, (size, BUDGET)
+    return size
+
+
+def patch_source(text):
+    text = once(text, '#include "final_rmsnorm25.h"',
+                '#include "final_rmsnorm25.h"\n#include "classifier26.h"')
+    begin = text.index('  // classifier into logits\n')
+    end = text.index('  if (QKV_PROFILE.enabled) {\n    final_stats.logits', begin)
+    old = text[begin:end]
+    old=old.replace('  int classifier_sat_count = 0;\n','')
+    text = text[:begin] + '  int classifier_sat_count = 0;\n  if (!c26_enabled() || c26_observe) {\n' + old + '\n  }\n' + \
+        '  if (c26_mode) c26_classifier(s->logits, w->wcls, dim, p->vocab_size, pos);\n' + text[end:]
+    text = once(text, 'int sample(Sampler *sampler, float *logits) {',
+        'int sample(Sampler *sampler, float *logits) {\n'
+        '  if (c26_mode) { assert(sampler->temperature == 0.0f); return c26_next; }')
+    return text
+
+
+def prepare():
+    if (OUT/'protocol.json').exists():
+        verify(); return
+    if (OUT/'snapshot').exists():
+        attempts=OUT/'preparation_attempts';attempts.mkdir(exist_ok=True)
+        shutil.move(str(OUT/'snapshot'),str(attempts/('attempt'+str(len(list(attempts.iterdir()))+1))))
+    import numpy as np
+    parent = read(PARENT/'protocol.json')
+    runtime = read(PARENT/'audit/runtime.json')
+    inputs = {}
+    def bind(path):
+        path = Path(path)
+        assert path.is_file(), path
+        assert not (getattr(path.stat(), 'st_flags', 0) & 0x40000000), ('dataless', path)
+        key = str(path.relative_to(ROOT))
+        digest = sha(path)
+        if key in parent['inputs']:
+            assert digest == parent['inputs'][key], ('Inherited input changed', key)
+        inputs[key] = digest
+        return digest
+    bind(PARENT/'protocol.json'); bind(PARENT/'audit/runtime.json')
+    checkpoint = Path(runtime['commands']['static']['quality'][1])
+    bind(checkpoint)
+    with checkpoint.open('rb') as f:
+        header = f.read(256)
+        magic, version, dim, hidden, layers, heads, kvheads, vocab, context = struct.unpack_from('<II7i', header)
+        shared, gs = struct.unpack_from('<Bi', header, 36)
+        assert (magic,version,dim,layers,vocab,gs,shared)==(0x616b3432,2,3072,28,128256,64,1)
+        weight_offset = 256 + (2*layers+1)*dim*4
+        scale_offset = weight_offset + vocab*dim
+        f.seek(scale_offset)
+        scales = np.frombuffer(f.read(vocab*48*4),dtype='<f4').astype(np.float64)
+    assert len(scales)==vocab*48 and np.all(np.isfinite(scales)) and np.all(scales>=0) and scales.max()<1
+    coefficient_path = OUT/'parameters/coefficients.bin'
+    coefficient_path.parent.mkdir(parents=True,exist_ok=True)
+    coefficient_stats=[]
+    existing=coefficient_path.exists()
+    with coefficient_path.open('rb' if existing else 'xb') as f:
+        header=struct.pack('<4I',0x43323631,vocab,48,3)
+        if existing:assert f.read(16)==header
+        else:f.write(header)
+        for bits in BITS:
+            codes = np.floor(scales*2**bits+.5).astype('<u4')
+            assert int(codes.max()) < 2**bits
+            if existing:assert f.read(codes.nbytes)==codes.tobytes()
+            else:f.write(codes.tobytes())
+            err=np.abs(codes.astype(np.float64)/2**bits-scales)
+            coefficient_stats.append(dict(bits=bits,f=bits,min_code=int(codes.min()),max_code=int(codes.max()),
+                mean_error=float(err.mean()),max_error=float(err.max()),zeroed_nonzero=int(np.count_nonzero((codes==0)&(scales!=0))),
+                packed_bytes=vocab*48*bits//8))
+    save(OUT/'parameters/coefficients.json',dict(shared_classifier=True,rows=vocab,dim=dim,groups_per_row=48,
+         scale_min=float(scales.min()),scale_max=float(scales.max()),source_scale_offset=scale_offset,
+         checkpoint=inputs[str(checkpoint.relative_to(ROOT))],sha256=sha(coefficient_path),candidates=coefficient_stats))
+    builds={}; inherited={}; environments=copy.deepcopy(runtime['environment'])
+    for branch in BRANCHES:
+        selected=read(PARENT/'selection'/f'{branch}.json')['selected_bits']
+        bind(PARENT/'selection'/f'{branch}.json');bind(PARENT/'review'/branch/'summary.json')
+        fmt=PARENT/'parameters'/branch/f'b{selected}.txt'
+        bind(fmt);bind(fmt.with_suffix('.json'))
+        environments[branch].update(RUNQ_F25_MODE='1',RUNQ_F25_TABLE=str(fmt),RUNQ_F25_OBSERVE='0')
+        inherited[branch]=[]
+        for prompt in parent['quality']:
+            p=PARENT/'answers'/branch/f'b{selected}'/(prompt['id']+'.json')
+            r=read(p)
+            assert r['returncode']==0 and r['meta']['protocol']==sha(PARENT/'protocol.json')
+            inherited[branch].append(dict(id=prompt['id'],path=str(p.relative_to(ROOT)),sha256=bind(p),answer_id=r['answer_id']))
+        src=PARENT/'snapshot'/branch;dst=OUT/'snapshot'/branch;dst.mkdir(parents=True)
+        for p in src.glob('*.h'):
+            bind(p);freeze_bytes(dst/p.name,p.read_bytes())
+        freeze_bytes(dst/'classifier26.h',(ENGINE/'src/classifier26.h').read_bytes())
+        builds[branch]={}
+        for name in ('source','observed'):
+            bind(src/(name+'.c'))
+            assert sha(src/name)==parent['builds'][branch][name]['sha256']
+            freeze_bytes(dst/(name+'.c'),patch_source((src/(name+'.c')).read_text()).encode())
+            cmd=parent['builds'][branch][name]['argv'].copy()
+            i=cmd.index('-o');cmd[i-1:i+2]=[str(dst/(name+'.c')),'-o',str(dst/name)]
+            proc=subprocess.run(cmd,capture_output=True)
+            freeze_bytes(dst/(name+'.build.log'),proc.stdout+proc.stderr)
+            if proc.returncode: raise RuntimeError(proc.stderr.decode())
+            builds[branch][name]=dict(argv=cmd,sha256=sha(dst/name),libraries=library_fingerprints(dst/name))
+        dependencies=set(v for v in environments[branch].values() if Path(v).is_absolute() and Path(v).is_file())
+        for cmd in runtime['commands'][branch].values():
+            dependencies.update(v for v in cmd[1:] if Path(v).is_absolute() and Path(v).is_file())
+        for path in dependencies:
+            bind(path)
+    for name in ('FROZEN_GATE_POLICY.md','CONTENT_FIRST_RUBRIC_V2.md'):
+        bind(ROOT/'docs_studies/runq_seqopt_process'/name)
+    save(OUT/'audit/runtime.json',dict(commands=runtime['commands'],environment=environments))
+    protocol=dict(experiment=26,parent=str(PARENT.relative_to(ROOT)),branches=list(BRANCHES),inputs=inputs,
+        inherited_answers=inherited,builds=builds,coefficient_sha256=sha(coefficient_path),
+        calibration=parent['calibration'],validation=parent['validation'],quality=parent['quality'],
+        numerical_policy=dict(max_error=.001,mean_error=.0001,max_clips=0,top1_vs_reference=0,
+          selection='Lowest width passing every validation prompt; no quality-based retuning.',
+          reference='Same final RMSNorm codes and same int8 weights, group sums scaled and accumulated in FP64. No activation int8 encoding.',
+          previous='Diagnostic Experiment25 FP32/dynamic-group-int8 classifier receives the same final RMSNorm values. Its differences are separate from coefficient error.'),
+        storage_budget=BUDGET,context_cap=4096,generation='Inherited temperature0, seed1, top-p1, 256 total prompt-plus-generation steps.',
+        scope='Classifier input remains final RMSNorm codes; 64-term dot products; U0.B static weight coefficients; full integer sum over48 groups; integer argmax, ties lowest token ID. No nonzero-temperature support.',
+        calibration_policy='Existing final RMSNorm formats remain unchanged. Coefficients derived from complete model weight scales, not activation profiles. Analytical widths cover all encodings. Calibration provides range evidence, not quality tuning.')
+    save(OUT/'protocol.json',protocol)
+    save(OUT/'manifest.json',dict(files={str(p.relative_to(OUT)):sha(p) for p in (OUT/'snapshot').rglob('*') if p.is_file()},
+         protocol=sha(OUT/'protocol.json'),runtime=sha(OUT/'audit/runtime.json'),coefficients=sha(coefficient_path)))
+    print('PREPARED',budget(),flush=True)
+
+
+def verify():
+    m=read(OUT/'manifest.json');p=read(OUT/'protocol.json')
+    assert sha(OUT/'protocol.json')==m['protocol']
+    assert sha(OUT/'audit/runtime.json')==m['runtime']
+    assert sha(OUT/'parameters/coefficients.bin')==m['coefficients']
+    for path,digest in m['files'].items(): assert sha(OUT/path)==digest,path
+    for path,digest in p['inputs'].items(): assert sha(ROOT/path)==digest,path
+    budget()
+
+
+def check_example(m):
+    e=m['example']
+    if not e['present']: return
+    assert len(e['groups'])==48
+    assert sum(x*w for x,w in zip(e['input_codes'],e['weight_codes']))==e['groups'][0]['d']
+    for k,bits in enumerate(BITS):
+        assert all(g['c'][k]==math.floor(g['scale']*2**bits+.5) for g in e['groups'])
+        total=sum(g['d']*g['c'][k] for g in e['groups'])
+        assert total==int(e['totals'][k])
+        assert -(2**(e['input_bits']+20+bits-1))<=total<2**(e['input_bits']+20+bits-1)
+    reference=sum(g['d']*g['scale'] for g in e['groups'])/2**e['input_f']
+    # C may fuse multiply-add; the independent Python sum differs by a few FP64 ulps.
+    assert math.isclose(reference,e['reference'],rel_tol=2e-14,abs_tol=2e-14)
+
+
+def execute(branch,bits,stage,prompt,observe=True,poison=False,plain=False):
+    rt=read(OUT/'audit/runtime.json')
+    answer=stage in ('answers','reproduction','poison','parity')
+    label='b'+str(bits)+('-poison' if poison else '')+('-plain' if plain else '')
+    dest=OUT/stage/branch/label/(prompt['id']+'.json')
+    cmd=rt['commands'][branch]['quality' if answer else 'numerical'].copy()
+    cmd[0]=str(OUT/'snapshot'/branch/('source' if plain else 'observed'))
+    cmd[cmd.index('-i')+1]=prompt['en'] if answer else prompt['text']
+    env={k:v for k,v in os.environ.items() if not k.startswith('RUNQ_')}
+    env.update(rt['environment'][branch])
+    env.update(RUNQ_C26_BITS=str(bits),RUNQ_C26_OBSERVE=str(int(observe)),RUNQ_C26_POISON=str(int(poison)),
+        RUNQ_C26_TABLE=str(OUT/'parameters/coefficients.bin'),RUNQ_C26_OUTPUT=str(dest.with_suffix('.probe')),
+        RUNQ_F25_OUTPUT=str(dest.with_suffix('.f25.probe')),RUNQ_KV24_OUTPUT=str(dest.with_suffix('.kv.probe')),
+        RUNQ_R22_OUTPUT=str(dest.with_suffix('.residual.probe')),RUNQ_I23_OUTPUT=str(dest.with_suffix('.handoff.probe')))
+    meta=dict(branch=branch,bits=bits,argv=cmd,binary=sha(cmd[0]),protocol=sha(OUT/'protocol.json'),
+        runtime=sha(OUT/'audit/runtime.json'),observe=observe,poison=poison,plain=plain,
+        environment={k:v for k,v in env.items() if k.startswith('RUNQ_')})
+    if dest.exists():
+        r=read(dest);assert r['meta']==meta and r['returncode']==0;return r
+    budget();dest.parent.mkdir(parents=True,exist_ok=True)
+    assert not list(dest.parent.glob(dest.stem+'.*')), ('Incomplete run preserved',dest)
+    start=time.monotonic()
+    proc=subprocess.run(cmd,input='\n' if answer else '',env=env,capture_output=True,text=True,errors='replace',timeout=3600)
+    r=dict(id=prompt['id'],meta=meta,returncode=proc.returncode,stdout=proc.stdout,stderr=proc.stderr,elapsed=time.monotonic()-start)
+    if proc.returncode:
+        save(dest.with_suffix('.failed.json'),r);raise RuntimeError(proc.stderr[-5000:])
+    if bits:
+        r['measurement']=read(dest.with_suffix('.probe'))
+        assert r['measurement']['clips']==0
+        if observe:check_example(r['measurement'])
+        if poison: assert r['measurement']['poison_checks']==r['measurement']['n']
+    r['inherited_ranges']={key:read(dest.with_suffix('.'+key+'.probe')) for key in ('f25','kv','residual','handoff')}
+    if answer:
+        text=proc.stdout.strip()
+        if prompt['en'] in text:text=text.split(prompt['en'],1)[-1].strip()
+        if text.startswith('Assistant:'):text=text[len('Assistant:'):].strip()
+        for marker in ('\nUser:','\nQuestion:','<|eot_id|>','<|end_of_text|>'):text=text.split(marker,1)[0].strip()
+        assert text
+        r.update(response=text,answer_id=hashlib.sha256((prompt['en']+'\0'+text+'\0'+'0').encode()).hexdigest())
+    save(dest,r)
+    for suffix in ('.probe','.f25.probe','.kv.probe','.residual.probe','.handoff.probe'):
+        p=dest.with_suffix(suffix)
+        if p.exists():p.unlink()
+    print(branch,bits,stage,prompt['id'],round(r['elapsed'],1),flush=True)
+    return r
+
+
+def numerical(branch):
+    p=read(OUT/'protocol.json')
+    for stage in ('calibration','validation'):
+        for prompt in p[stage]:execute(branch,32,stage,prompt)
+    results=[read(OUT/'validation'/branch/'b32'/(q['id']+'.json')) for q in p['validation']]
+    candidates=[]
+    for k,bits in enumerate(BITS):
+        rows=[r['measurement']['candidates'][k] for r in results]
+        metrics=dict(max_error=max(r['max_error'] for r in rows),mean_error=max(r['mean_error'] for r in rows),
+            max_clips=sum(r['measurement']['clips'] for r in results),top1_vs_reference=sum(r['top1_vs_reference'] for r in rows))
+        failures=[key for key,v in metrics.items() if v>p['numerical_policy'][key]]
+        candidates.append(dict(bits=bits,passed=not failures,failures=failures,metrics=metrics))
+    selected=next((r['bits'] for r in candidates if r['passed']),None)
+    save(OUT/'selection'/f'{branch}.json',dict(selected_bits=selected,candidates=candidates,policy=p['numerical_policy']))
+    print('SELECTED',branch,selected,flush=True)
+
+
+def quality(branch):
+    p=read(OUT/'protocol.json');q=p['quality'][0]
+    bits=read(OUT/'selection'/f'{branch}.json')['selected_bits'];assert bits
+    baseline=execute(branch,0,'reproduction',q,False,plain=True)
+    previous=p['inherited_answers'][branch][0]
+    assert baseline['answer_id']==previous['answer_id'], 'Experiment25 reproduction failed'
+    a=execute(branch,bits,'parity',q,False,plain=True)
+    b=execute(branch,bits,'parity',q,True)
+    c=execute(branch,bits,'poison',q,False,True,True)
+    assert a['answer_id']==b['answer_id']==c['answer_id']
+    k=BITS.index(bits)
+    assert a['measurement']['candidates'][k]['score_hash']==b['measurement']['candidates'][k]['score_hash']==c['measurement']['candidates'][k]['score_hash']
+    save(OUT/'audit'/f'parity_{branch}.json',dict(passed=True,answer_id=a['answer_id'],integer_score_hash=a['measurement']['candidates'][k]['score_hash']))
+    for prompt in p['quality']:execute(branch,bits,'answers',prompt,False,plain=True)
+
+
+def main():
+    a=argparse.ArgumentParser();a.add_argument('action',choices=('prepare','verify','numerical','quality','all','smoke'));a.add_argument('--branch',choices=BRANCHES)
+    args=a.parse_args()
+    if args.action=='prepare':prepare();return
+    if args.action=='verify':verify();print('VERIFIED',budget());return
+    branches=(args.branch,) if args.branch else BRANCHES
+    for branch in branches:
+        if args.action=='smoke':execute(branch,32,'validation',read(OUT/'protocol.json')['validation'][0])
+        if args.action in ('numerical','all'):numerical(branch)
+        if args.action in ('quality','all'):quality(branch)
+
+
+if __name__=='__main__':main()

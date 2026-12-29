@@ -1,0 +1,2322 @@
+{
+  "static_kv8": [
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "Options and startup",
+        "啟動與設定"
+      ],
+      "description": [
+        "Validate the edition before allocating the model.",
+        "載入模型前核對配置和綁定的表格。"
+      ],
+      "path": "decoder/src/static_kv8/host/main.h",
+      "line": 101,
+      "step": null
+    },
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "One prompt",
+        "組合提示"
+      ],
+      "description": [
+        "Read the checkpoint header, render the turn and check the token budget.",
+        "先讀檔頭，再組合這輪訊息並核對詞元預算。"
+      ],
+      "path": "decoder/src/static_kv8/host/driver.h",
+      "line": 56,
+      "step": null
+    },
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "Tokenizer",
+        "分詞"
+      ],
+      "description": [
+        "Map the complete input string to vocabulary IDs.",
+        "將完整輸入文字轉成詞元編號。"
+      ],
+      "path": "decoder/src/static_kv8/host/tokenizer.h",
+      "line": 119,
+      "step": null
+    },
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "Weight views",
+        "權重配置"
+      ],
+      "description": [
+        "Locate grouped codes and scales. A host pointer is not a hardware port.",
+        "定位每組編碼和尺度。主機指標不是硬體的讀取埠。"
+      ],
+      "path": "decoder/src/static_kv8/model/checkpoint.h",
+      "line": 22,
+      "step": null
+    },
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "Coefficient setup",
+        "準備係數"
+      ],
+      "description": [
+        "Prepare QKV and W1/W3 group coefficients before decoding.",
+        "解碼前先準備 QKV、W1 與 W3 的組和縮放係數。"
+      ],
+      "path": "decoder/src/static_kv8/projection/combined_scale.h",
+      "line": 61,
+      "step": 6
+    },
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "Token controller",
+        "詞元控制"
+      ],
+      "description": [
+        "Consume the known prompt before feeding a generated token back.",
+        "先讀完已知的提示詞元，接著才把生成的詞元送回模型。"
+      ],
+      "path": "decoder/src/static_kv8/host/loop.h",
+      "line": 29,
+      "step": 28
+    },
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "One position",
+        "單一位置"
+      ],
+      "description": [
+        "Send token and position to forward, then emit or continue.",
+        "傳入目前的詞元和位置，決定繼續讀取或輸出。"
+      ],
+      "path": "decoder/src/static_kv8/host/driver.h",
+      "line": 145,
+      "step": 28
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "One forward pass",
+        "完整前向運算"
+      ],
+      "description": [
+        "Start here. Follow the numbered handoffs through the layer loop.",
+        "建議從這裡開始，按編號追蹤每層的資料傳遞。"
+      ],
+      "path": "decoder/src/static_kv8/forward.h",
+      "line": 4,
+      "step": null
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "Embedding",
+        "詞嵌入"
+      ],
+      "description": [
+        "One token row supplies separate normalization and residual codes.",
+        "同一列權重分別產生正規化和殘差所需編碼。"
+      ],
+      "path": "decoder/src/static_kv8/model/embedding16.h",
+      "line": 42,
+      "step": 16
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "Layer entry",
+        "層間交接"
+      ],
+      "description": [
+        "Align the previous output separately for RMSNorm and the skip path.",
+        "前一層輸出分別對齊正規化與殘差支路的格式。"
+      ],
+      "path": "decoder/src/static_kv8/residual/interlayer23_path.h",
+      "line": 6,
+      "step": 23
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "RMSNorm",
+        "正規化"
+      ],
+      "description": [
+        "Use separate tables for the attention and FFN normalization sites.",
+        "注意力與前饋網路前的正規化各有自己的數值表。"
+      ],
+      "path": "decoder/src/static_kv8/norm/rmsnorm.h",
+      "line": 11,
+      "step": 2
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "Inverse root",
+        "倒平方根"
+      ],
+      "description": [
+        "Normalize the input to the table and restore its exponent.",
+        "查表前調整數值範圍，查表後再補回指數。"
+      ],
+      "path": "decoder/src/static_kv8/norm/rsqrt.h",
+      "line": 44,
+      "step": 3
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "Input encoding",
+        "輸入編碼"
+      ],
+      "description": [
+        "Multiply by the site reciprocal, then round and saturate.",
+        "乘上該處的尺度倒數後取整並截限。"
+      ],
+      "path": "decoder/src/static_kv8/projection/fixed_input_encoder.h",
+      "line": 115,
+      "step": 5
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "Q, K and V",
+        "Q、K、V 投影"
+      ],
+      "description": [
+        "Rescale once per group, accumulate the row, then apply the output grid.",
+        "先縮放各組點積，再加總整列並對齊輸出刻度。"
+      ],
+      "path": "decoder/src/static_kv8/projection/integer_group_sum.h",
+      "line": 73,
+      "step": 7
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Projection outputs",
+        "投影輸出"
+      ],
+      "description": [
+        "Hand off Q and K to rotation; keep V on its own grid.",
+        "Q 和 K 交給旋轉模組，V 保留自己的刻度。"
+      ],
+      "path": "decoder/src/static_kv8/projection/qk_fixed_output.h",
+      "line": 71,
+      "step": 8
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "RoPE",
+        "位置旋轉"
+      ],
+      "description": [
+        "Rotate Q and K in pairs using the position-indexed table.",
+        "依位置查表，成對旋轉 Q 與 K。"
+      ],
+      "path": "decoder/src/static_kv8/attention/rope_integer.h",
+      "line": 125,
+      "step": 9
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "KV write",
+        "寫入快取"
+      ],
+      "description": [
+        "Write K and V with their own layer scales. KV8 uses codes from -127 to +127.",
+        "依各層 K、V 的尺度分別寫入。KV8 編碼範圍為 -127 至 +127。"
+      ],
+      "path": "decoder/src/static_kv8/attention/kv_cache27.h",
+      "line": 80,
+      "step": 24
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Head schedule",
+        "注意力頭分工"
+      ],
+      "description": [
+        "Three query heads read each KV head. Finish all heads before Wo.",
+        "每 3 個查詢頭共用 1 個 KV 頭，各頭完成後再送往 Wo。"
+      ],
+      "path": "decoder/src/static_kv8/attention/attention_heads.h",
+      "line": 16,
+      "step": 10
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Scores",
+        "注意力分數"
+      ],
+      "description": [
+        "Read cached keys up to the current position and score them against Q.",
+        "用 Q 與截至目前位置的 K 計算分數。"
+      ],
+      "path": "decoder/src/static_kv8/attention/attention_integer.h",
+      "line": 159,
+      "step": 10
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Softmax",
+        "Softmax"
+      ],
+      "description": [
+        "Turn the valid prefix of score codes into probability codes.",
+        "將有效位置的分數轉成機率編碼。"
+      ],
+      "path": "decoder/src/static_kv8/attention/softmax_integer.h",
+      "line": 97,
+      "step": 11
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Value reduction",
+        "V 加權和"
+      ],
+      "description": [
+        "Combine probability codes with the matching V rows.",
+        "用各位置的機率編碼對對應的 V 加權求和。"
+      ],
+      "path": "decoder/src/static_kv8/attention/weighted_v_tile.h",
+      "line": 47,
+      "step": 12
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Weighted V",
+        "加權結果"
+      ],
+      "description": [
+        "Commit the signed 24-bit codes that both Wo designs consume.",
+        "輸出兩種 Wo 設計都會使用的有號 24 位元編碼。"
+      ],
+      "path": "decoder/src/static_kv8/attention/weighted_v_integer.h",
+      "line": 64,
+      "step": 12
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Wo entrance",
+        "Wo 輸入"
+      ],
+      "description": [
+        "Use the layer reciprocal to re-encode the weighted values as int8.",
+        "利用各層的倒數係數將加權結果重新編成 int8。"
+      ],
+      "path": "decoder/src/static_kv8/wo/wo_static_runtime.h",
+      "line": 23,
+      "step": 13
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Wo projection",
+        "Wo 投影"
+      ],
+      "description": [
+        "Read c.int8 as U0.32 in static/wo.bin and retain the full sum.",
+        "從 static/wo.bin 讀取 U0.32 欄位 c.int8，保留完整組和的累加結果。"
+      ],
+      "path": "decoder/src/static_kv8/wo/wo_fixed14_runtime.h",
+      "line": 75,
+      "step": 14
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "First residual",
+        "第一次殘差"
+      ],
+      "description": [
+        "Align Wo and the skip input, then keep a wide copy for the next addition.",
+        "對齊 Wo 和殘差輸入，相加後保留較寬的值給下一次加法。"
+      ],
+      "path": "decoder/src/static_kv8/residual/residual22.h",
+      "line": 72,
+      "step": 15
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "Second RMSNorm",
+        "第二次正規化"
+      ],
+      "description": [
+        "Re-enter RMSNorm with the FFN site parameters.",
+        "改用前饋網路的參數再做一次正規化。"
+      ],
+      "path": "decoder/src/static_kv8/forward.h",
+      "line": 135,
+      "step": 17
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "W1 and W3",
+        "W1、W3 投影"
+      ],
+      "description": [
+        "Preserve separate fractions for the two gate operands.",
+        "兩個閘控運算元分別保留自己的小數位數。"
+      ],
+      "path": "decoder/src/static_kv8/ffn/ffn_output18.h",
+      "line": 76,
+      "step": 18
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "SiLU and gate",
+        "SiLU 與閘控"
+      ],
+      "description": [
+        "Interpolate SiLU for W1 and combine it with W3.",
+        "以查表內插求得 W1 的 SiLU，再與 W3 相乘。"
+      ],
+      "path": "decoder/src/static_kv8/ffn/silu19.h",
+      "line": 109,
+      "step": 19
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "W2",
+        "W2 投影"
+      ],
+      "description": [
+        "Return the gated vector to the hidden dimension.",
+        "將閘控結果投影回隱藏向量的維度。"
+      ],
+      "path": "decoder/src/static_kv8/ffn/w2_integer20.h",
+      "line": 84,
+      "step": 20
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "Second residual",
+        "第二次殘差"
+      ],
+      "description": [
+        "Combine the retained first sum with W2 and hand it to the next layer.",
+        "將第一個殘差和與 W2 結果相加，再交給下一層。"
+      ],
+      "path": "decoder/src/static_kv8/residual/residual22.h",
+      "line": 91,
+      "step": 22
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "Final RMSNorm",
+        "最終正規化"
+      ],
+      "description": [
+        "Normalize once after the last layer, not inside the loop.",
+        "在最後一層之後才執行一次最終正規化。"
+      ],
+      "path": "decoder/src/static_kv8/output/final_rmsnorm25.h",
+      "line": 206,
+      "step": 25
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "Vocabulary ranking",
+        "詞彙排序"
+      ],
+      "description": [
+        "Compare integer totals. Equal scores keep the earlier vocabulary ID.",
+        "直接比較整數總和，同分時保留編號較小者。"
+      ],
+      "path": "decoder/src/static_kv8/output/classifier26.h",
+      "line": 78,
+      "step": 26
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "Next token",
+        "選出下一個詞元"
+      ],
+      "description": [
+        "Return c26_next. The floating logit mirror is not the decision.",
+        "回傳 c26_next。浮點分數副本不參與選詞。"
+      ],
+      "path": "decoder/src/static_kv8/host/sampling.h",
+      "line": 126,
+      "step": 26
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "Decode text",
+        "輸出文字"
+      ],
+      "description": [
+        "Decode the chosen ID and advance to the next position.",
+        "將選出的編號轉回文字，再前進到下一個位置。"
+      ],
+      "path": "decoder/src/static_kv8/host/driver.h",
+      "line": 178,
+      "step": 28
+    }
+  ],
+  "static_kv10": [
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "Options and startup",
+        "啟動與設定"
+      ],
+      "description": [
+        "Validate the edition before allocating the model.",
+        "載入模型前核對配置和綁定的表格。"
+      ],
+      "path": "decoder/src/static_kv10/host/main.h",
+      "line": 101,
+      "step": null
+    },
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "One prompt",
+        "組合提示"
+      ],
+      "description": [
+        "Read the checkpoint header, render the turn and check the token budget.",
+        "先讀檔頭，再組合這輪訊息並核對詞元預算。"
+      ],
+      "path": "decoder/src/static_kv10/host/driver.h",
+      "line": 56,
+      "step": null
+    },
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "Tokenizer",
+        "分詞"
+      ],
+      "description": [
+        "Map the complete input string to vocabulary IDs.",
+        "將完整輸入文字轉成詞元編號。"
+      ],
+      "path": "decoder/src/static_kv10/host/tokenizer.h",
+      "line": 119,
+      "step": null
+    },
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "Weight views",
+        "權重配置"
+      ],
+      "description": [
+        "Locate grouped codes and scales. A host pointer is not a hardware port.",
+        "定位每組編碼和尺度。主機指標不是硬體的讀取埠。"
+      ],
+      "path": "decoder/src/static_kv10/model/checkpoint.h",
+      "line": 22,
+      "step": null
+    },
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "Coefficient setup",
+        "準備係數"
+      ],
+      "description": [
+        "Prepare QKV and W1/W3 group coefficients before decoding.",
+        "解碼前先準備 QKV、W1 與 W3 的組和縮放係數。"
+      ],
+      "path": "decoder/src/static_kv10/projection/combined_scale.h",
+      "line": 61,
+      "step": 6
+    },
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "Token controller",
+        "詞元控制"
+      ],
+      "description": [
+        "Consume the known prompt before feeding a generated token back.",
+        "先讀完已知的提示詞元，接著才把生成的詞元送回模型。"
+      ],
+      "path": "decoder/src/static_kv10/host/loop.h",
+      "line": 29,
+      "step": 28
+    },
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "One position",
+        "單一位置"
+      ],
+      "description": [
+        "Send token and position to forward, then emit or continue.",
+        "傳入目前的詞元和位置，決定繼續讀取或輸出。"
+      ],
+      "path": "decoder/src/static_kv10/host/driver.h",
+      "line": 145,
+      "step": 28
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "One forward pass",
+        "完整前向運算"
+      ],
+      "description": [
+        "Start here. Follow the numbered handoffs through the layer loop.",
+        "建議從這裡開始，按編號追蹤每層的資料傳遞。"
+      ],
+      "path": "decoder/src/static_kv10/forward.h",
+      "line": 4,
+      "step": null
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "Embedding",
+        "詞嵌入"
+      ],
+      "description": [
+        "One token row supplies separate normalization and residual codes.",
+        "同一列權重分別產生正規化和殘差所需編碼。"
+      ],
+      "path": "decoder/src/static_kv10/model/embedding16.h",
+      "line": 42,
+      "step": 16
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "Layer entry",
+        "層間交接"
+      ],
+      "description": [
+        "Align the previous output separately for RMSNorm and the skip path.",
+        "前一層輸出分別對齊正規化與殘差支路的格式。"
+      ],
+      "path": "decoder/src/static_kv10/residual/interlayer23_path.h",
+      "line": 6,
+      "step": 23
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "RMSNorm",
+        "正規化"
+      ],
+      "description": [
+        "Use separate tables for the attention and FFN normalization sites.",
+        "注意力與前饋網路前的正規化各有自己的數值表。"
+      ],
+      "path": "decoder/src/static_kv10/norm/rmsnorm.h",
+      "line": 11,
+      "step": 2
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "Inverse root",
+        "倒平方根"
+      ],
+      "description": [
+        "Normalize the input to the table and restore its exponent.",
+        "查表前調整數值範圍，查表後再補回指數。"
+      ],
+      "path": "decoder/src/static_kv10/norm/rsqrt.h",
+      "line": 44,
+      "step": 3
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "Input encoding",
+        "輸入編碼"
+      ],
+      "description": [
+        "Multiply by the site reciprocal, then round and saturate.",
+        "乘上該處的尺度倒數後取整並截限。"
+      ],
+      "path": "decoder/src/static_kv10/projection/fixed_input_encoder.h",
+      "line": 115,
+      "step": 5
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "Q, K and V",
+        "Q、K、V 投影"
+      ],
+      "description": [
+        "Rescale once per group, accumulate the row, then apply the output grid.",
+        "先縮放各組點積，再加總整列並對齊輸出刻度。"
+      ],
+      "path": "decoder/src/static_kv10/projection/integer_group_sum.h",
+      "line": 73,
+      "step": 7
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Projection outputs",
+        "投影輸出"
+      ],
+      "description": [
+        "Hand off Q and K to rotation; keep V on its own grid.",
+        "Q 和 K 交給旋轉模組，V 保留自己的刻度。"
+      ],
+      "path": "decoder/src/static_kv10/projection/qk_fixed_output.h",
+      "line": 71,
+      "step": 8
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "RoPE",
+        "位置旋轉"
+      ],
+      "description": [
+        "Rotate Q and K in pairs using the position-indexed table.",
+        "依位置查表，成對旋轉 Q 與 K。"
+      ],
+      "path": "decoder/src/static_kv10/attention/rope_integer.h",
+      "line": 125,
+      "step": 9
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "KV write",
+        "寫入快取"
+      ],
+      "description": [
+        "Write K and V with their own layer scales. KV10 uses codes from -511 to +511.",
+        "依各層 K、V 的尺度分別寫入。KV10 編碼範圍為 -511 至 +511。"
+      ],
+      "path": "decoder/src/static_kv10/attention/kv_cache27.h",
+      "line": 80,
+      "step": 24
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Head schedule",
+        "注意力頭分工"
+      ],
+      "description": [
+        "Three query heads read each KV head. Finish all heads before Wo.",
+        "每 3 個查詢頭共用 1 個 KV 頭，各頭完成後再送往 Wo。"
+      ],
+      "path": "decoder/src/static_kv10/attention/attention_heads.h",
+      "line": 16,
+      "step": 10
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Scores",
+        "注意力分數"
+      ],
+      "description": [
+        "Read cached keys up to the current position and score them against Q.",
+        "用 Q 與截至目前位置的 K 計算分數。"
+      ],
+      "path": "decoder/src/static_kv10/attention/attention_integer.h",
+      "line": 159,
+      "step": 10
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Softmax",
+        "Softmax"
+      ],
+      "description": [
+        "Turn the valid prefix of score codes into probability codes.",
+        "將有效位置的分數轉成機率編碼。"
+      ],
+      "path": "decoder/src/static_kv10/attention/softmax_integer.h",
+      "line": 97,
+      "step": 11
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Value reduction",
+        "V 加權和"
+      ],
+      "description": [
+        "Combine probability codes with the matching V rows.",
+        "用各位置的機率編碼對對應的 V 加權求和。"
+      ],
+      "path": "decoder/src/static_kv10/attention/weighted_v_tile.h",
+      "line": 47,
+      "step": 12
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Weighted V",
+        "加權結果"
+      ],
+      "description": [
+        "Commit the signed 24-bit codes that both Wo designs consume.",
+        "輸出兩種 Wo 設計都會使用的有號 24 位元編碼。"
+      ],
+      "path": "decoder/src/static_kv10/attention/weighted_v_integer.h",
+      "line": 64,
+      "step": 12
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Wo entrance",
+        "Wo 輸入"
+      ],
+      "description": [
+        "Use the layer reciprocal to re-encode the weighted values as int8.",
+        "利用各層的倒數係數將加權結果重新編成 int8。"
+      ],
+      "path": "decoder/src/static_kv10/wo/wo_static_runtime.h",
+      "line": 23,
+      "step": 13
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Wo projection",
+        "Wo 投影"
+      ],
+      "description": [
+        "Read c.int8 as U0.32 in static/wo.bin and retain the full sum.",
+        "從 static/wo.bin 讀取 U0.32 欄位 c.int8，保留完整組和的累加結果。"
+      ],
+      "path": "decoder/src/static_kv10/wo/wo_fixed14_runtime.h",
+      "line": 75,
+      "step": 14
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "First residual",
+        "第一次殘差"
+      ],
+      "description": [
+        "Align Wo and the skip input, then keep a wide copy for the next addition.",
+        "對齊 Wo 和殘差輸入，相加後保留較寬的值給下一次加法。"
+      ],
+      "path": "decoder/src/static_kv10/residual/residual22.h",
+      "line": 72,
+      "step": 15
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "Second RMSNorm",
+        "第二次正規化"
+      ],
+      "description": [
+        "Re-enter RMSNorm with the FFN site parameters.",
+        "改用前饋網路的參數再做一次正規化。"
+      ],
+      "path": "decoder/src/static_kv10/forward.h",
+      "line": 135,
+      "step": 17
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "W1 and W3",
+        "W1、W3 投影"
+      ],
+      "description": [
+        "Preserve separate fractions for the two gate operands.",
+        "兩個閘控運算元分別保留自己的小數位數。"
+      ],
+      "path": "decoder/src/static_kv10/ffn/ffn_output18.h",
+      "line": 76,
+      "step": 18
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "SiLU and gate",
+        "SiLU 與閘控"
+      ],
+      "description": [
+        "Interpolate SiLU for W1 and combine it with W3.",
+        "以查表內插求得 W1 的 SiLU，再與 W3 相乘。"
+      ],
+      "path": "decoder/src/static_kv10/ffn/silu19.h",
+      "line": 109,
+      "step": 19
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "W2",
+        "W2 投影"
+      ],
+      "description": [
+        "Return the gated vector to the hidden dimension.",
+        "將閘控結果投影回隱藏向量的維度。"
+      ],
+      "path": "decoder/src/static_kv10/ffn/w2_integer20.h",
+      "line": 84,
+      "step": 20
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "Second residual",
+        "第二次殘差"
+      ],
+      "description": [
+        "Combine the retained first sum with W2 and hand it to the next layer.",
+        "將第一個殘差和與 W2 結果相加，再交給下一層。"
+      ],
+      "path": "decoder/src/static_kv10/residual/residual22.h",
+      "line": 91,
+      "step": 22
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "Final RMSNorm",
+        "最終正規化"
+      ],
+      "description": [
+        "Normalize once after the last layer, not inside the loop.",
+        "在最後一層之後才執行一次最終正規化。"
+      ],
+      "path": "decoder/src/static_kv10/output/final_rmsnorm25.h",
+      "line": 206,
+      "step": 25
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "Vocabulary ranking",
+        "詞彙排序"
+      ],
+      "description": [
+        "Compare integer totals. Equal scores keep the earlier vocabulary ID.",
+        "直接比較整數總和，同分時保留編號較小者。"
+      ],
+      "path": "decoder/src/static_kv10/output/classifier26.h",
+      "line": 78,
+      "step": 26
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "Next token",
+        "選出下一個詞元"
+      ],
+      "description": [
+        "Return c26_next. The floating logit mirror is not the decision.",
+        "回傳 c26_next。浮點分數副本不參與選詞。"
+      ],
+      "path": "decoder/src/static_kv10/host/sampling.h",
+      "line": 126,
+      "step": 26
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "Decode text",
+        "輸出文字"
+      ],
+      "description": [
+        "Decode the chosen ID and advance to the next position.",
+        "將選出的編號轉回文字，再前進到下一個位置。"
+      ],
+      "path": "decoder/src/static_kv10/host/driver.h",
+      "line": 178,
+      "step": 28
+    }
+  ],
+  "direct24_kv8": [
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "Options and startup",
+        "啟動與設定"
+      ],
+      "description": [
+        "Validate the edition before allocating the model.",
+        "載入模型前核對配置和綁定的表格。"
+      ],
+      "path": "decoder/src/direct24_kv8/host/main.h",
+      "line": 101,
+      "step": null
+    },
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "One prompt",
+        "組合提示"
+      ],
+      "description": [
+        "Read the checkpoint header, render the turn and check the token budget.",
+        "先讀檔頭，再組合這輪訊息並核對詞元預算。"
+      ],
+      "path": "decoder/src/direct24_kv8/host/driver.h",
+      "line": 56,
+      "step": null
+    },
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "Tokenizer",
+        "分詞"
+      ],
+      "description": [
+        "Map the complete input string to vocabulary IDs.",
+        "將完整輸入文字轉成詞元編號。"
+      ],
+      "path": "decoder/src/direct24_kv8/host/tokenizer.h",
+      "line": 119,
+      "step": null
+    },
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "Weight views",
+        "權重配置"
+      ],
+      "description": [
+        "Locate grouped codes and scales. A host pointer is not a hardware port.",
+        "定位每組編碼和尺度。主機指標不是硬體的讀取埠。"
+      ],
+      "path": "decoder/src/direct24_kv8/model/checkpoint.h",
+      "line": 22,
+      "step": null
+    },
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "Coefficient setup",
+        "準備係數"
+      ],
+      "description": [
+        "Prepare QKV and W1/W3 group coefficients before decoding.",
+        "解碼前先準備 QKV、W1 與 W3 的組和縮放係數。"
+      ],
+      "path": "decoder/src/direct24_kv8/projection/combined_scale.h",
+      "line": 61,
+      "step": 6
+    },
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "Token controller",
+        "詞元控制"
+      ],
+      "description": [
+        "Consume the known prompt before feeding a generated token back.",
+        "先讀完已知的提示詞元，接著才把生成的詞元送回模型。"
+      ],
+      "path": "decoder/src/direct24_kv8/host/loop.h",
+      "line": 29,
+      "step": 28
+    },
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "One position",
+        "單一位置"
+      ],
+      "description": [
+        "Send token and position to forward, then emit or continue.",
+        "傳入目前的詞元和位置，決定繼續讀取或輸出。"
+      ],
+      "path": "decoder/src/direct24_kv8/host/driver.h",
+      "line": 145,
+      "step": 28
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "One forward pass",
+        "完整前向運算"
+      ],
+      "description": [
+        "Start here. Follow the numbered handoffs through the layer loop.",
+        "建議從這裡開始，按編號追蹤每層的資料傳遞。"
+      ],
+      "path": "decoder/src/direct24_kv8/forward.h",
+      "line": 4,
+      "step": null
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "Embedding",
+        "詞嵌入"
+      ],
+      "description": [
+        "One token row supplies separate normalization and residual codes.",
+        "同一列權重分別產生正規化和殘差所需編碼。"
+      ],
+      "path": "decoder/src/direct24_kv8/model/embedding16.h",
+      "line": 42,
+      "step": 16
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "Layer entry",
+        "層間交接"
+      ],
+      "description": [
+        "Align the previous output separately for RMSNorm and the skip path.",
+        "前一層輸出分別對齊正規化與殘差支路的格式。"
+      ],
+      "path": "decoder/src/direct24_kv8/residual/interlayer23_path.h",
+      "line": 6,
+      "step": 23
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "RMSNorm",
+        "正規化"
+      ],
+      "description": [
+        "Use separate tables for the attention and FFN normalization sites.",
+        "注意力與前饋網路前的正規化各有自己的數值表。"
+      ],
+      "path": "decoder/src/direct24_kv8/norm/rmsnorm.h",
+      "line": 11,
+      "step": 2
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "Inverse root",
+        "倒平方根"
+      ],
+      "description": [
+        "Normalize the input to the table and restore its exponent.",
+        "查表前調整數值範圍，查表後再補回指數。"
+      ],
+      "path": "decoder/src/direct24_kv8/norm/rsqrt.h",
+      "line": 44,
+      "step": 3
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "Input encoding",
+        "輸入編碼"
+      ],
+      "description": [
+        "Multiply by the site reciprocal, then round and saturate.",
+        "乘上該處的尺度倒數後取整並截限。"
+      ],
+      "path": "decoder/src/direct24_kv8/projection/fixed_input_encoder.h",
+      "line": 115,
+      "step": 5
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "Q, K and V",
+        "Q、K、V 投影"
+      ],
+      "description": [
+        "Rescale once per group, accumulate the row, then apply the output grid.",
+        "先縮放各組點積，再加總整列並對齊輸出刻度。"
+      ],
+      "path": "decoder/src/direct24_kv8/projection/integer_group_sum.h",
+      "line": 73,
+      "step": 7
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Projection outputs",
+        "投影輸出"
+      ],
+      "description": [
+        "Hand off Q and K to rotation; keep V on its own grid.",
+        "Q 和 K 交給旋轉模組，V 保留自己的刻度。"
+      ],
+      "path": "decoder/src/direct24_kv8/projection/qk_fixed_output.h",
+      "line": 71,
+      "step": 8
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "RoPE",
+        "位置旋轉"
+      ],
+      "description": [
+        "Rotate Q and K in pairs using the position-indexed table.",
+        "依位置查表，成對旋轉 Q 與 K。"
+      ],
+      "path": "decoder/src/direct24_kv8/attention/rope_integer.h",
+      "line": 125,
+      "step": 9
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "KV write",
+        "寫入快取"
+      ],
+      "description": [
+        "Write K and V with their own layer scales. KV8 uses codes from -127 to +127.",
+        "依各層 K、V 的尺度分別寫入。KV8 編碼範圍為 -127 至 +127。"
+      ],
+      "path": "decoder/src/direct24_kv8/attention/kv_cache27.h",
+      "line": 80,
+      "step": 24
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Head schedule",
+        "注意力頭分工"
+      ],
+      "description": [
+        "Three query heads read each KV head. Finish all heads before Wo.",
+        "每 3 個查詢頭共用 1 個 KV 頭，各頭完成後再送往 Wo。"
+      ],
+      "path": "decoder/src/direct24_kv8/attention/attention_heads.h",
+      "line": 16,
+      "step": 10
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Scores",
+        "注意力分數"
+      ],
+      "description": [
+        "Read cached keys up to the current position and score them against Q.",
+        "用 Q 與截至目前位置的 K 計算分數。"
+      ],
+      "path": "decoder/src/direct24_kv8/attention/attention_integer.h",
+      "line": 159,
+      "step": 10
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Softmax",
+        "Softmax"
+      ],
+      "description": [
+        "Turn the valid prefix of score codes into probability codes.",
+        "將有效位置的分數轉成機率編碼。"
+      ],
+      "path": "decoder/src/direct24_kv8/attention/softmax_integer.h",
+      "line": 97,
+      "step": 11
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Value reduction",
+        "V 加權和"
+      ],
+      "description": [
+        "Combine probability codes with the matching V rows.",
+        "用各位置的機率編碼對對應的 V 加權求和。"
+      ],
+      "path": "decoder/src/direct24_kv8/attention/weighted_v_tile.h",
+      "line": 47,
+      "step": 12
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Weighted V",
+        "加權結果"
+      ],
+      "description": [
+        "Commit the signed 24-bit codes that both Wo designs consume.",
+        "輸出兩種 Wo 設計都會使用的有號 24 位元編碼。"
+      ],
+      "path": "decoder/src/direct24_kv8/attention/weighted_v_integer.h",
+      "line": 64,
+      "step": 12
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Wo entrance",
+        "Wo 輸入"
+      ],
+      "description": [
+        "Feed weighted-V codes directly to Wo. With mode 2 the int8 encoder is skipped.",
+        "模式 2 保留加權結果的 24 位元編碼，不經過 int8 編碼器。"
+      ],
+      "path": "decoder/src/direct24_kv8/forward.h",
+      "line": 118,
+      "step": 13
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Wo projection",
+        "Wo 投影"
+      ],
+      "description": [
+        "Read c.direct as U0.24 in direct24/wo.bin and retain the full sum.",
+        "從 direct24/wo.bin 讀取 U0.24 欄位 c.direct，保留完整組和的累加結果。"
+      ],
+      "path": "decoder/src/direct24_kv8/wo/wo_fixed14_runtime.h",
+      "line": 75,
+      "step": 14
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "First residual",
+        "第一次殘差"
+      ],
+      "description": [
+        "Align Wo and the skip input, then keep a wide copy for the next addition.",
+        "對齊 Wo 和殘差輸入，相加後保留較寬的值給下一次加法。"
+      ],
+      "path": "decoder/src/direct24_kv8/residual/residual22.h",
+      "line": 72,
+      "step": 15
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "Second RMSNorm",
+        "第二次正規化"
+      ],
+      "description": [
+        "Re-enter RMSNorm with the FFN site parameters.",
+        "改用前饋網路的參數再做一次正規化。"
+      ],
+      "path": "decoder/src/direct24_kv8/forward.h",
+      "line": 135,
+      "step": 17
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "W1 and W3",
+        "W1、W3 投影"
+      ],
+      "description": [
+        "Preserve separate fractions for the two gate operands.",
+        "兩個閘控運算元分別保留自己的小數位數。"
+      ],
+      "path": "decoder/src/direct24_kv8/ffn/ffn_output18.h",
+      "line": 76,
+      "step": 18
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "SiLU and gate",
+        "SiLU 與閘控"
+      ],
+      "description": [
+        "Interpolate SiLU for W1 and combine it with W3.",
+        "以查表內插求得 W1 的 SiLU，再與 W3 相乘。"
+      ],
+      "path": "decoder/src/direct24_kv8/ffn/silu19.h",
+      "line": 109,
+      "step": 19
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "W2",
+        "W2 投影"
+      ],
+      "description": [
+        "Return the gated vector to the hidden dimension.",
+        "將閘控結果投影回隱藏向量的維度。"
+      ],
+      "path": "decoder/src/direct24_kv8/ffn/w2_integer20.h",
+      "line": 84,
+      "step": 20
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "Second residual",
+        "第二次殘差"
+      ],
+      "description": [
+        "Combine the retained first sum with W2 and hand it to the next layer.",
+        "將第一個殘差和與 W2 結果相加，再交給下一層。"
+      ],
+      "path": "decoder/src/direct24_kv8/residual/residual22.h",
+      "line": 91,
+      "step": 22
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "Final RMSNorm",
+        "最終正規化"
+      ],
+      "description": [
+        "Normalize once after the last layer, not inside the loop.",
+        "在最後一層之後才執行一次最終正規化。"
+      ],
+      "path": "decoder/src/direct24_kv8/output/final_rmsnorm25.h",
+      "line": 206,
+      "step": 25
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "Vocabulary ranking",
+        "詞彙排序"
+      ],
+      "description": [
+        "Compare integer totals. Equal scores keep the earlier vocabulary ID.",
+        "直接比較整數總和，同分時保留編號較小者。"
+      ],
+      "path": "decoder/src/direct24_kv8/output/classifier26.h",
+      "line": 78,
+      "step": 26
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "Next token",
+        "選出下一個詞元"
+      ],
+      "description": [
+        "Return c26_next. The floating logit mirror is not the decision.",
+        "回傳 c26_next。浮點分數副本不參與選詞。"
+      ],
+      "path": "decoder/src/direct24_kv8/host/sampling.h",
+      "line": 126,
+      "step": 26
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "Decode text",
+        "輸出文字"
+      ],
+      "description": [
+        "Decode the chosen ID and advance to the next position.",
+        "將選出的編號轉回文字，再前進到下一個位置。"
+      ],
+      "path": "decoder/src/direct24_kv8/host/driver.h",
+      "line": 178,
+      "step": 28
+    }
+  ],
+  "direct24_kv10": [
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "Options and startup",
+        "啟動與設定"
+      ],
+      "description": [
+        "Validate the edition before allocating the model.",
+        "載入模型前核對配置和綁定的表格。"
+      ],
+      "path": "decoder/src/direct24_kv10/host/main.h",
+      "line": 101,
+      "step": null
+    },
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "One prompt",
+        "組合提示"
+      ],
+      "description": [
+        "Read the checkpoint header, render the turn and check the token budget.",
+        "先讀檔頭，再組合這輪訊息並核對詞元預算。"
+      ],
+      "path": "decoder/src/direct24_kv10/host/driver.h",
+      "line": 56,
+      "step": null
+    },
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "Tokenizer",
+        "分詞"
+      ],
+      "description": [
+        "Map the complete input string to vocabulary IDs.",
+        "將完整輸入文字轉成詞元編號。"
+      ],
+      "path": "decoder/src/direct24_kv10/host/tokenizer.h",
+      "line": 119,
+      "step": null
+    },
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "Weight views",
+        "權重配置"
+      ],
+      "description": [
+        "Locate grouped codes and scales. A host pointer is not a hardware port.",
+        "定位每組編碼和尺度。主機指標不是硬體的讀取埠。"
+      ],
+      "path": "decoder/src/direct24_kv10/model/checkpoint.h",
+      "line": 22,
+      "step": null
+    },
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "Coefficient setup",
+        "準備係數"
+      ],
+      "description": [
+        "Prepare QKV and W1/W3 group coefficients before decoding.",
+        "解碼前先準備 QKV、W1 與 W3 的組和縮放係數。"
+      ],
+      "path": "decoder/src/direct24_kv10/projection/combined_scale.h",
+      "line": 61,
+      "step": 6
+    },
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "Token controller",
+        "詞元控制"
+      ],
+      "description": [
+        "Consume the known prompt before feeding a generated token back.",
+        "先讀完已知的提示詞元，接著才把生成的詞元送回模型。"
+      ],
+      "path": "decoder/src/direct24_kv10/host/loop.h",
+      "line": 29,
+      "step": 28
+    },
+    {
+      "group": [
+        "Host",
+        "主機"
+      ],
+      "title": [
+        "One position",
+        "單一位置"
+      ],
+      "description": [
+        "Send token and position to forward, then emit or continue.",
+        "傳入目前的詞元和位置，決定繼續讀取或輸出。"
+      ],
+      "path": "decoder/src/direct24_kv10/host/driver.h",
+      "line": 145,
+      "step": 28
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "One forward pass",
+        "完整前向運算"
+      ],
+      "description": [
+        "Start here. Follow the numbered handoffs through the layer loop.",
+        "建議從這裡開始，按編號追蹤每層的資料傳遞。"
+      ],
+      "path": "decoder/src/direct24_kv10/forward.h",
+      "line": 4,
+      "step": null
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "Embedding",
+        "詞嵌入"
+      ],
+      "description": [
+        "One token row supplies separate normalization and residual codes.",
+        "同一列權重分別產生正規化和殘差所需編碼。"
+      ],
+      "path": "decoder/src/direct24_kv10/model/embedding16.h",
+      "line": 42,
+      "step": 16
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "Layer entry",
+        "層間交接"
+      ],
+      "description": [
+        "Align the previous output separately for RMSNorm and the skip path.",
+        "前一層輸出分別對齊正規化與殘差支路的格式。"
+      ],
+      "path": "decoder/src/direct24_kv10/residual/interlayer23_path.h",
+      "line": 6,
+      "step": 23
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "RMSNorm",
+        "正規化"
+      ],
+      "description": [
+        "Use separate tables for the attention and FFN normalization sites.",
+        "注意力與前饋網路前的正規化各有自己的數值表。"
+      ],
+      "path": "decoder/src/direct24_kv10/norm/rmsnorm.h",
+      "line": 11,
+      "step": 2
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "Inverse root",
+        "倒平方根"
+      ],
+      "description": [
+        "Normalize the input to the table and restore its exponent.",
+        "查表前調整數值範圍，查表後再補回指數。"
+      ],
+      "path": "decoder/src/direct24_kv10/norm/rsqrt.h",
+      "line": 44,
+      "step": 3
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "Input encoding",
+        "輸入編碼"
+      ],
+      "description": [
+        "Multiply by the site reciprocal, then round and saturate.",
+        "乘上該處的尺度倒數後取整並截限。"
+      ],
+      "path": "decoder/src/direct24_kv10/projection/fixed_input_encoder.h",
+      "line": 115,
+      "step": 5
+    },
+    {
+      "group": [
+        "Decoder",
+        "解碼器"
+      ],
+      "title": [
+        "Q, K and V",
+        "Q、K、V 投影"
+      ],
+      "description": [
+        "Rescale once per group, accumulate the row, then apply the output grid.",
+        "先縮放各組點積，再加總整列並對齊輸出刻度。"
+      ],
+      "path": "decoder/src/direct24_kv10/projection/integer_group_sum.h",
+      "line": 73,
+      "step": 7
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Projection outputs",
+        "投影輸出"
+      ],
+      "description": [
+        "Hand off Q and K to rotation; keep V on its own grid.",
+        "Q 和 K 交給旋轉模組，V 保留自己的刻度。"
+      ],
+      "path": "decoder/src/direct24_kv10/projection/qk_fixed_output.h",
+      "line": 71,
+      "step": 8
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "RoPE",
+        "位置旋轉"
+      ],
+      "description": [
+        "Rotate Q and K in pairs using the position-indexed table.",
+        "依位置查表，成對旋轉 Q 與 K。"
+      ],
+      "path": "decoder/src/direct24_kv10/attention/rope_integer.h",
+      "line": 125,
+      "step": 9
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "KV write",
+        "寫入快取"
+      ],
+      "description": [
+        "Write K and V with their own layer scales. KV10 uses codes from -511 to +511.",
+        "依各層 K、V 的尺度分別寫入。KV10 編碼範圍為 -511 至 +511。"
+      ],
+      "path": "decoder/src/direct24_kv10/attention/kv_cache27.h",
+      "line": 80,
+      "step": 24
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Head schedule",
+        "注意力頭分工"
+      ],
+      "description": [
+        "Three query heads read each KV head. Finish all heads before Wo.",
+        "每 3 個查詢頭共用 1 個 KV 頭，各頭完成後再送往 Wo。"
+      ],
+      "path": "decoder/src/direct24_kv10/attention/attention_heads.h",
+      "line": 16,
+      "step": 10
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Scores",
+        "注意力分數"
+      ],
+      "description": [
+        "Read cached keys up to the current position and score them against Q.",
+        "用 Q 與截至目前位置的 K 計算分數。"
+      ],
+      "path": "decoder/src/direct24_kv10/attention/attention_integer.h",
+      "line": 159,
+      "step": 10
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Softmax",
+        "Softmax"
+      ],
+      "description": [
+        "Turn the valid prefix of score codes into probability codes.",
+        "將有效位置的分數轉成機率編碼。"
+      ],
+      "path": "decoder/src/direct24_kv10/attention/softmax_integer.h",
+      "line": 97,
+      "step": 11
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Value reduction",
+        "V 加權和"
+      ],
+      "description": [
+        "Combine probability codes with the matching V rows.",
+        "用各位置的機率編碼對對應的 V 加權求和。"
+      ],
+      "path": "decoder/src/direct24_kv10/attention/weighted_v_tile.h",
+      "line": 47,
+      "step": 12
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Weighted V",
+        "加權結果"
+      ],
+      "description": [
+        "Commit the signed 24-bit codes that both Wo designs consume.",
+        "輸出兩種 Wo 設計都會使用的有號 24 位元編碼。"
+      ],
+      "path": "decoder/src/direct24_kv10/attention/weighted_v_integer.h",
+      "line": 64,
+      "step": 12
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Wo entrance",
+        "Wo 輸入"
+      ],
+      "description": [
+        "Feed weighted-V codes directly to Wo. With mode 2 the int8 encoder is skipped.",
+        "模式 2 保留加權結果的 24 位元編碼，不經過 int8 編碼器。"
+      ],
+      "path": "decoder/src/direct24_kv10/forward.h",
+      "line": 118,
+      "step": 13
+    },
+    {
+      "group": [
+        "Attention",
+        "注意力"
+      ],
+      "title": [
+        "Wo projection",
+        "Wo 投影"
+      ],
+      "description": [
+        "Read c.direct as U0.24 in direct24/wo.bin and retain the full sum.",
+        "從 direct24/wo.bin 讀取 U0.24 欄位 c.direct，保留完整組和的累加結果。"
+      ],
+      "path": "decoder/src/direct24_kv10/wo/wo_fixed14_runtime.h",
+      "line": 75,
+      "step": 14
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "First residual",
+        "第一次殘差"
+      ],
+      "description": [
+        "Align Wo and the skip input, then keep a wide copy for the next addition.",
+        "對齊 Wo 和殘差輸入，相加後保留較寬的值給下一次加法。"
+      ],
+      "path": "decoder/src/direct24_kv10/residual/residual22.h",
+      "line": 72,
+      "step": 15
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "Second RMSNorm",
+        "第二次正規化"
+      ],
+      "description": [
+        "Re-enter RMSNorm with the FFN site parameters.",
+        "改用前饋網路的參數再做一次正規化。"
+      ],
+      "path": "decoder/src/direct24_kv10/forward.h",
+      "line": 135,
+      "step": 17
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "W1 and W3",
+        "W1、W3 投影"
+      ],
+      "description": [
+        "Preserve separate fractions for the two gate operands.",
+        "兩個閘控運算元分別保留自己的小數位數。"
+      ],
+      "path": "decoder/src/direct24_kv10/ffn/ffn_output18.h",
+      "line": 76,
+      "step": 18
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "SiLU and gate",
+        "SiLU 與閘控"
+      ],
+      "description": [
+        "Interpolate SiLU for W1 and combine it with W3.",
+        "以查表內插求得 W1 的 SiLU，再與 W3 相乘。"
+      ],
+      "path": "decoder/src/direct24_kv10/ffn/silu19.h",
+      "line": 109,
+      "step": 19
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "W2",
+        "W2 投影"
+      ],
+      "description": [
+        "Return the gated vector to the hidden dimension.",
+        "將閘控結果投影回隱藏向量的維度。"
+      ],
+      "path": "decoder/src/direct24_kv10/ffn/w2_integer20.h",
+      "line": 84,
+      "step": 20
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "Second residual",
+        "第二次殘差"
+      ],
+      "description": [
+        "Combine the retained first sum with W2 and hand it to the next layer.",
+        "將第一個殘差和與 W2 結果相加，再交給下一層。"
+      ],
+      "path": "decoder/src/direct24_kv10/residual/residual22.h",
+      "line": 91,
+      "step": 22
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "Final RMSNorm",
+        "最終正規化"
+      ],
+      "description": [
+        "Normalize once after the last layer, not inside the loop.",
+        "在最後一層之後才執行一次最終正規化。"
+      ],
+      "path": "decoder/src/direct24_kv10/output/final_rmsnorm25.h",
+      "line": 206,
+      "step": 25
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "Vocabulary ranking",
+        "詞彙排序"
+      ],
+      "description": [
+        "Compare integer totals. Equal scores keep the earlier vocabulary ID.",
+        "直接比較整數總和，同分時保留編號較小者。"
+      ],
+      "path": "decoder/src/direct24_kv10/output/classifier26.h",
+      "line": 78,
+      "step": 26
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "Next token",
+        "選出下一個詞元"
+      ],
+      "description": [
+        "Return c26_next. The floating logit mirror is not the decision.",
+        "回傳 c26_next。浮點分數副本不參與選詞。"
+      ],
+      "path": "decoder/src/direct24_kv10/host/sampling.h",
+      "line": 126,
+      "step": 26
+    },
+    {
+      "group": [
+        "FFN & output",
+        "前饋與輸出"
+      ],
+      "title": [
+        "Decode text",
+        "輸出文字"
+      ],
+      "description": [
+        "Decode the chosen ID and advance to the next position.",
+        "將選出的編號轉回文字，再前進到下一個位置。"
+      ],
+      "path": "decoder/src/direct24_kv10/host/driver.h",
+      "line": 178,
+      "step": 28
+    }
+  ]
+}

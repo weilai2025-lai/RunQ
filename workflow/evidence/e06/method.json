@@ -1,0 +1,29 @@
+{
+  "generation_settings": {
+    "steps": 256,
+    "steps_semantics": "total prompt plus decode positions, not max_new_tokens",
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 1,
+    "context_cap": 4096,
+    "timeout_seconds": 180,
+    "system_prompt": "You are a helpful assistant. Answer clearly and briefly.",
+    "environment": {
+      "OMP_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "LC_ALL": "C"
+    }
+  },
+  "numeric_rule": {
+    "kv_outside": 0,
+    "rms_outside": 0,
+    "encoder_outside": 0,
+    "arithmetic_outside": 0,
+    "overflow": 0,
+    "warning_occupancy_pct": 95,
+    "sample_rows": "0, d/2, d-1; all 48 groups in each sampled row",
+    "selection": "Smallest preregistered G passing coefficient audit and complete 12-text teacher-forced numeric checks; no quality-driven tuning"
+  },
+  "scope": "Only Wq/Wk/Wv/W1/W3 group rescaling changes; not fixed-point cross-group sum or output, not RTL timing",
+  "data_limit": "Existing research texts, not independent unseen blind validation"
+}

@@ -1,0 +1,46 @@
+{
+  "protocol_id": "21871ae0f116fcb584ca14d8eab0a2de6caf0d95a605f18a13959e108edadb4a",
+  "bits": 24,
+  "passed": true,
+  "candidates": [
+    {
+      "bits": 16,
+      "passed": false,
+      "outside": 0,
+      "inherited_outside": 0,
+      "tail": 0,
+      "cache_mismatches": 0,
+      "max_abs": 0.0001221299171447754,
+      "mean_abs": 2.7918719706713906e-05,
+      "count": 64770048,
+      "summary_sha256": "085eecb8177bfc14ff196df26d056baf6a27e5b483da9c652fbc7d9dc29a233f"
+    },
+    {
+      "bits": 24,
+      "passed": true,
+      "outside": 0,
+      "inherited_outside": 0,
+      "tail": 0,
+      "cache_mismatches": 0,
+      "max_abs": 9.5367431640625e-07,
+      "mean_abs": 1.0926398767429614e-07,
+      "count": 64770048,
+      "summary_sha256": "55ac57f8807a13f8788ea259bc798ac27fe446277af2f3b1b1b38496946e3b9b"
+    },
+    {
+      "bits": 32,
+      "passed": true,
+      "outside": 0,
+      "inherited_outside": 0,
+      "tail": 0,
+      "cache_mismatches": 0,
+      "max_abs": 9.5367431640625e-07,
+      "mean_abs": 2.5670043894119203e-09,
+      "count": 64770048,
+      "summary_sha256": "0a92dfc4f0e243f49b9fbc49c8ac9f95724a6311d405df808cf6cf3fe6d54d4f"
+    }
+  ],
+  "formats_sha256": "787eb4e5a8d5d8784ff89cd5a7d779f65504f1272aef9892ac3d8d4f37a5ebc4",
+  "candidate_protocol_id": "21871ae0f116fcb584ca14d8eab0a2de6caf0d95a605f18a13959e108edadb4a",
+  "validation": "Exact coefficient equivalence, 36 matching model logit hashes and 20 matching answer IDs."
+}

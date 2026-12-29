@@ -1,0 +1,3 @@
+{
+  "scope": "Classifier input remains final RMSNorm codes; 64-term dot products; U0.B static weight coefficients; full integer sum over48 groups; integer argmax, ties lowest token ID. No nonzero-temperature support."
+}

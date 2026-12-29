@@ -1,0 +1,254 @@
+{
+  "runq_headroom85_sequence.py": {
+    "file": "workflow/recipes/runq_headroom85_sequence.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_headroom85_sequence.py",
+    "original_sha256": "a7c237e61186beb45b1485daad25e15734ddc9cbf34e0b3dee84016250ed0354",
+    "steps": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "runq_kv_recalibration.py": {
+    "file": "workflow/recipes/runq_kv_recalibration.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_kv_recalibration.py",
+    "original_sha256": "a3ab255ec392c627044bda5948be6bb044833d91c77d4517e8ccacafc3bebe4c",
+    "steps": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "runq_rmsnorm_sequence.py": {
+    "file": "workflow/recipes/runq_rmsnorm_sequence.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_rmsnorm_sequence.py",
+    "original_sha256": "377a7e2a7fa34957fc6d1132e5152cc3475d387799c0a643f6cb264c282d8a92",
+    "steps": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "runq_block2_sequence.py": {
+    "file": "workflow/recipes/runq_block2_sequence.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_block2_sequence.py",
+    "original_sha256": "7eb37c3eabcce335c1d33758babd874345d7840c64be1f7a16f9bdab78433c25",
+    "steps": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "runq_fixed_input_encoder.py": {
+    "file": "workflow/recipes/runq_fixed_input_encoder.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_fixed_input_encoder.py",
+    "original_sha256": "cdbf7bb1eb8c717752fe2db8ab63fce1fcf800819a1fee0892da7d66bc81d97f",
+    "steps": [
+      5
+    ]
+  },
+  "runq_combined_scale.py": {
+    "file": "workflow/recipes/runq_combined_scale.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_combined_scale.py",
+    "original_sha256": "51075826a4a2bedab026cc4e11996fbc0f9d39d00f9ecb2d0ec04144befa3e6a",
+    "steps": [
+      6
+    ]
+  },
+  "runq_integer_group_sum.py": {
+    "file": "workflow/recipes/runq_integer_group_sum.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_integer_group_sum.py",
+    "original_sha256": "7d5a76a29af0fdf65a81a521920633cc5b3a638e223a614126db6dbe90dcaea9",
+    "steps": [
+      7
+    ]
+  },
+  "runq_qk_fixed_output.py": {
+    "file": "workflow/recipes/runq_qk_fixed_output.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_qk_fixed_output.py",
+    "original_sha256": "2d0d981253049b7c29d02440e0f857426f1c20124e6836a49ba1574199273ba2",
+    "steps": [
+      8
+    ]
+  },
+  "runq_rope_integer.py": {
+    "file": "workflow/recipes/runq_rope_integer.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_rope_integer.py",
+    "original_sha256": "efe5e4e775fbb8c3814b73ed63e6aed8ffb62a16361cdfe3aa395636065bee4f",
+    "steps": [
+      9
+    ]
+  },
+  "runq_attention_integer.py": {
+    "file": "workflow/recipes/runq_attention_integer.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_attention_integer.py",
+    "original_sha256": "5648708a5f4c711f8d5ff678f1b1a57f0aa30a73d56d228b5bd6f8d5dac3d257",
+    "steps": [
+      10
+    ]
+  },
+  "runq_softmax_integer.py": {
+    "file": "workflow/recipes/runq_softmax_integer.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_softmax_integer.py",
+    "original_sha256": "1c2c3429b7b450bb773891d14df0db290f59ec28798b3b3f7f2dba5986813601",
+    "steps": [
+      11
+    ]
+  },
+  "runq_weighted_v_u032_compare.py": {
+    "file": "workflow/recipes/runq_weighted_v_u032_compare.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_weighted_v_u032_compare.py",
+    "original_sha256": "f1c2de3276fc1113762f2b656fcc41d0dcecaca0bdeb5447b7bba54978ffb9b9",
+    "steps": [
+      12
+    ]
+  },
+  "runq_weighted_v_integer.py": {
+    "file": "workflow/recipes/runq_weighted_v_integer.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_weighted_v_integer.py",
+    "original_sha256": "69e8f4c68e92209beb8fe0f7b8af4ac718d1b6eb7d3a7f1a3e51e0f76e4d0258",
+    "steps": [
+      12
+    ]
+  },
+  "runq_wo_static.py": {
+    "file": "workflow/recipes/runq_wo_static.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_wo_static.py",
+    "original_sha256": "f868cc1967a1c46be0f7c1b798aeb9c2477fc6aa84dba49f5fa36ebcf93eab1e",
+    "steps": [
+      13
+    ]
+  },
+  "runq_wo_direct24.py": {
+    "file": "workflow/recipes/runq_wo_direct24.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_wo_direct24.py",
+    "original_sha256": "a04cd4495aebd835da3c28c8482a897508b4f96be9febf4e129aca725e61820f",
+    "steps": [
+      13
+    ]
+  },
+  "runq_wo_fixed14_width.py": {
+    "file": "workflow/recipes/runq_wo_fixed14_width.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_wo_fixed14_width.py",
+    "original_sha256": "1488bf8e0f1067c9ab9f29338bf4e2260cbeb627f71f065078750a9083a168d1",
+    "steps": [
+      14
+    ]
+  },
+  "runq_residual15.py": {
+    "file": "workflow/recipes/runq_residual15.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_residual15.py",
+    "original_sha256": "24d9c94c857de2588c6ec80aec2c1fdbf119ca551c5fe67d5fcda52be1546c1b",
+    "steps": [
+      15
+    ]
+  },
+  "runq_ffn_h17.py": {
+    "file": "workflow/recipes/runq_ffn_h17.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_ffn_h17.py",
+    "original_sha256": "5afa70f6f60500df0899ba6a9a1582078c4c304a21b95e6ee3276ebf8977fc13",
+    "steps": [
+      17
+    ]
+  },
+  "runq_ffn18.py": {
+    "file": "workflow/recipes/runq_ffn18.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_ffn18.py",
+    "original_sha256": "3ffffc9f46a771783e8c5c57f25da5e6f727ece7ce1b43a1accc980046cd7cf2",
+    "steps": [
+      18
+    ]
+  },
+  "runq_silu19.py": {
+    "file": "workflow/recipes/runq_silu19.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_silu19.py",
+    "original_sha256": "fa88026171e360d33233883546b4eab52beac233ecde53dab018c638f6ea6374",
+    "steps": [
+      19
+    ]
+  },
+  "runq_w2_20.py": {
+    "file": "workflow/recipes/runq_w2_20.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_w2_20.py",
+    "original_sha256": "84ea7f873111e1ba0d54616d3e3ca6c8f8292f1cd9f340670a028848a567e3f1",
+    "steps": [
+      20
+    ]
+  },
+  "runq_residual21.py": {
+    "file": "workflow/recipes/runq_residual21.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_residual21.py",
+    "original_sha256": "a7b88d7d19b08a9852c8be309d6e1017f657227714207f0c3eb8769c59ddf3a5",
+    "steps": [
+      21
+    ]
+  },
+  "runq_residual22.py": {
+    "file": "workflow/recipes/runq_residual22.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_residual22.py",
+    "original_sha256": "121fb2e2febbce554d71a715b121b538166dd5f65bcec7948d0644a6a471f4ee",
+    "steps": [
+      22
+    ]
+  },
+  "runq_interlayer23.py": {
+    "file": "workflow/recipes/runq_interlayer23.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_interlayer23.py",
+    "original_sha256": "36e5c96453e67c5099d61e88975d2197a1a7634ef35c7aaa37b215f8c0dce8c3",
+    "steps": [
+      23
+    ]
+  },
+  "runq_kv24_width_sweep.py": {
+    "file": "workflow/recipes/runq_kv24_width_sweep.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_kv24_width_sweep.py",
+    "original_sha256": "274551084a9c675e1a26a898cfb6884fb847de99e1f8fb58eb280489e5e110bf",
+    "steps": [
+      24
+    ]
+  },
+  "runq_final_rmsnorm25.py": {
+    "file": "workflow/recipes/runq_final_rmsnorm25.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_final_rmsnorm25.py",
+    "original_sha256": "08a2a4dc95ac91ca59685aa3ba0d5fc3cedd692f5d26e1aed8e4674de3f22645",
+    "steps": [
+      25
+    ]
+  },
+  "runq_classifier26.py": {
+    "file": "workflow/recipes/runq_classifier26.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_classifier26.py",
+    "original_sha256": "b22975d8628ef8a3da67383c87eeff825ea794c44883fc1d8f27d5ab47e1f5eb",
+    "steps": [
+      26
+    ]
+  },
+  "runq_kv_cache27.py": {
+    "file": "workflow/recipes/runq_kv_cache27.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_kv_cache27.py",
+    "original_sha256": "fa6ca9186af8071176e185348736fe5dfa9205ae40ce41b25a55fb49a033fcda",
+    "steps": [
+      27
+    ]
+  },
+  "score_v2.py": {
+    "file": "workflow/recipes/score_v2.py.txt",
+    "original": "tools/runq_precision_experiments/long_context28/score_v2.py",
+    "original_sha256": "ef3cda07533641dbfb16ff4b4644a80bf2c86ad53b25649caf1a5e9430f8d843",
+    "steps": [
+      28
+    ]
+  },
+  "runq_embedding16.py": {
+    "file": "workflow/recipes/runq_embedding16.py.txt",
+    "steps": [
+      16
+    ],
+    "original": "tools/runq_precision_experiments/scripts/runq_embedding16.py",
+    "original_sha256": "1a897faa2cd070c1dc9c21ee00400b1290a16e0e963906fada34e77671d081a5"
+  }
+}

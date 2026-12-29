@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Compare an independent U0.32 V-scale candidate against frozen experiment 12."""
+import hashlib
+import json
+import subprocess
+import time
+from pathlib import Path
+
+import runq_weighted_v_integer as base
+
+OUT = base.ENGINE / 'runs/weighted_v_u032_20261101'
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def save_new(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    content = json.dumps(data, ensure_ascii=False, indent=2) + '\n'
+    if path.exists():
+        assert path.read_text() == content, f'refusing to overwrite {path}'
+    else:
+        path.write_text(content)
+
+
+def main():
+    base.validate()
+    p, pid = base.load(True)
+    formats = base.read(base.RUN / 'parameters/formats.json')
+    OUT.mkdir(parents=True, exist_ok=True)
+    parameters, comparisons = {}, []
+    for bits in base.CANDIDATES:
+        rows = formats['tables'][str(bits)]['rows']
+        lines = ['layer,fraction,scale_fraction,factor,scale']
+        for r in rows:
+            old_f, old_c = r['scale_fraction'], r['factor']
+            assert old_f >= 32 and old_c % (1 << (old_f - 32)) == 0
+            c = old_c >> (old_f - 32)
+            assert 0 < c < (1 << 32) and c / 2**32 == r['scale']
+            assert old_c == c << (old_f - 32)
+            lines.append(f'{r["layer"]},{r["fraction"]},32,{c},{r["scale"]:.17g}')
+            comparisons.append(dict(bits=bits, layer=r['layer'], original_fraction=old_f,
+                                    original_factor=old_c, factor=c, scale=r['scale']))
+        path = OUT / f'b{bits}.csv'
+        content = '\n'.join(lines) + '\n'
+        if path.exists(): assert path.read_text() == content
+        else: path.write_text(content)
+        parameters[str(bits)] = dict(path=str(path), sha256=sha(path))
+    protocol = dict(source_protocol_id=pid, original_selection_sha256=sha(base.selection_path()),
+                    candidate='V scale unsigned 32-bit, 32 fractional bits; unchanged output formats',
+                    formats=parameters, comparisons=comparisons,
+                    proof='old_factor=new_factor*2^(old_fraction-32); product and rounding shift scale by the same power of two, including signed ties-away rounding',
+                    protected=True, thresholds=p['limits'], quality_rule=p['quality_rule'])
+    save_new(OUT/'protocol.json', protocol)
+    for bits in base.CANDIDATES:
+        env = base.environment(bits)
+        env['RUNQ_WEIGHTED_V_TABLE'] = parameters[str(bits)]['path']
+        for i, prompt in enumerate(p['numeric_prompts'], 1):
+            path = OUT / f'numeric/b{bits}/{prompt["id"]}.json'
+            if path.exists():
+                rec = base.read(path)
+            else:
+                argv = base.command(p, 'numeric') + ['-m', 'kvprofile', '-n', '4096', '-i', prompt['text']]
+                start = time.monotonic()
+                r = subprocess.run(argv, env=env, input=b'', capture_output=True, timeout=1800, check=True)
+                fields = dict(x.split('=') for x in r.stdout.decode().strip().split()[1:])
+                old = base.read(base.RUN/f'numeric/b{bits}'/(prompt['id']+'.json'))
+                rec = dict(bits=bits, prompt_id=prompt['id'], argv=argv, tokens=int(fields['tokens']),
+                           processed=int(fields['processed']), logits_hash=fields['logits_hash'],
+                           original_logits_hash=old['logits_hash'], identical=fields['logits_hash']==old['logits_hash'],
+                           returncode=r.returncode, stderr=r.stderr.decode(errors='replace'), elapsed_seconds=round(time.monotonic()-start,3))
+                save_new(path, rec)
+            assert rec['identical'] and rec['tokens']==rec['processed']
+            print(f'U0.32 numeric {bits}-bit {i}/12 {prompt["id"]}: identical', flush=True)
+    bits = base.read(base.selection_path())['bits']; env = base.environment(bits)
+    env['RUNQ_WEIGHTED_V_TABLE'] = parameters[str(bits)]['path']
+    settings = p['generation_settings']
+    for i, prompt in enumerate(p['quality_prompts'], 1):
+        path = OUT/'answers'/(prompt['id']+'.json')
+        if path.exists(): rec=base.read(path)
+        else:
+            argv = base.command(p, 'runq') + ['-m','chat','-n',str(settings['steps']),'-t',str(settings['temperature']),'-p',str(settings['top_p']),'-s',str(settings['seed']),'-y',settings['system_prompt'],'-i',prompt['en']]
+            start=time.monotonic();r=subprocess.run(argv,env=env,input='\n',text=True,errors='replace',capture_output=True,timeout=900)
+            response=base.frozen.clean_response(r.stdout,prompt['en'])
+            old=base.read(base.RUN/'answers'/(prompt['id']+'.json'))
+            answer_id=base.frozen.answer_id(prompt['en'],response,r.returncode)
+            rec=dict(case_id=prompt['id'],prompt=prompt['en'],argv=argv,returncode=r.returncode,
+                     stdout=r.stdout,stderr=r.stderr,response=response,answer_id=answer_id,
+                     original_answer_id=old['answer_id'],identical=answer_id==old['answer_id'],elapsed_seconds=round(time.monotonic()-start,3))
+            save_new(path,rec)
+        assert rec['returncode']==0 and rec['identical']
+        print(f'U0.32 quality {i}/20 {prompt["id"]}: identical',flush=True)
+    base.validate()
+    save_new(OUT/'result.json',dict(source_protocol_id=pid, parameter_sha256={k:v['sha256'] for k,v in parameters.items()},
+              exact_scale_layers=28,exact_integer_equivalence=True,numeric_cases=36,identical_logits=36,
+              quality_cases=20,identical_answer_ids=20,source_review_sha256=sha(base.RUN/'review/summary.json'),passed=True))
+    print('U0.32 comparison complete: exact scale, 36 logits and 20 answer IDs match',flush=True)
+
+
+if __name__ == '__main__':
+    main()

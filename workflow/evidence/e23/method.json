@@ -1,0 +1,6 @@
+{
+  "scope": "27 inter-layer boundaries: Layer0->1 through Layer26->27. Preserve signed40 second-residual code and fractional count; independently align to next Attention RMSNorm signed16 and next first-residual signed40. Layer0 embedding, all operator formats and final Layer27-to-final-RMSNorm FP32 interface remain unchanged.",
+  "selection": "Single controlled candidate, no parameter search: retain Experiment22 40-bit formats with inherited calibration margin1.25 and verify range headroom on current calibration. New signed40 handoff clips, skip-read mismatches and residual operand/output clips must be zero on numerical validation. Existing RMSNorm16 receiver and other upstream failures are measured separately; no whole-model range acceptance.",
+  "rounding": "Nearest integer with ties away from zero, signed bounds checked after alignment, saturation with counted events. Both consumers read the same source, never RMSNorm16->residual. Fractional grids are static per layer; no dynamic scale.",
+  "limits": "Known receiver and other inherited saturation stays visible. Numerical texts are teacher-forced with no generated answers. Quality counters cover all256 total steps; scoring covers the first assistant answer. No4096-token claim. Old artifacts and accepted-baseline pointer are unchanged."
+}

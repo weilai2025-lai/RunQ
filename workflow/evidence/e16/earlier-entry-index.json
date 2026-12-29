@@ -1,0 +1,170 @@
+{
+  "evidence": [
+    {
+      "role": "static",
+      "file": "workflow/evidence/e16/static.json",
+      "original": "output/runq_entry16_20261103/summary/static.json",
+      "original_sha256": "d21b57b67370ff45bfb0574dcbe738509769b2216da48eaa840d393653ac758f"
+    },
+    {
+      "role": "direct24",
+      "file": "workflow/evidence/e16/direct24.json",
+      "original": "output/runq_entry16_20261103/summary/direct24.json",
+      "original_sha256": "129219ffe0d9d701900ade99bd9a82ebfd8bf46b5f4abb83bf77ab66c0e16e56"
+    }
+  ],
+  "recipe": {
+    "file": "workflow/recipes/runq_entry16.py.txt",
+    "original": "tools/runq_precision_experiments/scripts/runq_entry16.py",
+    "original_sha256": "fd1acfb69e866c92c60685212dfc94f033b9fb157c926d4f2984a2763db6b047",
+    "steps": [
+      16
+    ]
+  },
+  "plans": {
+    "e16_static": {
+      "step": 16,
+      "branch": "static",
+      "cache": 8,
+      "parent": "e15_static",
+      "kernel": "e16_static",
+      "args": {
+        "-z": "model/tokenizer.bin",
+        "-b": "8",
+        "-g": "workflow/inputs/fd143037881f-kv_margin_1.40.csv",
+        "-c": "decoder/params/shared/rms.csv",
+        "-I": "decoder/params/shared/rms_integer.csv",
+        "-u": "decoder/params/shared/qkv.csv",
+        "-U": "decoder/params/shared/ffn.csv",
+        "-m": "chat",
+        "-n": "256",
+        "-t": "0",
+        "-p": "1",
+        "-s": "1",
+        "-y": "You are a helpful assistant. Answer clearly and briefly.",
+        "-i": "@PROMPT@"
+      },
+      "env": {
+        "RUNQ_FIXED_ENCODER_TABLE": "decoder/params/shared/input_reciprocal.csv",
+        "RUNQ_COMBINED_FRACTIONAL": "32",
+        "RUNQ_QK_BITS": "16",
+        "RUNQ_QK_TABLE": "decoder/params/shared/qk.csv",
+        "RUNQ_ROPE_BITS": "32",
+        "RUNQ_ROPE_LUT": "workflow/inputs/a562921332be-coefficients_b32.bin",
+        "RUNQ_ATTENTION_INTEGER_BITS": "24",
+        "RUNQ_ATTENTION_INTEGER_TABLE": "decoder/params/kv8/attention.csv",
+        "RUNQ_SOFTMAX_INTEGER_BITS": "10",
+        "RUNQ_SOFTMAX_INTEGER_TABLE": "decoder/params/shared/softmax.bin",
+        "RUNQ_WEIGHTED_V_BITS": "24",
+        "RUNQ_WEIGHTED_V_TABLE": "decoder/params/kv8/weighted_v.csv",
+        "RUNQ_WO_STATIC_TABLE": "decoder/params/shared/wo_reciprocal.csv",
+        "RUNQ_WO14_MODE": "static",
+        "RUNQ_WO14_TABLE": "decoder/params/static/wo.bin",
+        "RUNQ_RES15_FORMAT": "decoder/params/shared/attention_residual.txt"
+      },
+      "command_sample_sha256": "8a686d78d262c7b717b6a70031da20662e38ddecb51ee85dfa0a0fa6919d9181",
+      "review": "workflow/short/e16_static.json",
+      "provenance": "output/runq_entry16_20261103/snapshot/static/source.c",
+      "numeric_kernel": "e16_static-numerical",
+      "probes": [
+        "RUNQ_ENTRY16_STATS"
+      ]
+    },
+    "e16_direct24": {
+      "step": 16,
+      "branch": "direct24",
+      "cache": 8,
+      "parent": "e15_direct24",
+      "kernel": "e16_direct24",
+      "args": {
+        "-z": "model/tokenizer.bin",
+        "-b": "8",
+        "-g": "workflow/inputs/fd143037881f-kv_margin_1.40.csv",
+        "-c": "decoder/params/shared/rms.csv",
+        "-I": "decoder/params/shared/rms_integer.csv",
+        "-u": "decoder/params/shared/qkv.csv",
+        "-U": "decoder/params/shared/ffn.csv",
+        "-m": "chat",
+        "-n": "256",
+        "-t": "0",
+        "-p": "1",
+        "-s": "1",
+        "-y": "You are a helpful assistant. Answer clearly and briefly.",
+        "-i": "@PROMPT@"
+      },
+      "env": {
+        "RUNQ_FIXED_ENCODER_TABLE": "decoder/params/shared/input_reciprocal.csv",
+        "RUNQ_COMBINED_FRACTIONAL": "32",
+        "RUNQ_QK_BITS": "16",
+        "RUNQ_QK_TABLE": "decoder/params/shared/qk.csv",
+        "RUNQ_ROPE_BITS": "32",
+        "RUNQ_ROPE_LUT": "workflow/inputs/a562921332be-coefficients_b32.bin",
+        "RUNQ_ATTENTION_INTEGER_BITS": "24",
+        "RUNQ_ATTENTION_INTEGER_TABLE": "decoder/params/kv8/attention.csv",
+        "RUNQ_SOFTMAX_INTEGER_BITS": "10",
+        "RUNQ_SOFTMAX_INTEGER_TABLE": "decoder/params/shared/softmax.bin",
+        "RUNQ_WEIGHTED_V_BITS": "24",
+        "RUNQ_WEIGHTED_V_TABLE": "decoder/params/kv8/weighted_v.csv",
+        "RUNQ_WO_STATIC_TABLE": "decoder/params/shared/wo_reciprocal.csv",
+        "RUNQ_WO14_MODE": "direct24",
+        "RUNQ_WO14_TABLE": "decoder/params/direct24/wo.bin",
+        "RUNQ_RES15_FORMAT": "decoder/params/shared/attention_residual.txt"
+      },
+      "command_sample_sha256": "2abaf68e7b2661fda0387cd9e69107ea506ec6c318fa5443ac25b13af598c57f",
+      "review": "workflow/short/e16_direct24.json",
+      "provenance": "output/runq_entry16_20261103/snapshot/direct24/source.c",
+      "numeric_kernel": "e16_direct24-numerical",
+      "probes": [
+        "RUNQ_ENTRY16_STATS"
+      ]
+    }
+  },
+  "earlier_note": {
+    "step": 16,
+    "title": [
+      "Enter the FFN without a conversion",
+      "直接接入前饋正規化"
+    ],
+    "flow": [
+      "h",
+      "requantize",
+      "FFN norm"
+    ],
+    "file": "ffn_h17.h",
+    "symbol": "h17_first",
+    "problem": [
+      "Even an integer residual can leave a floating-point gap if the next normalizer reads a reconstructed value.",
+      "前級即使已用整數完成相加，後級若讀取還原過的浮點數，兩者之間仍留有浮點轉換。"
+    ],
+    "decision": [
+      "Align the first residual code directly to the FFN normalization format. Compare entry codes, not only reconstructed decimal values. The later consolidated implementation is in h17_first.",
+      "直接把第一次殘差的編碼對齊到前饋正規化入口。當時比較的是入口編碼，並非只看小數值。整合後可沿 h17_first 追蹤。"
+    ],
+    "next": [
+      "One consumer needs a narrow grid; the skip connection still needs the retained value.",
+      "正規化需要較窄的格式，另一條殘差支路仍需要保留較完整的值。"
+    ],
+    "hardware": [
+      "Fork the data only after acceptance. Do not overwrite the skip register with the narrowed normalizer input.",
+      "資料被接收後才分流。不能用縮窄過的正規化輸入覆蓋殘差暫存器。"
+    ],
+    "sources": {
+      "static_kv8": {
+        "path": "decoder/src/static_kv8/residual/ffn_h17.h",
+        "line": 29
+      },
+      "static_kv10": {
+        "path": "decoder/src/static_kv10/residual/ffn_h17.h",
+        "line": 29
+      },
+      "direct24_kv8": {
+        "path": "decoder/src/direct24_kv8/residual/ffn_h17.h",
+        "line": 29
+      },
+      "direct24_kv10": {
+        "path": "decoder/src/direct24_kv10/residual/ffn_h17.h",
+        "line": 29
+      }
+    }
+  }
+}

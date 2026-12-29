@@ -1,0 +1,162 @@
+[
+  {
+    "id": "existing_chat_compare_01",
+    "title_en": "Coffee before bedtime",
+    "title_zh": "睡前喝咖啡",
+    "zh": "請用 2 到 3 個完整句子回答下面的日常問題。只寫答案，不要另出題目或加入相關問題。\n\n有些人會避免在睡前喝濃咖啡。\n\n為什麼這通常是個好主意？\n\n合理的回答是：",
+    "en": "Please answer the everyday question below in two or three complete sentences. Write only the answer. Do not add a new problem or related questions.\n\nSome people avoid drinking strong coffee right before bedtime.\n\nWhy is that usually a good idea?\n\nA reasonable answer is:",
+    "sha256": "f39fa3a5089f87abcea21e50b5c657f48a05207fcd1b49fc1a1868570c964df8"
+  },
+  {
+    "id": "existing_chat_compare_02",
+    "title_en": "A meeting and a low battery",
+    "title_zh": "會議前筆電快沒電",
+    "zh": "請針對下面的情境，用 2 到 3 個完整句子提供實用建議。只寫答案，不要另出題目或加入相關問題。\n\n一名學生的線上會議即將開始。筆電電池快沒電了，充電器放在另一個房間。會議開始前，學生仍有足夠時間去拿充電器。\n\n學生應該先做什麼？為什麼？\n\n合理的回答是：",
+    "en": "Please give practical advice for the situation below in two or three complete sentences. Write only the answer. Do not add a new problem or related questions.\n\nA student has an online meeting starting soon. The laptop battery is almost empty, and the charger is in another room. The student still has enough time to get the charger before the meeting begins.\n\nWhat should the student do first, and why?\n\nA reasonable answer is:",
+    "sha256": "737a3319b9031c799434d534375ed487b9ba2218e34e398067fb1bb90ffb9091"
+  },
+  {
+    "id": "existing_chat_compare_03",
+    "title_en": "Leo's lunch budget",
+    "title_zh": "Leo 的午餐預算",
+    "zh": "請逐步解答下面的問題，再用 1 句話給出最後答案。\n\nLeo 有 10 美元的午餐預算。三明治要 6 美元、果汁要 3 美元、蘋果要 2 美元。\n\nLeo 可以在不超出預算的情況下，同時買三明治和果汁嗎？他可以在不超出預算的情況下，把 3 樣都買下來嗎？",
+    "en": "Please solve the following problem step by step, then give the final answer in one sentence.\n\nLeo has 10 dollars for lunch. A sandwich costs 6 dollars, a juice costs 3 dollars, and an apple costs 2 dollars.\n\nCan Leo buy the sandwich and the juice without going over his budget? Can he buy all three items without going over his budget?",
+    "sha256": "cc8faa256785ab81962618b7819566bb9c72222446da466d0409ca65ecefa6f0"
+  },
+  {
+    "id": "eval_existing_style_caffeine",
+    "title_en": "Why avoid strong coffee at bedtime?",
+    "title_zh": "為什麼睡前避免喝濃咖啡？",
+    "zh": "請用 2 個完整句子回答：為什麼有些人會避免在睡前喝濃咖啡？",
+    "en": "Please answer in two complete sentences. Why do some people avoid drinking strong coffee right before bedtime?",
+    "sha256": "27a289bf66388e5514d992a1bd2d91b436e309ff6b1d5df4b6a8424415f25df1"
+  },
+  {
+    "id": "eval_existing_style_charger",
+    "title_en": "What should the student do first?",
+    "title_zh": "學生應該先做什麼？",
+    "zh": "一名學生的線上會議即將開始。筆電電池快沒電了，充電器放在另一個房間。學生仍有足夠時間去拿。學生應該先做什麼？為什麼？",
+    "en": "A student has an online meeting starting soon. The laptop battery is almost empty, and the charger is in another room. The student still has enough time to get it. What should the student do first, and why?",
+    "sha256": "490deef9432fc5bff8bbf32a4a0e7234d504d07218c18d9fa490818c15914dcc"
+  },
+  {
+    "id": "eval_budget_reasoning",
+    "title_en": "Mina's shopping budget",
+    "title_zh": "Mina 的購物預算",
+    "zh": "Mina 有 18 美元。筆記本要 7 美元、一組筆要 6 美元、資料夾要 4 美元。她可以同時買筆記本和那組筆嗎？她可以把 3 樣都買下來嗎？",
+    "en": "Mina has 18 dollars. A notebook costs 7 dollars, a pen set costs 6 dollars, and a folder costs 4 dollars. Can she buy the notebook and pen set? Can she buy all three items?",
+    "sha256": "46eff45ed5de8c7ef74197afd9f4694a36f56be77038a6a273250e3f4056f3c1"
+  },
+  {
+    "id": "eval_math_linear_equation",
+    "title_en": "Solve a linear equation",
+    "title_zh": "解一元一次方程式",
+    "zh": "解出 x：3x + 7 = 31。請列出關鍵步驟，並給出最後的 x 值。",
+    "en": "Solve for x: 3x + 7 = 31. Show the key step and give the final value.",
+    "sha256": "476d1e84ee167d12c1aa3ab9297fb1ebfa875d0c9caa0ec40f2658879a5f9389"
+  },
+  {
+    "id": "eval_math_ratio_recipe",
+    "title_en": "Scale a cookie recipe",
+    "title_zh": "按比例增加餅乾配方",
+    "zh": "一份食譜用 3 杯麵粉製作 12 片餅乾。如果比例不變，製作 20 片餅乾需要幾杯麵粉？",
+    "en": "A recipe uses 3 cups of flour for 12 cookies. How many cups of flour are needed for 20 cookies if the ratio stays the same?",
+    "sha256": "ceeb9526077b09716a32892d9e1b7f589c94e032ea7941a31985bff9a9ee82e8"
+  },
+  {
+    "id": "eval_math_inequality_range",
+    "title_en": "Largest integer under a bound",
+    "title_zh": "符合不等式的最大整數",
+    "zh": "數值 y 必須滿足 2y - 5 < 13。y 最大可以是哪個非負整數？",
+    "en": "A value y must satisfy 2y - 5 < 13. What is the largest whole number y can be?",
+    "sha256": "64847d4c048267e40e757c4adac99c03094e86770e3d2ac8fb0d4af6232368c5"
+  },
+  {
+    "id": "eval_math_unit_conversion",
+    "title_en": "Convert average speed",
+    "title_zh": "平均速度與單位換算",
+    "zh": "一輛車在 3 小時內行駛 150 公里。它的平均時速是多少公里／小時？換算成公尺／秒又是多少？",
+    "en": "A car travels 150 kilometers in 3 hours. What is its average speed in kilometers per hour, and what is that speed in meters per second?",
+    "sha256": "fac33d90c79ccd1d629e8d5330196a352fe3cefeb95f197bef32b52b9c9b8462"
+  },
+  {
+    "id": "eval_math_percentage_discount",
+    "title_en": "A 25% discount",
+    "title_zh": "降價 25% 後的售價",
+    "zh": "一件外套原價 80 美元，現在售價降低 25%。折扣後的售價是多少？",
+    "en": "A jacket costs 80 dollars before a 25 percent discount. What is the sale price?",
+    "sha256": "c8e469e8270f5416446de9aa67391fd8da3c64320640ff1457cc07fc1466a954"
+  },
+  {
+    "id": "eval_math_two_step_word_problem",
+    "title_en": "Students in both clubs",
+    "title_zh": "同時參加兩個社團的人數",
+    "zh": "一個班級有 24 名學生。其中 3/8 參加了機器人社。在參加機器人社的學生中，又有 1/3 同時參加數學社。有多少名學生同時參加這兩個社團？",
+    "en": "A class has 24 students. Three eighths of the students joined the robotics club. Of the students in the robotics club, one third also joined the math club. How many students joined both clubs?",
+    "sha256": "ddd3739916fd0109cda7619f13c0091e8c337033bef14b805afc864693101114"
+  },
+  {
+    "id": "eval_math_average_missing_score",
+    "title_en": "The fourth test score",
+    "title_zh": "第 4 次考試需要幾分？",
+    "zh": "一名學生前 3 次考試的成績分別是 82、91、87 分。若希望 4 次考試平均為 88 分，第 4 次需要考幾分？",
+    "en": "A student has test scores 82, 91, and 87. What score is needed on the fourth test to have an average of 88?",
+    "sha256": "ab694b398377176937e15f6ece52b1282126b61bb93d0e0beffbd5c3f9bd5276"
+  },
+  {
+    "id": "eval_attention_concept",
+    "title_en": "Causality in attention",
+    "title_zh": "Attention 為什麼不能看未來？",
+    "zh": "請解釋：為什麼 autoregressive inference（自回歸推論）的 attention scores，只使用 position 0 到當前 position？回答請聚焦在因果順序，以及遮住未來 token（future-token masking）。",
+    "en": "Explain why attention scores use only positions 0 through the current position during autoregressive inference. Keep the answer focused on causality and future-token masking.",
+    "sha256": "937d7f31c98f05905d0106b2eaedcadbf5d1d53a275bff1d425237e23ab00344"
+  },
+  {
+    "id": "eval_scale_decision",
+    "title_en": "Choosing an int8 scale",
+    "title_zh": "int8 的 scale 為什麼不能隨便選？",
+    "zh": "把 activation 量化成 int8 之前，如果沒有先觀察 activation 的值域，就直接選擇 scale，為什麼有風險？請舉出一種具體可能出錯的情況。",
+    "en": "Before quantizing an activation to int8, why is it risky to choose the scale without profiling the activation range? Give a concrete failure mode.",
+    "sha256": "80f2871c3a84bc60ac9c05dd352fd9661fcbd91b2563da363585b440a3cf858f"
+  },
+  {
+    "id": "eval_fixed_qformat",
+    "title_en": "Choose a signed fixed8 format",
+    "title_zh": "選擇 signed fixed8 格式",
+    "zh": "一種 signed fixed8 格式，需要容納絕對值約達 3.2 的數值。Q1.6 和 Q2.5 哪一個比較合理？為什麼？",
+    "en": "A signed fixed8 format must cover values up to about 3.2 in magnitude. Which is more reasonable, Q1.6 or Q2.5, and why?",
+    "sha256": "728a07a31e92bedf707e91efe904fd14baee0b60e57e2618dd40618fb905277a"
+  },
+  {
+    "id": "eval_structured_judge",
+    "title_en": "Judge a fluent but wrong answer",
+    "title_zh": "回答流暢但算錯，該怎麼判？",
+    "zh": "一個量化模型的回答很流暢，但它在預算問題中說 6 加 3 加 2 等於 10。定性評分時，這應該判通過還是失敗？請給出 1 個判定和 2 個理由。",
+    "en": "A quantized model gives a fluent answer, but in a budget problem it says 6 plus 3 plus 2 equals 10. Should this pass or fail the qualitative judge? Answer with one decision and two reasons.",
+    "sha256": "a70655dabc9e97ea1679145f63ce63d482c5cd2010d8024f8154db1035c8dc86"
+  },
+  {
+    "id": "eval_structured_report",
+    "title_en": "Fields in a fixed-point report",
+    "title_zh": "定點實驗報告需要哪些欄位？",
+    "zh": "請列出定點實驗的 HTML 報告應包含的 4 個欄位。至少要有 1 個與 Q-format 有關的欄位，以及 1 個與 clipping 有關的欄位。",
+    "en": "List four fields that an HTML report should include for a fixed-point experiment. Include at least one field about Q-format and one field about clipping.",
+    "sha256": "bb18648bb0cac31fd94796511e1bd12a400c9cf3596434f98c953cc22b7b1628"
+  },
+  {
+    "id": "eval_long_cache_summary",
+    "title_en": "KV cache versus scratch buffers",
+    "title_zh": "KV cache 與暫存區該怎麼分開測？",
+    "zh": "一份 Transformer 推論 trace 顯示，每產生 1 個 token，每一層都會產生新的 K、V 向量。Trace 也顯示，attention scores 會先寫入暫存 buffer，由 Softmax 在同一塊 buffer 內做正規化，之後再被其他資料覆寫。\n\n工程師想一次量化所有東西來節省記憶體，但審查者指出，KV cache 和 scratch buffers 的資料保留時間不同。審查者認為應先測 KV cache，因為各層的 KV 資料會跨 positions 持續保留。審查者也認為 scratch buffers 應逐個 block 測試，否則發生問題時，就無法追查是 RMSNorm、attention scores、Softmax、weighted sum，還是 SwiGLU 造成的。\n\n請整理審查者的理由，並提出建議的下一步。",
+    "en": "A transformer inference trace shows that each generated token creates new K and V vectors in every layer. The trace also shows that attention scores are written into a temporary buffer, normalized in place by Softmax, and then overwritten later. The engineer wants to reduce memory by quantizing everything at once, but the reviewer argues that the KV cache and scratch buffers have different lifetimes. The reviewer says the KV cache should be tested first because it is persistent across positions and layers. The reviewer also says the scratch buffers should be tested one block at a time, because otherwise a failure could not be traced to RMSNorm, attention scores, Softmax, weighted sum, or SwiGLU. Summarize the reviewer's reasoning and give the recommended next step.",
+    "sha256": "cdaee6ffe82bee7bc14d95a23c6699a431f08395125752f5a9c09008cf30137c"
+  },
+  {
+    "id": "eval_long_experiment_review",
+    "title_en": "Review the experiment procedure",
+    "title_zh": "審查實驗流程",
+    "zh": "請審查以下實驗流程：團隊將使用 instruction-tuned checkpoint，並把 temperature 設為 0。他們會對短、中、長，以及結構化 prompts 收集 profile；依 activation 值域推導整數量化的 scales，並依所需整數範圍選擇定點 Q-formats。每次只加入 1 個新的低精度 block，並將每個 candidate 同時與原本的 FP32 baseline，以及目前已凍結的 baseline 比較。\n\n請寫一份簡短的同意意見，提到 2 個優點、1 個仍存在的風險，以及 1 個應保存原始輸出的理由。",
+    "en": "Review this proposed experiment procedure: The team will use an instruction-tuned checkpoint with temperature zero. They will profile short, medium, long, and structured prompts. They will derive int scales from activation ranges and fixed-point Q formats from required integer range. They will run one new low-precision block at a time, comparing each candidate against both the original fp32 baseline and the current frozen baseline. Write a concise approval review. Mention two strengths, one remaining risk, and one reason the raw outputs should be saved.",
+    "sha256": "1cea4fc3be9e1b0b3fb215c9b5fc6c58aae6f05238271c38dc5cd30faf4ecebd"
+  }
+]

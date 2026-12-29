@@ -1,0 +1,5 @@
+{
+  "selection": "Choose the smallest 40/48-bit candidate with zero first/second residual operand and output clips on calibration and independently propagated numerical validation, covering 1.25 times calibration peak, and local mean/max absolute error <= 1e-5/1e-4 at each residual. Freeze before quality. Wider receiver failures remain separate and prevent claiming a full range pass.",
+  "scope": "Both residuals in all28 layers. Layer0 embedding integer product feeds the wide skip without an int32 intermediate. FFN RMSNorm still receives its existing signed16 grid. W2 upstream format is unchanged. Completed second residual still reconstructs FP32 for unchanged next-layer/final-RMSNorm entry.",
+  "limits": "No4096-token qualification. No claim that wider residuals repair inherited W2, RMSNorm or LUT range failures. Old data and accepted-baseline pointer remain unchanged."
+}

@@ -1,0 +1,298 @@
+#!/usr/bin/env python3
+"""Experiment 07: sum 48 fixed-point products before the FP32 boundary."""
+import argparse
+import math
+from pathlib import Path
+import shutil
+import subprocess
+import time
+
+import runq_combined_scale as previous
+import runq_combined_scale_full_rows as full_rows
+import runq_attention_review_revision as revision
+
+ROOT, ENGINE = previous.ROOT, previous.ENGINE
+RUN = ENGINE / 'runs/integer_group_sum_20261007'
+DEST = ROOT / 'docs_studies/runq_integer_group_sum_20261007'
+read, save, relative, frozen = previous.read, previous.save, previous.relative, previous.frozen
+OUTPUT_ROWS = full_rows.OUTPUT_ROWS
+
+
+def instrument(source):
+    replace = previous.previous.replace_once
+    source = replace(source, '#include "combined_scale.h"',
+                     '#include "combined_scale.h"\n#include "integer_group_sum.h"')
+    source = replace(source, '  combined_prepare(&transformer);',
+                     '  combined_prepare(&transformer);\n  integer_group_prepare(&transformer);')
+    if source.count('combined_matmul(') != 5:
+        raise ValueError('Expected exactly the five frozen projections')
+    return source.replace('combined_matmul(', 'integer_group_matmul(')
+
+
+def prepare():
+    if (RUN / 'manifest.json').exists():
+        load(model=True)
+        return
+    previous.validate()
+    revision.validate()
+    parent, pid = previous.load(model=True)
+    selected = read(previous.RUN / 'selection.json')
+    if not selected['passed'] or selected['fractional'] != 32:
+        raise ValueError('Expected the selected U0.32 coefficients')
+    audit = read(previous.RUN / 'audit/f32.json')
+    maximum_code = max(r['max_code'] for r in audit['rows'])
+    bound = 48 * 64 * 127 * 128 * maximum_code
+    if bound > (1 << 63) - 1:
+        raise ValueError('64-bit accumulator is insufficient')
+    snapshot = RUN / 'snapshot'
+    snapshot.mkdir(parents=True, exist_ok=True)
+    for file in (previous.RUN / 'snapshot').iterdir():
+        if file.suffix == '.h' or file.name in ('criteria.json', 'rubric.md'):
+            shutil.copy2(file, snapshot / file.name)
+    for name in ('integer_group_sum.h', 'combined_scale_full_rows.h'):
+        shutil.copy2(ENGINE / 'src' / name, snapshot / name)
+    shutil.copy2(__file__, snapshot / 'runner.py')
+    builds = []
+    for index, kind in enumerate(('source', 'observed', 'numeric')):
+        (snapshot / (kind + '.c')).write_text(instrument((previous.RUN / 'snapshot' / (kind + '.c')).read_text()))
+        command = list(parent['builds'][index])
+        command[command.index(str(previous.RUN / 'snapshot' / (kind + '.c')))] = str(snapshot / (kind + '.c'))
+        command[command.index('-o') + 1] = str(snapshot / ('runq' if kind == 'source' else kind))
+        result = subprocess.run(command, capture_output=True)
+        (snapshot / (kind + '_build.log')).write_bytes(result.stdout + result.stderr)
+        result.check_returncode()
+        builds.append(command)
+    protected = {}
+    for folder in (previous.RUN, previous.DEST):
+        for file in folder.rglob('*'):
+            if file.is_file():
+                protected[relative(file)] = frozen.sha(file)
+    pointer = ENGINE / 'active_implementation_baseline.json'
+    protected[relative(pointer)] = frozen.sha(pointer)
+    review_path = revision.review_path(previous.RUN / 'review/summary.json')
+    p = dict(schema=1, adjacent_protocol_id=pid, adjacent_run=relative(previous.RUN),
+        adjacent_review=relative(review_path), adjacent_review_sha256=frozen.sha(review_path),
+        model_inputs=parent['model_inputs'], libraries=parent['libraries'],
+        inherited_parameters=parent['inherited_parameters'], inherited_encoder=parent['inherited_encoder'],
+        generation_settings=parent['generation_settings'], quality_prompts=parent['quality_prompts'],
+        numeric_prompts=parent['numeric_prompts'], output_rows=OUTPUT_ROWS, layers=28, groups_per_row=48,
+        selected_coefficients=dict(path=relative(previous.RUN / 'audit/f32.json'),
+            sha256=frozen.sha(previous.RUN / 'audit/f32.json'), fractional=32, max_code=maximum_code),
+        storage=dict(group_sum_bits=32, product_bits=64, total_bits=64, fractional=32,
+            group_sum_bound=64 * 127 * 128, product_bound=64 * 127 * 128 * maximum_code,
+            total_bound=bound, input_code_range=[-127,127], weight_code_range=[-128,127]),
+        operator_rule='int32 group_sum times U0.32 coefficient; sum 48 signed int64 products; ldexpf((float)total,-32) once per output row',
+        numeric_rule=dict(range_violations=0, observer_equal=True, coverage='all rows, groups, layers and tokens',
+            local_comparison='Both accumulation methods on the same actual 07-path int8 inputs and coefficients',
+            full_model_comparison='07 propagates its own states; compare full logits fingerprints with saved 06 records'),
+        quality_rule=dict(rubric='content-first-v2', rating_revision=revision.VERSION,
+            min_retention_pct=80, baseline_regenerated=False, method='Model-assisted full-response review; not independent blind review'),
+        output_estimate_bytes=80000000, policy=relative(ROOT / 'docs_studies/RUNQ_INTEGER_GROUP_SUM_EXPERIMENT_07.md'),
+        snapshots={relative(f):frozen.sha(f) for f in snapshot.iterdir() if f.is_file()},
+        helpers={relative(Path(frozen.__file__)):frozen.sha(Path(frozen.__file__))},
+        builds=builds, protected=protected, adoption='not promoted')
+    save(RUN / 'protocol.json', p)
+    save(RUN / 'manifest.json', dict(protocol_id=frozen.digest(p), adoption='not promoted'))
+    print('Prepared 07: conservative |S| bound ' + str(bound), flush=True)
+
+
+def load(model=False):
+    p, manifest = read(RUN / 'protocol.json'), read(RUN / 'manifest.json')
+    if frozen.digest(p) != manifest['protocol_id']:
+        raise ValueError('07 protocol drift')
+    for path, digest in {**p['snapshots'], **p['helpers']}.items():
+        if frozen.sha(ROOT / path) != digest:
+            raise ValueError('07 snapshot drift: ' + path)
+    if model:
+        for item in {**p['model_inputs'], **p['libraries']}.values():
+            if frozen.sha(ROOT / item['path']) != item['sha256']:
+                raise ValueError('Model/runtime drift')
+        for path, digest in p['inherited_parameters'].items():
+            if frozen.sha(ROOT / path) != digest:
+                raise ValueError('Inherited parameter drift')
+        encoder = p['inherited_encoder']
+        if frozen.sha(ROOT / encoder['coefficient_table']) != encoder['coefficient_table_sha256']:
+            raise ValueError('Inherited encoder coefficient drift')
+    if frozen.sha(ROOT / p['selected_coefficients']['path']) != p['selected_coefficients']['sha256']:
+        raise ValueError('Inherited combined coefficient drift')
+    if frozen.sha(ROOT / p['adjacent_review']) != p['adjacent_review_sha256']:
+        raise ValueError('Adjacent review drift')
+    return p, manifest['protocol_id']
+
+
+def environment():
+    parent, _ = previous.load()
+    env = previous.environment(parent, 32)
+    for key in ('RUNQ_COMBINED_OUTPUT', 'RUNQ_INTEGER_GROUP_OUTPUT'):
+        env.pop(key, None)
+    return env
+
+
+def command(p, kind):
+    parent, _ = previous.load()
+    return [str(RUN / 'snapshot' / kind), *previous.command(parent, kind)[1:]]
+
+
+def check_record(r, prompt, p, pid):
+    if r['protocol_id'] != pid or r['prompt_id'] != prompt['id'] or not r['observer_equal']:
+        raise ValueError('Numeric record drift')
+    expected_argv = command(p, 'observed') + ['-m', 'kvprofile', '-n', '4096', '-i', prompt['text']]
+    adjacent = read(previous.RUN / 'numeric/f32/validation' / (prompt['id'] + '.json'))
+    if r['argv'] != expected_argv or adjacent['protocol_id'] != p['adjacent_protocol_id']:
+        raise ValueError('Numeric execution identity drift')
+    if r['adjacent_logits_hash'] != adjacent['logits_hash'] or r['same_logits_hash'] != (r['logits_hash'] == adjacent['logits_hash']):
+        raise ValueError('Full-model comparison identity drift')
+    audit = read(ROOT / p['selected_coefficients']['path'])['rows']
+    if len(r['integer']['rows']) != 140:
+        raise ValueError('Missing projection statistics')
+    for row, inherited in zip(r['integer']['rows'], audit):
+        for key in ('layer','projection','code_hash','coefficients','max_code','input_scale'):
+            if row[key] != inherited[key]:
+                raise ValueError('Coefficient identity changed')
+        count = r['tokens'] * OUTPUT_ROWS[row['projection']]
+        if row['outputs'] != count or row['groups'] != 48 * count or row['tokens'] != r['tokens']:
+            raise ValueError('Incomplete all-row coverage')
+        full_rows.check_distribution(row['output_error_distribution'], count)
+        if max(abs(row['min_total']), abs(row['max_total'])) > row['max_prefix']:
+            raise ValueError('Final total exceeds observed prefix range')
+        for key, maximum in (('max_group_sum','group_sum_bound'),('max_product','product_bound'),('max_prefix','total_bound')):
+            if row[key] > p['storage'][maximum]:
+                raise ValueError('Observed value exceeds proven storage bound')
+        example = row['example']
+        if len(example['groups']) != 48 or sum(g['product'] for g in example['groups']) != example['total']:
+            raise ValueError('Incomplete 48-group example')
+        if any(g['product'] != g['group_sum'] * g['coefficient_code'] for g in example['groups']):
+            raise ValueError('Example product mismatch')
+
+
+def aggregate(records, p, pid):
+    result = previous.previous.aggregate(records)
+    rows = []
+    for index in range(140):
+        parts = [r['integer']['rows'][index] for r in records]
+        row = dict(parts[0])
+        for key in ('tokens','groups','outputs'):
+            row[key] = sum(r[key] for r in parts)
+        for key in ('max_group_sum','max_product','max_prefix','max_total'):
+            row[key] = max(r[key] for r in parts)
+        row['min_total'] = min(r['min_total'] for r in parts)
+        distributions = [r['output_error_distribution'] for r in parts]
+        d = dict(distributions[0])
+        for key in ('count','zero','sum_abs','sum_squares'):
+            d[key] = sum(r[key] for r in distributions)
+        d['bins'] = [sum(r['bins'][i] for r in distributions) for i in range(full_rows.BIN_COUNT)]
+        winner = max(range(len(parts)), key=lambda i: distributions[i]['max_abs'])
+        d['max_abs'] = distributions[winner]['max_abs']
+        d['maximum'] = dict(distributions[winner]['maximum'], prompt_id=records[winner]['prompt_id'])
+        d['mean_abs'] = d['sum_abs'] / d['count']
+        d['rmse'] = math.sqrt(d['sum_squares'] / d['count'])
+        full_rows.check_distribution(d, d['count'])
+        row['output_error_distribution'] = d
+        row['example'] = dict(row['example'], prompt_id=records[0]['prompt_id'])
+        rows.append(row)
+    result.update(protocol_id=pid, integer=rows, tokens=sum(r['tokens'] for r in records),
+        groups=sum(r['groups'] for r in rows), outputs=sum(r['outputs'] for r in rows),
+        same_logits_hash=sum(r['same_logits_hash'] for r in records),
+        observer_equal=True, measured_seconds=sum(r['measured_seconds'] for r in records))
+    if result['groups'] != result['tokens'] * 28901376 or result['outputs'] != result['tokens'] * 602112:
+        raise ValueError('Whole-model counts differ')
+    return result
+
+
+def numeric(limit=None):
+    p, pid = load(model=True)
+    records = []
+    for index, prompt in enumerate(p['numeric_prompts'][:limit], 1):
+        path = RUN / 'numeric' / (prompt['id'] + '.json')
+        if path.exists():
+            record = read(path)
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = {k:path.with_suffix('.'+k+'.tmp.json') for k in ('kv','rms','bridge','encoder','integer')}
+            argv = command(p,'observed') + ['-m','kvprofile','-n','4096','-i',prompt['text']]
+            env = environment()
+            for key, variable in [('kv','RUNQ_KV_RECALIBRATION_OUTPUT'),('rms','RUNQ_RMS_SEQUENCE_OUTPUT'),
+                ('bridge','RUNQ_BLOCK2_SEQUENCE_OUTPUT'),('encoder','RUNQ_FIXED_ENCODER_OUTPUT'),('integer','RUNQ_INTEGER_GROUP_OUTPUT')]:
+                env[variable] = str(tmp[key])
+            started = time.monotonic()
+            run = subprocess.run(argv, env=env, input=b'', capture_output=True, check=True, timeout=1800)
+            measured = time.monotonic() - started
+            control = subprocess.run([str(RUN/'snapshot/numeric'), *argv[1:]],env=environment(),input=b'',capture_output=True,check=True,timeout=900)
+            if run.stdout != control.stdout:
+                raise ValueError('Instrumentation changes candidate output')
+            fields = dict(item.split('=') for item in run.stdout.decode().strip().split()[1:])
+            if fields['tokens'] != fields['processed']:
+                raise ValueError('Incomplete prompt')
+            baseline = read(previous.RUN/'numeric/f32/validation'/(prompt['id']+'.json'))
+            record = dict(protocol_id=pid,prompt_id=prompt['id'],argv=argv,tokens=int(fields['tokens']),
+                logits_hash=fields['logits_hash'],adjacent_logits_hash=baseline['logits_hash'],
+                same_logits_hash=fields['logits_hash']==baseline['logits_hash'],observer_equal=True,
+                measured_seconds=round(measured,3),elapsed_seconds=round(time.monotonic()-started,3),
+                **{key:read(file) for key,file in tmp.items()})
+            check_record(record,prompt,p,pid)
+            save(path,record)
+            for file in tmp.values(): file.unlink()
+        check_record(record,prompt,p,pid)
+        records.append(record)
+        print(f'07 NUMERIC {index}/{len(p["numeric_prompts"])} {prompt["id"]}: {record["tokens"]} tokens',flush=True)
+    if not limit:
+        result=aggregate(records,p,pid)
+        save(RUN/'numeric/summary.json',result)
+        violations=result['outside']+result['arithmetic_outside']+result['encoder_outside']+result['kv']['outside']
+        save(RUN/'numeric/validation.json',dict(protocol_id=pid,passed=violations==0,range_violations=violations,
+            observer_equal=True,summary_sha256=frozen.sha(RUN/'numeric/summary.json')))
+
+
+def quality():
+    p,pid=load(model=True)
+    validation=read(RUN/'numeric/validation.json')
+    if not validation['passed']: raise ValueError('Numeric validation failed')
+    s=p['generation_settings']
+    for index,prompt in enumerate(p['quality_prompts'],1):
+        path=RUN/'answers'/(prompt['id']+'.json')
+        argv=command(p,'runq')+['-m','chat','-n',str(s['steps']),'-t',str(s['temperature']),'-p',str(s['top_p']),
+            '-s',str(s['seed']),'-y',s['system_prompt'],'-i',prompt['en']]
+        if path.exists():
+            record=read(path)
+            if record['protocol_id']!=pid or record['argv']!=argv: raise ValueError('Answer drift')
+        else:
+            started=time.monotonic()
+            run=subprocess.run(argv,env=environment(),input='\n',text=True,errors='replace',capture_output=True,timeout=900)
+            response=frozen.clean_response(run.stdout,prompt['en'])
+            record=dict(protocol_id=pid,configuration='integer_group_sum',case_id=prompt['id'],prompt=prompt['en'],
+                argv=argv,returncode=run.returncode,stdout=run.stdout,stderr=run.stderr,response=response,
+                answer_id=frozen.answer_id(prompt['en'],response,run.returncode),elapsed_seconds=round(time.monotonic()-started,3),
+                parameters=p['inherited_parameters'],coefficient_audit_sha256=p['selected_coefficients']['sha256'])
+            save(path,record)
+        if record['returncode'] or not record['response']: raise ValueError('Incomplete answer')
+        print(f'07 QUALITY {index}/20 {prompt["id"]}',flush=True)
+
+
+def validate():
+    p,pid=load(model=True)
+    for path,digest in p['protected'].items():
+        if frozen.sha(ROOT/path)!=digest: raise ValueError('Inherited evidence changed: '+path)
+    records=[]
+    for prompt in p['numeric_prompts']:
+        record=read(RUN/'numeric'/(prompt['id']+'.json'));check_record(record,prompt,p,pid);records.append(record)
+    if read(RUN/'numeric/summary.json')!=aggregate(records,p,pid): raise ValueError('Numeric aggregation drift')
+    for prompt in p['quality_prompts']:
+        record=read(RUN/'answers'/(prompt['id']+'.json'))
+        if record['protocol_id']!=pid or record['answer_id']!=frozen.answer_id(record['prompt'],record['response'],record['returncode']):
+            raise ValueError('Answer identity drift')
+        s = p['generation_settings']
+        expected = command(p, 'runq') + ['-m','chat','-n',str(s['steps']),'-t',str(s['temperature']),
+            '-p',str(s['top_p']),'-s',str(s['seed']),'-y',s['system_prompt'],'-i',prompt['en']]
+        if record['argv'] != expected or record['prompt'] != prompt['en'] or record['returncode'] or not record['response']:
+            raise ValueError('Quality execution identity drift')
+        if record['parameters'] != p['inherited_parameters'] or record['coefficient_audit_sha256'] != p['selected_coefficients']['sha256']:
+            raise ValueError('Quality parameter drift')
+    print('Validated 07, all-row statistics, 20 saved answers and unchanged 06 evidence',flush=True)
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser();parser.add_argument('action',choices=('prepare','smoke','numeric','quality','validate','run'))
+    action=parser.parse_args().action
+    if action=='run': numeric();quality();validate()
+    elif action=='smoke': numeric(limit=1)
+    else: globals()[action]()

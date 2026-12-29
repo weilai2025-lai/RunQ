@@ -1,0 +1,87 @@
+"""Experiment 16: share the fixed-point layer input between pre-attention RMSNorm and the skip."""
+import shutil
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+import runq_residual15 as parent
+from runq_residual15 import ROOT, ENGINE, P, MODES, read, sha, save, once
+
+OUT=ROOT/'output/runq_entry16_20261103'
+PR=parent.OUT
+def prepare():
+    if (OUT/'protocol.json').exists():
+        for p,h in read(OUT/'protocol.json')['inputs'].items():assert sha(ROOT/p)==h,p
+        for m in MODES:
+            folder=OUT/'snapshot'/m
+            for n,h in read(folder/'build.json')['files'].items():assert sha(folder/n)==h,n
+            assert sha(ENGINE/'src/entry16.h')==sha(folder/'entry16.h')
+        print('Verified existing frozen build; not rebuilding.',flush=True);return
+    inputs=read(PR/'protocol.json')['inputs'].copy()
+    for p,h in inputs.items(): assert sha(ROOT/p)==h,p
+    for mode in MODES:
+        old=PR/'snapshot'/mode
+        build=read(old/'build.json')
+        for n,h in build['files'].items():assert sha(old/n)==h,n
+        d=OUT/'snapshot'/mode;d.mkdir(parents=True,exist_ok=True)
+        for h in old.glob('*.h'):shutil.copy2(h,d/h.name)
+        shutil.copy2(ENGINE/'src/entry16.h',d/'entry16.h')
+        commands={}
+        for name,idx in [('source',0),('observed',2)]:
+            s=(old/(name+'.c')).read_text()
+            s=once(s,'#include "residual15.h"','')
+            s=once(s,'static void rmsnorm_computeq_rtl(', '#include "residual15.h"\n#include "entry16.h"\nstatic void rmsnorm_computeq_rtl(')
+            a='float x_scaled = ldexpf(x[j], -scale_shift);\n    int64_t input_code = fixedq_code_from_float('
+            assert s.count(a)==(2 if name=='source' else 4)
+            s=s.replace(a,'float x_scaled = e16_active ? ldexpf((float)e16_read(x+j),-res15_f[layer]-scale_shift) : ldexpf(x[j], -scale_shift);\n    int64_t input_code = e16_active ? e16_rms[j] : fixedq_code_from_float(')
+            s=once(s,'// attention rmsnorm','e16_enter(x,dim,l,pos);\n    // attention rmsnorm')
+            s=once(s,'act_fakeq_vector("att_rmsnorm", l, s->xb, dim);','e16_active=0;\n    act_fakeq_vector("att_rmsnorm", l, s->xb, dim);')
+            s=once(s,'res15_add(x[i], i, l)','e16_add(x+i,i,l)')
+            s=once(s,'res15_prepare();','res15_prepare();e16_log=getenv("RUNQ_ENTRY16_STATS");if(e16_log)atexit(e16_write);')
+            # Profile the numeric skip, never interpret an integer bit pattern as a float.
+            s=once(s,'full_stats.attention_residual_operand_a = trace_stats_from_vector(x, dim);','{float observed_skip[3072];for(int j=0;j<dim;j++)observed_skip[j]=ldexpf((float)e16_read(x+j),-res15_f[l]);full_stats.attention_residual_operand_a=trace_stats_from_vector(observed_skip,dim);}')
+            c=d/(name+'.c');c.write_text(s)
+            cmd=build['parent']['commands'][idx].copy();cmd[cmd.index('-o')-1]=str(c);cmd[cmd.index('-o')+1]=str(d/name)
+            subprocess.run(cmd,check=True);commands[name]=cmd
+        for p in [PR/'format'/mode/'format.txt',PR/'format'/mode/'selection.json',PR/'review'/mode/'summary.json']:
+            inputs[str(p.relative_to(ROOT))]=sha(p)
+        for c in read(PR/'review'/mode/'summary.json')['cases']:
+            for k in ['candidate','origin']:assert sha(ROOT/c[k]['source'])==c[k]['source_sha256']
+        save(d/'build.json',dict(commands=commands,compiler=build['compiler'],files={p.name:sha(p) for p in d.iterdir() if p.name!='build.json'}))
+        inputs[str((d/'build.json').relative_to(ROOT))]=sha(d/'build.json')
+    save(OUT/'protocol.json',dict(parent=sha(PR/'protocol.json'),inputs=inputs,calibration='Reuse parent 13-text calibration, margin 1.25; no refit.',validation=P['numeric_prompts'],quality=P['quality_prompts'],generation=P['generation_settings'],rubric=P['quality_rule'],numeric_policy='No new entry, RMS input, Wo or residual saturation; exact skip on identical x; RMS code change <= 1 unit. Report inherited range checks separately.'))
+
+def runone(mode,stage,p):
+    old=read(PR/stage/mode/(p['id']+'.json'))
+    dest=OUT/stage/mode/(p['id']+'.json');dest.parent.mkdir(exist_ok=True,parents=True)
+    probe=dest.with_suffix('.tmp');isq=stage=='answers';binary=OUT/'snapshot'/mode/('source' if isq else 'observed')
+    cmd=old['meta']['argv'].copy();cmd[0]=str(binary)
+    env=parent.prev.env(MODES[mode],mode);env['RUNQ_RES15_FORMAT']=str(PR/'format'/mode/'format.txt')
+    env.pop('RUNQ_RES15_STATS',None);env.pop('RUNQ_ENTRY16_STATS',None)
+    meta=dict(argv=cmd,protocol=sha(OUT/'protocol.json'),binary=sha(binary))
+    if dest.exists():assert read(dest)['meta']==meta;return
+    probes={}
+    if not isq:
+        env['RUNQ_ENTRY16_STATS']=str(probe)
+        for k,v in (parent.OBS|({'wo_input':'WO_STATIC_OUTPUT'} if mode=='static' else {})).items():
+            probes[k]=dest.with_suffix('.'+k+'.probe');env['RUNQ_'+v]=str(probes[k])
+    res=subprocess.run(cmd,input='\n' if isq else '',env=env,capture_output=True,text=True,errors='replace',timeout=1800)
+    assert res.returncode==0,(cmd,res.stderr)
+    rec=dict(meta=meta,id=p['id'],stdout=res.stdout,stderr=res.stderr,returncode=res.returncode)
+    if isq:
+        rec['response']=parent.frozen.clean_response(res.stdout,p['en']);assert rec['response']
+        rec['answer_id']=parent.frozen.answer_id(p['en'],rec['response'],0)
+    else:
+        rec['rows']=read(probe);assert len(rec['rows'])==28 and [r['n'] for r in rec['rows']]==[r['n'] for r in old['rows']]
+        rec['inherited']=parent.prev.range_totals([{k:read(v) for k,v in probes.items()}])
+        probe.unlink()
+        for v in probes.values():v.unlink()
+    save(dest,rec);print(mode,stage,p['id'],flush=True)
+
+def branch(mode):
+    for stage,bank in [('validation',P['numeric_prompts']),('answers',P['quality_prompts'])]:
+        for p in bank:runone(mode,stage,p)
+
+if __name__=='__main__':
+    if sys.argv[1]=='prepare':prepare()
+    elif sys.argv[1]=='run':
+        with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(branch,MODES))

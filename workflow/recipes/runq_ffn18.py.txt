@@ -1,0 +1,187 @@
+"""Frozen Experiment 17 -> separately calibrated W1/W3 fixed-point outputs."""
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = Path(__file__).resolve().parents[3]
+ENGINE = ROOT / 'tools/runq_precision_experiments'
+OUT = ROOT / 'output/runq_ffn18_20261107'
+PR = ROOT / 'output/runq_ffn_h17_20261104'
+MODES = ('static', 'direct24')
+OBS = {'weighted_v':'WEIGHTED_V_OUTPUT','softmax':'SOFTMAX_INTEGER_OUTPUT','attention':'ATTENTION_INTEGER_OUTPUT','qk':'QK_OUTPUT','kv':'KV_RECALIBRATION_OUTPUT','rms':'RMS_SEQUENCE_OUTPUT','bridge':'BLOCK2_SEQUENCE_OUTPUT','encoder':'FIXED_ENCODER_OUTPUT'}
+
+def read(p):
+    return json.loads(Path(p).read_text())
+
+def save(p, data):
+    p = Path(p); p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
+
+def sha(p):
+    with open(p, 'rb') as f:
+        return hashlib.file_digest(f, 'sha256').hexdigest()
+
+def once(s, old, new):
+    assert s.count(old) == 1, (old, s.count(old))
+    return s.replace(old, new)
+
+def prepare():
+    if (OUT/'protocol.json').exists(): return
+    runtime = read(PR/'audit/runtime.json'); proto = read(PR/'protocol.json')
+    inputs = {}
+    for p, expected in runtime['headers'].items():
+        actual = sha(ROOT/p); assert actual == expected, p; inputs[p] = actual
+    for m in MODES:
+        d = OUT/'snapshot'/m; d.mkdir(parents=True, exist_ok=True)
+        src = PR/'snapshot'/m; build = read(src/'build.json')
+        for h in src.glob('*.h'):
+            assert sha(h) == build['files'][h.name]; shutil.copy2(h, d/h.name)
+        for p in runtime['headers']:
+            shutil.copy2(ROOT/p, d/Path(p).name)
+        shutil.copy2(ENGINE/'src/ffn_output18.h', d/'ffn_output18.h')
+        h = (d/'integer_group_sum.h').read_text()
+        h = once(h, '#include "combined_scale_full_rows.h"', '#include "combined_scale_full_rows.h"\n#include "ffn_output18.h"')
+        h = once(h, '      total += product;', '''      total += product;
+      if (projection >= 3 && token == 2 && row == 0) {
+        F18Stats *e = &f18_stats[layer][projection-3];
+        e->sums[j/GS] = sum; e->coefficients[j/GS] = code;
+        if (!j) for (int i=0;i<2;i++) { e->inputs[i]=x->q[i]; e->weights[i]=w->q[i]; }
+      }''')
+        h = once(h, 'out[row] = qk_output(total, layer, projection, row);', 'out[row] = projection >= 3 ? f18_output(total, layer, projection-3, token, row) : qk_output(total, layer, projection, row);')
+        (d/'integer_group_sum.h').write_text(h)
+        cmds = {}
+        for name in ('source', 'observed'):
+            source = src/(name+'.c'); assert sha(source) == build['files'][source.name]
+            shutil.copy2(source, d/source.name)
+            cmd = runtime['compile'][m][name].copy(); k=cmd.index('-o')
+            cmd[k-1:k+2] = [str(d/source.name), '-o', str(d/name)]
+            subprocess.run(cmd, check=True); cmds[name]=cmd
+        save(d/'build.json', dict(parent_build=sha(src/'build.json'), commands=cmds,
+             files={p.name:sha(p) for p in d.iterdir() if p.name!='build.json'}))
+        for p in [src/'build.json', PR/'review'/m/'summary.json']:
+            inputs[str(p.relative_to(ROOT))]=sha(p)
+    for m in MODES:
+        command = read(PR/'answers'/m/'existing_chat_compare_01.json')['meta']['argv']
+        paths = [Path(x) for x in command[1:] if x.startswith('/') and Path(x).is_file()]
+        paths += [Path(x) for x in runtime['environment'][m].values() if x.startswith('/')]
+        for p in paths:
+            key=str(p.relative_to(ROOT))
+            if key not in inputs: inputs[key]=sha(p)
+            if key in proto['inputs']: assert inputs[key]==proto['inputs'][key],key
+    calibration = read(ROOT/'output/runq_embedding16_20261103/protocol.json')['calibration']
+    assert not (set(p['text'] for p in calibration) & set(p['text'] for p in proto['validation']))
+    save(OUT/'audit/runtime.json', runtime)
+    save(OUT/'protocol.json', dict(inputs=inputs,parent_protocol=sha(PR/'protocol.json'),
+         calibration=calibration,validation=proto['validation'],quality=proto['quality'],
+         generation=proto['generation'],rubric=proto['rubric'],margin=1.25,candidates=[16,24,32],
+         selection='Per branch: smallest width with zero local output clips, max same-input FP32 output difference <= 1e-4 and mean <= 1e-5 on numerical validation. Frozen before answer testing. Then run independent candidate validation and report inherited guards separately.',
+         scope='Only W1/W3 total -> signed fixed output. Inherited U0.32 coefficients/group sums unchanged; SiLU, gating, W2 and second residual unchanged.',
+         sampling='64 indices 0,128,...,8064 from each 8192-element W1/W3 output at every token/layer; paired independent paths. Not a full-vector precision metric.'))
+
+def env(m):
+    return os.environ | read(OUT/'audit/runtime.json')['environment'][m]
+
+def command(m, prompt, answer=False, original=False):
+    stage, case = ('answers','existing_chat_compare_01') if answer else ('validation','val_short_umbrella')
+    cmd=read(PR/stage/m/(case+'.json'))['meta']['argv'].copy()
+    cmd[0]=str((PR if original else OUT)/'snapshot'/m/('source' if answer else 'observed'))
+    cmd[cmd.index('-i')+1]=prompt
+    return cmd
+
+def execute(m, stage, p, mode=-1, table=False, answer=False):
+    dest=OUT/stage/m/(p['id']+'.json'); dest.parent.mkdir(parents=True,exist_ok=True)
+    if dest.exists(): return read(dest)
+    cmd=command(m,p['en'] if answer else p['text'],answer)
+    ev=env(m);ev['RUNQ_F18_OUTPUT']=str(dest.with_suffix('.probe'));ev['RUNQ_F18_MODE']=str(mode)
+    if table: ev['RUNQ_F18_FORMAT']=str(OUT/'formats'/m/'formats.txt')
+    if stage in ('shadow','validation'):
+        ev['RUNQ_F18_SAMPLE']=str(dest.with_suffix('.sample'))
+    probes={}
+    if stage=='validation':
+        for k,v in OBS.items():
+            probes[k]=dest.with_suffix('.'+k+'.probe');ev['RUNQ_'+v]=str(probes[k])
+        if m=='static':
+            probes['wo_input']=dest.with_suffix('.wo_input.probe');ev['RUNQ_WO_STATIC_OUTPUT']=str(probes['wo_input'])
+    result=subprocess.run(cmd,input='\n' if answer else '',env=ev,capture_output=True,text=True,errors='replace',timeout=1200)
+    assert result.returncode==0,(cmd,result.stderr)
+    rec=dict(id=p['id'],meta=dict(argv=cmd,binary=sha(cmd[0]),protocol=sha(OUT/'protocol.json'),mode=mode,
+        format=sha(OUT/'formats'/m/'formats.txt') if table else None),returncode=0,stdout=result.stdout,stderr=result.stderr,
+        measurement=read(dest.with_suffix('.probe')))
+    dest.with_suffix('.probe').unlink()
+    if answer:
+        text=result.stdout.strip(); prompt=p['en']
+        if prompt in text: text=text.split(prompt,1)[-1].strip()
+        if text.startswith('Assistant:'):text=text[len('Assistant:'):].strip()
+        for marker in ['\nUser:','\nQuestion:','<|eot_id|>','<|end_of_text|>']:text=text.split(marker,1)[0].strip()
+        assert text
+        rec.update(response=text,answer_id=hashlib.sha256((prompt+'\0'+text+'\0'+'0').encode()).hexdigest())
+    if probes:
+        rec['inherited']={k:read(v) for k,v in probes.items()}
+        for v in probes.values():v.unlink()
+    save(dest,rec);print(m,stage,p['id'],flush=True)
+    return rec
+
+def formats(m, records):
+    folder=OUT/'formats'/m; folder.mkdir(parents=True,exist_ok=True)
+    rows=[];lines=[]
+    for i in range(56):
+        samples=[r['measurement']['rows'][i] for r in records]
+        lo=min(int(r['low']) for r in samples);hi=max(int(r['high']) for r in samples)
+        bound=max(abs(lo),abs(hi));values=[]
+        for bits in (16,24,32):
+            f=min(32,bits-1)
+            # Compare the 1.25 guard bound exactly in the inherited 2^-32 units.
+            while bound*5*(1<<f) > ((1<<(bits-1))-1)*4*(1<<32):f-=1
+            assert f>=0;values.append(f)
+        rows.append(dict(layer=i//2,projection='W3' if i%2 else 'W1',low=lo,high=hi,margin=1.25,fractions=values))
+        lines.append(' '.join(map(str,[i//2,i%2,*values])))
+    (folder/'formats.txt').write_text('\n'.join(lines)+'\n');save(folder/'calibration.json',rows)
+
+def summary(records):
+    result=[]
+    for i in range(56):
+        rows=[r['measurement']['rows'][i] for r in records];n=sum(r['n'] for r in rows)
+        cs=[]
+        for b in range(3):
+            cc=[r['candidates'][b] for r in rows]
+            cs.append(dict(bits=cc[0]['bits'],f=cc[0]['f'],clips=sum(c['clips'] for c in cc),
+               mean=sum(c['error_sum'] for c in cc)/n,max=max(c['error_max'] for c in cc),
+               exact_max=max(c['exact_error_max'] for c in cc)))
+        result.append(dict(layer=i//2,projection='W3' if i%2 else 'W1',n=n,
+            low=min(int(r['low']) for r in rows),high=max(int(r['high']) for r in rows),candidates=cs))
+    totals=[]
+    for b in range(3):
+        n=sum(r['n'] for r in result);clips=sum(r['candidates'][b]['clips'] for r in result)
+        mean=sum(r['candidates'][b]['mean']*r['n'] for r in result)/n
+        maximum=max(r['candidates'][b]['max'] for r in result)
+        totals.append(dict(bits=(16,24,32)[b],n=n,clips=clips,mean=mean,max=maximum,passed=clips==0 and mean<=1e-5 and maximum<=1e-4))
+    return dict(rows=result,candidates=totals)
+
+def branch(m):
+    p=read(OUT/'protocol.json')
+    case=p['quality'][0]
+    repro=execute(m,'reproduction',case,answer=True)
+    expected=read(PR/'review'/m/'summary.json')['cases'][0]['candidate']
+    assert repro['answer_id']==expected['answer_id'],('Parent answer not reproduced',m)
+    recs=[execute(m,'calibration',v) for v in p['calibration']];formats(m,recs)
+    recs=[execute(m,'shadow',v,table=True) for v in p['validation']]
+    s=summary(recs);save(OUT/'summary'/m/'shadow.json',s)
+    choices=[i for i,c in enumerate(s['candidates']) if c['passed']]
+    assert choices,('No candidate passed',m,s['candidates'])
+    selected=choices[0];save(OUT/'formats'/m/'selected.json',dict(mode=selected,bits=(16,24,32)[selected],reason=p['selection']))
+    print(m,'SELECTED',(16,24,32)[selected],s['candidates'],flush=True)
+    records=[execute(m,'validation',v,selected,True) for v in p['validation']]
+    save(OUT/'summary'/m/'validation.json',summary(records))
+    assert summary(records)['candidates'][selected]['passed'], 'Independent output-boundary validation failed'
+    for v in p['quality']:execute(m,'answers',v,selected,True,True)
+
+if __name__=='__main__':
+    prepare()
+    if len(sys.argv)>1 and sys.argv[1]=='run':
+        with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(branch,MODES))

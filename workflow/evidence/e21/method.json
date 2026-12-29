@@ -1,0 +1,5 @@
+{
+  "selection": "Smallest candidate width with zero aligned-h, aligned-z and output clips, mean absolute error <= 1e-5 and maximum <= 1e-4 against the exact sum of the same represented h and z inputs. Choose on shadow numerical validation, freeze, and require independently propagated validation. Never tune using quality questions.",
+  "scope": "All 28 second FFN residuals. Retained signed32 h and selected signed24 W2 z_code go directly through integer alignment and addition. Reconstruct the completed output to FP32 for unchanged next-layer entry (or final RMSNorm). No dynamic scales; first residual and upstream computations unchanged.",
+  "limits": "Inherited numerical and generation range failures remain visible. No acceptance of the previous configuration is implied; no new 4096-token coverage claim."
+}

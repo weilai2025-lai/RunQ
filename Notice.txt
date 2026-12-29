@@ -1,0 +1,9 @@
+Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.
+
+Built with Llama. See notices/Llama-3.2-LICENSE.txt and notices/Llama-3.2-USE_POLICY.md.
+RunQ code lineage includes llama2.c. Its MIT license is in notices/llama2.c-LICENSE.txt.
+Research inputs include selected QuALITY development and LongBench MultiFieldQA-en test prompts. Article rights remain with their respective owners.
+Each component retains its own terms. Article text and answer keys are not distributed here.
+Model: Llama 3.2 3B Instruct, RunQ Q8 export and associated fixed-point tables.
+Source: https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct
+Research code and installation instructions: https://github.com/weilai2025-lai/RunQ

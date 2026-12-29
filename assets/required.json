@@ -1,0 +1,30 @@
+{
+  "model/llama3_2_3b_instruct_q8.bin": {
+    "sha256": "c2b18fa0398a55a9ba4842b08047632555dd926c72e4f5215a21a86af1ea8436",
+    "bytes": 3414061312
+  },
+  "model/tokenizer.bin": {
+    "sha256": "5718704735f72fe91c60a346d527822e2fc551d2424635a757109a30f25e325b",
+    "bytes": 1864861
+  },
+  "decoder/params/shared/classifier.bin": {
+    "sha256": "4c8d2a11e3f4feef9b3cda9c49133209a0efa4b2ac8de46ac8e9469c67277462",
+    "bytes": 73875472
+  },
+  "decoder/params/shared/embedding.bin": {
+    "sha256": "efceca90da4202a46165c2405e671a85a98f3ee3fc9fe071cc2c65289947d10f",
+    "bytes": 49250320
+  },
+  "decoder/params/shared/w2.bin": {
+    "sha256": "e44b6498500ccb0472166d0b7016fe11a369a8a8aa47530c4d504d8d109f841e",
+    "bytes": 132120580
+  },
+  "decoder/params/static/wo.bin": {
+    "sha256": "f067da3d5c891e5a8f1ebd8fa346f1a65ff60018a9e6aef43f6cef49dc962535",
+    "bytes": 66060296
+  },
+  "decoder/params/direct24/wo.bin": {
+    "sha256": "a9bdfff9cfe6042fdaec55513e2a1f8e7171022aa26b25b43cbe6fd8038de684",
+    "bytes": 66060296
+  }
+}

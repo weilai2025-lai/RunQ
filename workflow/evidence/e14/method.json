@@ -1,0 +1,19 @@
+{
+  "purpose": "Experiment 14 coefficient-width sweep, preserving the previous U0.48 evidence",
+  "coefficient_fraction_bits": [
+    16,
+    24,
+    32,
+    40,
+    48
+  ],
+  "encoding": "unsigned U0.F; nearest integer, exact halfway rounds upward; scales must be in [0,1)",
+  "selection": {
+    "max_same_input_abs_error": 0.0001,
+    "mean_same_input_abs_error": 1e-05,
+    "max_nonzero_scale_rounded_to_zero": 0,
+    "max_wo_overflows": 0,
+    "rule": "Select the smallest candidate satisfying all numerical criteria separately for each branch, before quality evaluation. If none passes, report no selection."
+  },
+  "measurement": "Each candidate follows its own full model path; at each Wo output compare fixed-point and FP32 operations using that candidate's same inputs. The selected configuration is separately checked for inherited range violations."
+}

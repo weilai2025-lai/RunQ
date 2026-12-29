@@ -1,0 +1,29 @@
+{
+  "generation_settings": {
+    "steps": 256,
+    "steps_semantics": "total prompt plus decode positions, not max_new_tokens",
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 1,
+    "context_cap": 4096,
+    "timeout_seconds": 180,
+    "system_prompt": "You are a helpful assistant. Answer clearly and briefly.",
+    "environment": {
+      "OMP_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "LC_ALL": "C"
+    }
+  },
+  "numeric_rule": {
+    "kv_outside": 0,
+    "rms_outside": 0,
+    "arithmetic_outside": 0,
+    "encoder_outside": 0,
+    "max_code_mismatch_fraction": 0.0001,
+    "product_overflow": 0,
+    "kv_warning_occupancy_pct": 95,
+    "selection": "Smallest preregistered G satisfying exhaustive and 12-text full-path checks; quality is not used to tune coefficients"
+  },
+  "scope": "Only static input encoding changes. FP32 input scales used by matmul, weight scales, int32 group accumulation and FP32 group rescaling/addition remain unchanged. No RTL timing claim.",
+  "data_limit": "Fixed banks previously used in research; not unseen blind validation"
+}

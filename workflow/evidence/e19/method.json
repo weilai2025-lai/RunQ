@@ -1,0 +1,4 @@
+{
+  "selection": "First listed candidate: zero LUT misses/output clips, SiLU max <= 1e-5 and mean <= 1e-6, product max <= 1e-4 and mean <= 1e-5, on same-input numerical validation; repeat checks on independently propagated candidate. Freeze before quality testing. Inherited failures reported separately, never silently accepted.",
+  "scope": "W1/W3 saved signed24 codes -> direct SiLU LUT + integer linear interpolation -> integer elementwise W3 product -> fixed output -> FP32 for unchanged W2. No dynamic scale or reciprocal."
+}

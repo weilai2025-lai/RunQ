@@ -1,0 +1,23 @@
+{
+  "generation_settings": {
+    "steps": 256,
+    "steps_semantics": "total prompt plus decode positions, not max_new_tokens",
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 1,
+    "context_cap": 4096,
+    "timeout_seconds": 180,
+    "system_prompt": "You are a helpful assistant. Answer clearly and briefly.",
+    "environment": {
+      "OMP_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "LC_ALL": "C"
+    }
+  },
+  "guard_numerator": 5,
+  "guard_denominator": 4,
+  "format_rule": "For each layer and Q/K, choose the largest F <= min(32,B-1) with ceil(5*max_abs_S/4) <= (2^(B-1)-1)*2^(32-F).",
+  "rounding": "Round S/2^(32-F) to nearest integer; exact half ties away from zero; saturate to signed B-bit and count every saturation.",
+  "selection_rule": "Choose the smallest width with zero Q/K saturation and zero inherited KV/RMS/input violations over all 12 numerical texts. Freeze before the single 20-question quality run; no quality-driven retuning.",
+  "data_limit": "Calibration and validation texts are disjoint but reused research texts; the 20 quality questions are known."
+}

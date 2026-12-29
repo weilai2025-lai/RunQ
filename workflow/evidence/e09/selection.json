@@ -1,0 +1,36 @@
+{
+  "protocol_id": "3b6d07d1b6d02364a2d676530f7e23ef5c5e4dbd8c0daec1fc9307213218b4ca",
+  "bits": 32,
+  "passed": true,
+  "candidates": [
+    {
+      "bits": 16,
+      "passed": false,
+      "inherited_violations": 5,
+      "outside": 0,
+      "max_abs": 0.0007457733154296875,
+      "elements": 86360064,
+      "summary_sha256": "2d8cd0d0e85bde255fe484c3761b6df7783f1729feade3685f5d4b607b348fcd"
+    },
+    {
+      "bits": 24,
+      "passed": false,
+      "inherited_violations": 2,
+      "outside": 0,
+      "max_abs": 3.814697265625e-06,
+      "elements": 86360064,
+      "summary_sha256": "634b75f12b80abe1e35e46530b370115bc1f3f0c7d62e66a1b0aff846d273e93"
+    },
+    {
+      "bits": 32,
+      "passed": true,
+      "inherited_violations": 0,
+      "outside": 0,
+      "max_abs": 1.9073486328125e-06,
+      "elements": 86360064,
+      "summary_sha256": "b9a70c5165247751e5e732f5229a7b36ea231b598fe6ae939d5f8b14ac375a4d"
+    }
+  ],
+  "lut_sha256": "08c09d8d09d52de74cf3f1de950c8f9bf27009b0b00072ca3f8a9ded581e4698",
+  "inherited_qk_sha256": "2b89cae4402e9e551781b84eeb926074e2c6463ad8dd7c3129dfda39f035fd12"
+}

@@ -1,0 +1,4 @@
+{
+  "scope": "Layer27 signed40 retained residual (F21 checked by calibration) -> final RMSNorm integer codes -> one FP32 reconstruction -> unchanged classifier quantize/matmul/weights. Both branches inherit Experiment24 coefficient24.",
+  "limits": "No model/cache/full-vector dumps, no4096-token qualification, no classifier changes, no HTML/publication. Quality explicitly gated by numerical selection; old answers and ratings immutable."
+}

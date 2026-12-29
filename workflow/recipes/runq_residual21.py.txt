@@ -1,0 +1,142 @@
+"""Experiment21: align retained h and W2 z_code, then add as integers."""
+import hashlib
+import os
+import shutil
+import subprocess
+import sys
+import time
+from runq_ffn18 import ROOT, ENGINE, MODES, OBS, read, save, sha, once
+from runq_silu19 import fraction
+from audit_ffn18 import range_totals
+
+OUT=ROOT/'output/runq_residual21_20261108'
+PR=ROOT/'output/runq_w2_20_20261108'
+BITS=[16,24,32]
+
+def prepare():
+    if (OUT/'protocol.json').exists():return
+    parent=read(PR/'protocol.json');runtime=read(PR/'audit/runtime.json');inputs={}
+    for path,expected in parent['inputs'].items():
+        assert sha(ROOT/path)==expected,path
+        inputs[path]=expected
+    for m in MODES:
+        src=PR/'snapshot'/m;target=OUT/'snapshot'/m;target.mkdir(parents=True,exist_ok=True);build=read(src/'build.json')
+        for h in src.glob('*.h'):
+            assert sha(h)==build['files'][h.name],h
+            shutil.copy2(h,target/h.name)
+        shutil.copy2(ENGINE/'src/ffn_residual21.h',target/'ffn_residual21.h')
+        commands={}
+        for name in ('source','observed'):
+            p=src/(name+'.c');assert sha(p)==build['files'][p.name]
+            s=once(p.read_text(),'#include "w2_integer20.h"','#include "w2_integer20.h"\n#include "ffn_residual21.h"')
+            s=once(s,'x[i] = residual_addq_apply(h17_skip(x+i,l,i), s->xb[i], l, 1);','x[i] = r21_apply(x+i, s->xb[i], l, pos, i);')
+            (target/p.name).write_text(s)
+            cmd=build['commands'][name].copy();k=cmd.index('-o');cmd[k-1:k+2]=[str(target/p.name),'-o',str(target/name)]
+            subprocess.run(cmd,check=True);commands[name]=cmd
+        save(target/'build.json',dict(parent_build=sha(src/'build.json'),commands=commands,files={p.name:sha(p) for p in target.iterdir() if p.name!='build.json'}))
+        selected=read(PR/'parameters'/m/'selected.json');assert selected['mode']==7
+        runtime['environment'][m].update(RUNQ_W20_MODE='7',RUNQ_W20_COEFFICIENTS=str(PR/'parameters/coefficients.bin'),RUNQ_W20_FORMAT=str(PR/'parameters'/m/'formats.txt'))
+        for p in (src/'build.json',PR/'review'/m/'summary.json',PR/'parameters'/m/'selected.json',PR/'parameters'/m/'formats.txt'):
+            inputs[str(p.relative_to(ROOT))]=sha(p)
+    inputs[str((PR/'parameters/coefficients.bin').relative_to(ROOT))]=sha(PR/'parameters/coefficients.bin')
+    save(OUT/'audit/runtime.json',runtime)
+    sets=[{p.get('text',p.get('en')) for p in parent[k]} for k in ('calibration','validation','quality')]
+    assert all(not sets[i]&sets[j] for i in range(3) for j in range(i))
+    save(OUT/'protocol.json',dict(inputs=inputs,parent_protocol=sha(PR/'protocol.json'),calibration=parent['calibration'],validation=parent['validation'],quality=parent['quality'],generation=parent['generation'],rubric=parent['rubric'],margin=1.25,candidates=BITS,
+      selection='Smallest candidate width with zero aligned-h, aligned-z and output clips, mean absolute error <= 1e-5 and maximum <= 1e-4 against the exact sum of the same represented h and z inputs. Choose on shadow numerical validation, freeze, and require independently propagated validation. Never tune using quality questions.',
+      formats='Per layer and branch, choose the greatest fractional count within the signed candidate width covering 1.25 times the largest calibration magnitude among h, z and h+z. Shared format for both operands and output; integer rounding is nearest with ties away from zero. The full addition has one extra bit.',
+      scope='All 28 second FFN residuals. Retained signed32 h and selected signed24 W2 z_code go directly through integer alignment and addition. Reconstruct the completed output to FP32 for unchanged next-layer entry (or final RMSNorm). No dynamic scales; first residual and upstream computations unchanged.',
+      references='Local precision compares fixed residual output against the sum of identical represented integer inputs in FP64. A separate FP32 interface comparison uses Experiment20 conversions and addition. Independently propagated path differences sample 64 indices per layer/token, not the full vector.',
+      limits='Inherited numerical and generation range failures remain visible. No acceptance of the previous configuration is implied; no new 4096-token coverage claim.',
+      output_budget='Expected below 200 MiB. Reuse existing model and coefficient binaries, compact counters, 64-element samples, no full hidden-state dumps.'))
+
+def compact(probes,w2):
+    result=range_totals([probes])
+    result['ffn18']=sum(r['candidates'][1]['clips'] for r in probes['ffn18']['rows'])
+    result['lut']=sum(r['candidates'][2]['outside'] for r in probes['silu19']['rows'])
+    for key,k in [('silu',0),('product',1)]:result[key]=sum(r['candidates'][2]['stages'][k]['clips'] for r in probes['silu19']['rows'])
+    result['w2']=sum(r['candidates'][7]['clips'] for r in w2['rows'])
+    return result
+
+def execute(m,stage,p,mode=-1,formatted=False,answer=False):
+    dest=OUT/stage/m/(p['id']+'.json');dest.parent.mkdir(parents=True,exist_ok=True)
+    if dest.exists():return read(dest)
+    base=PR/('answers' if answer else 'validation')/m/('existing_chat_compare_01.json' if answer else 'val_short_umbrella.json')
+    binary='source' if stage in ('reproduction','candidate_reproduction') else 'observed'
+    cmd=read(base)['meta']['argv'].copy();cmd[0]=str(OUT/'snapshot'/m/binary);cmd[cmd.index('-i')+1]=p['en'] if answer else p['text']
+    ev=os.environ|read(OUT/'audit/runtime.json')['environment'][m]
+    ev.update(RUNQ_R21_MODE=str(mode),RUNQ_R21_OUTPUT=str(dest.with_suffix('.probe')))
+    if formatted:ev['RUNQ_R21_FORMAT']=str(OUT/'parameters'/m/'formats.txt')
+    if stage in ('shadow','validation'):ev['RUNQ_R21_SAMPLE']=str(dest.with_suffix('.sample'))
+    probes={};w2=dest.with_suffix('.w2.probe');h17=dest.with_suffix('.h17.probe')
+    if stage in ('validation','answers'):
+        for k,v in OBS.items():probes[k]=dest.with_suffix('.'+k+'.probe');ev['RUNQ_'+v]=str(probes[k])
+        for k,v in [('silu19','RUNQ_S19_OUTPUT'),('ffn18','RUNQ_F18_OUTPUT')]:probes[k]=dest.with_suffix('.'+k+'.probe');ev[v]=str(probes[k])
+        if m=='static':probes['wo_input']=dest.with_suffix('.wo_input.probe');ev['RUNQ_WO_STATIC_OUTPUT']=str(probes['wo_input'])
+        ev.update(RUNQ_W20_OUTPUT=str(w2),RUNQ_H17_PROBE=str(h17))
+    started=time.monotonic();r=subprocess.run(cmd,input='\n' if answer else '',env=ev,capture_output=True,text=True,errors='replace',timeout=1800)
+    assert r.returncode==0,(m,stage,p['id'],r.stderr)
+    record=dict(id=p['id'],returncode=0,stdout=r.stdout,stderr=r.stderr,elapsed=time.monotonic()-started,measurement=read(dest.with_suffix('.probe')),meta=dict(argv=cmd,binary=sha(cmd[0]),protocol=sha(OUT/'protocol.json'),mode=mode,formats=sha(OUT/'parameters'/m/'formats.txt') if formatted else None,runtime=sha(OUT/'audit/runtime.json')))
+    dest.with_suffix('.probe').unlink()
+    if answer:
+        text=r.stdout.strip();prompt=p['en']
+        if prompt in text:text=text.split(prompt,1)[-1].strip()
+        if text.startswith('Assistant:'):text=text[len('Assistant:'):].strip()
+        for marker in ['\nUser:','\nQuestion:','<|eot_id|>','<|end_of_text|>']:text=text.split(marker,1)[0].strip()
+        assert text;record.update(response=text,answer_id=hashlib.sha256((prompt+'\0'+text+'\0'+'0').encode()).hexdigest())
+    if probes:
+        values={k:read(v) for k,v in probes.items()};w=read(w2);hs=[list(map(int,line.split())) for line in h17.read_text().splitlines()]
+        assert len(hs)==28 and all(len(row)==22 for row in hs)
+        record['ranges']=compact(values,w)
+        record['ranges'].update({k:sum(row[i] for row in hs) for k,i in [('h_to_rms',5),('residual_x',6),('residual_wo',7),('residual_h',8),('skip_checks',9),('skip_mismatch',10)]})
+        record['range_layers']=[dict(layer=l,w2=w['rows'][l]['candidates'][7]['clips'],lut=values['silu19']['rows'][l]['candidates'][2]['outside'],product=values['silu19']['rows'][l]['candidates'][2]['stages'][1]['clips']) for l in range(28)]
+        for v in list(probes.values())+[w2,h17]:v.unlink()
+    save(dest,record);print(m,stage,p['id'],round(record['elapsed'],1),flush=True);return record
+
+def formats(m,records):
+    folder=OUT/'parameters'/m
+    if (folder/'formats.txt').exists():return
+    rows=[]
+    for l in range(28):
+        rr=[r['measurement']['rows'][l] for r in records];low=[min(r['low'][j] for r in rr) for j in range(3)];high=[max(r['high'][j] for r in rr) for j in range(3)]
+        peak=max(map(abs,low+high));fs=[fraction(peak,b,1.25) for b in BITS]
+        assert all((r['fh'],r['fz'])==(rr[0]['fh'],rr[0]['fz']) for r in rr)
+        rows.append(dict(layer=l,low=low,high=high,peak=peak,fh=rr[0]['fh'],fz=rr[0]['fz'],fraction=fs))
+    save(folder/'formats.json',dict(rows=rows,margin=1.25,bits=BITS))
+    (folder/'formats.txt').write_text(''.join(f"{r['layer']} {' '.join(map(str,r['fraction']))}\n" for r in rows))
+
+def summary(records):
+    rows=[]
+    for l in range(28):
+        rr=[r['measurement']['rows'][l] for r in records];n=sum(r['n'] for r in rr);cs=[]
+        for k,b in enumerate(BITS):
+            cc=[r['candidates'][k] for r in rr]
+            cs.append(dict(bits=b,f=cc[0]['f'],clips=[sum(c['clips'][j] for c in cc) for j in range(3)],mean=sum(c['error_sum'] for c in cc)/n,max=max(c['max'] for c in cc),fp32_max=max(c['fp32_max'] for c in cc),interface_different=sum(c['interface_different'] for c in cc),hist=[sum(c['hist'][j] for c in cc) for j in range(9)]))
+        rows.append(dict(layer=l,n=n,fh=rr[0]['fh'],fz=rr[0]['fz'],low=[min(r['low'][j] for r in rr) for j in range(3)],high=[max(r['high'][j] for r in rr) for j in range(3)],candidates=cs))
+    n=sum(r['n'] for r in rows);totals=[]
+    for k,b in enumerate(BITS):
+        c=dict(mode=k,bits=b,n=n,clips=[sum(r['candidates'][k]['clips'][j] for r in rows) for j in range(3)],mean=sum(r['n']*r['candidates'][k]['mean'] for r in rows)/n,max=max(r['candidates'][k]['max'] for r in rows),fp32_max=max(r['candidates'][k]['fp32_max'] for r in rows),interface_different=sum(r['candidates'][k]['interface_different'] for r in rows))
+        c['passed']=not any(c['clips']) and c['mean']<=1e-5 and c['max']<=1e-4;totals.append(c)
+    return dict(rows=rows,candidates=totals)
+
+def branch(m):
+    p=read(OUT/'protocol.json');case=p['quality'][0]
+    r=execute(m,'reproduction',case,answer=True);assert r['answer_id']==read(PR/'answers'/m/(case['id']+'.json'))['answer_id'],('parent mismatch',m)
+    formats(m,[execute(m,'calibration',c) for c in p['calibration']])
+    s=summary([execute(m,'shadow',c,formatted=True) for c in p['validation']]);save(OUT/'summary'/m/'shadow.json',s)
+    choices=[c['mode'] for c in s['candidates'] if c['passed']];assert choices,('No candidate passed',m,s['candidates'])
+    mode=choices[0];save(OUT/'parameters'/m/'selected.json',dict(mode=mode,bits=BITS[mode],formats=sha(OUT/'parameters'/m/'formats.txt'),reason=p['selection']))
+    print(m,'SELECTED',s['candidates'][mode],flush=True)
+    s=summary([execute(m,'validation',c,mode,True) for c in p['validation']]);save(OUT/'summary'/m/'validation.json',s)
+    assert s['candidates'][mode]['passed'],('independent validation failed',m,s['candidates'][mode])
+    assert all(read(OUT/'validation'/m/(c['id']+'.json'))['ranges']['skip_mismatch']==0 for c in p['validation'])
+    r=execute(m,'candidate_reproduction',case,mode,True,True)
+    for c in p['quality']:
+        answer=execute(m,'answers',c,mode,True,True)
+        if c['id']==case['id']:assert answer['answer_id']==r['answer_id'],('observation changed answer',m)
+    print(m,'COMPLETE',flush=True)
+
+if __name__=='__main__':
+    prepare()
+    if len(sys.argv)>1 and sys.argv[1]=='run':
+        for mode in sys.argv[2:] or MODES:branch(mode)

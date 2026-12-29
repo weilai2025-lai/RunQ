@@ -1,0 +1,288 @@
+#!/usr/bin/env python3
+"""08: frozen per-layer signed Q/K output precision, before unchanged RoPE."""
+import argparse
+import math
+import shutil
+import subprocess
+import time
+from pathlib import Path
+
+import runq_integer_group_sum as previous
+import runq_practical_review_revision as revision
+
+ROOT, ENGINE = previous.ROOT, previous.ENGINE
+RUN = ENGINE / 'runs/qk_fixed_output_20261011'
+DEST = ROOT / 'docs_studies/runq_qk_fixed_output_20261011'
+read, save, relative, frozen = previous.read, previous.save, previous.relative, previous.frozen
+
+
+def prepare():
+    if (RUN / 'manifest.json').exists():
+        load(True)
+        return
+    revision.validate_execution()
+    parent, parent_id = previous.load(True)
+    snapshot = RUN / 'snapshot'
+    snapshot.mkdir(parents=True, exist_ok=True)
+    for file in (previous.RUN / 'snapshot').iterdir():
+        if file.suffix == '.h' or file.name in ('criteria.json', 'rubric.md'):
+            shutil.copy2(file, snapshot / file.name)
+    shutil.copy2(ENGINE / 'src/qk_fixed_output.h', snapshot / 'qk_fixed_output.h')
+    header = (snapshot / 'integer_group_sum.h').read_text()
+    assert header.count('out[row] = integer_group_value(total);') == 1
+    header = header.replace('out[row] = integer_group_value(total);',
+                            'out[row] = qk_output(total, layer, projection, row);')
+    (snapshot / 'integer_group_sum.h').write_text(header)
+    builds = []
+    for i, kind in enumerate(('source', 'observed', 'numeric')):
+        source = (previous.RUN / 'snapshot' / (kind + '.c')).read_text()
+        assert source.count('#include "integer_group_sum.h"') == 1
+        source = source.replace('#include "integer_group_sum.h"',
+                                '#include "qk_fixed_output.h"\n#include "integer_group_sum.h"')
+        source = source.replace('  integer_group_prepare(&transformer);',
+                                '  integer_group_prepare(&transformer);\n  qk_prepare();')
+        path = snapshot / (kind + '.c')
+        path.write_text(source)
+        command = list(parent['builds'][i])
+        command[command.index(str(previous.RUN / 'snapshot' / (kind + '.c')))] = str(path)
+        command[command.index('-o') + 1] = str(snapshot / ('runq' if i == 0 else kind))
+        run = subprocess.run(command, capture_output=True)
+        (snapshot / (kind + '_build.log')).write_bytes(run.stdout + run.stderr)
+        run.check_returncode()
+        builds.append(command)
+    shutil.copy2(__file__, snapshot / 'runner.py')
+    calibration_source = ENGINE / 'runs/sequence_headroom85_20261002/protocol.json'
+    protected = {relative(f): frozen.sha(f) for f in previous.RUN.rglob('*') if f.is_file()}
+    pointer = ENGINE / 'active_implementation_baseline.json'
+    protected[relative(pointer)] = frozen.sha(pointer)
+    protocol = dict(schema=1, adjacent_protocol_id=parent_id,
+        adjacent_review=relative(revision.REVISION / 'stage_07.json'),
+        model_inputs=parent['model_inputs'], libraries=parent['libraries'],
+        inherited_parameters=parent['inherited_parameters'], inherited_encoder=parent['inherited_encoder'],
+        generation_settings=parent['generation_settings'], quality_prompts=parent['quality_prompts'],
+        numeric_prompts=parent['numeric_prompts'],
+        calibration_prompts=read(calibration_source)['prompts']['calibration'],
+        calibration_source=dict(path=relative(calibration_source), sha256=frozen.sha(calibration_source)),
+        candidates=[16, 24, 32], guard_numerator=5, guard_denominator=4,
+        format_rule='For each layer and Q/K, choose the largest F <= min(32,B-1) with ceil(5*max_abs_S/4) <= (2^(B-1)-1)*2^(32-F).',
+        rounding='Round S/2^(32-F) to nearest integer; exact half ties away from zero; saturate to signed B-bit and count every saturation.',
+        selection_rule='Choose the smallest width with zero Q/K saturation and zero inherited KV/RMS/input violations over all 12 numerical texts. Freeze before the single 20-question quality run; no quality-driven retuning.',
+        numeric_scope='All 28 layers, Q and K output elements, all prompt tokens; each candidate propagates its own states. Local error compares narrowed output with FP32(S/2^32) on the same candidate S.',
+        quality_rule=dict(version=revision.VERSION, min_retention_pct=80,
+            method='Full saved-response model-assisted review; not an independent blind review'),
+        data_limit='Calibration and validation texts are disjoint but reused research texts; the 20 quality questions are known.',
+        builds=builds, snapshots={relative(f): frozen.sha(f) for f in snapshot.iterdir() if f.is_file()},
+        protected=protected, output_estimate_bytes=120000000, adoption='not promoted')
+    save(RUN / 'protocol.json', protocol)
+    save(RUN / 'manifest.json', dict(protocol_id=frozen.digest(protocol), adoption='not promoted'))
+    print('08 protocol frozen', flush=True)
+
+
+def load(model=False):
+    p = read(RUN / 'protocol.json')
+    pid = read(RUN / 'manifest.json')['protocol_id']
+    assert frozen.digest(p) == pid, '08 protocol drift'
+    for path, digest in p['snapshots'].items():
+        assert frozen.sha(ROOT / path) == digest, path
+    if model:
+        previous.load(True)
+        for path, digest in p['inherited_parameters'].items():
+            assert frozen.sha(ROOT / path) == digest, path
+    return p, pid
+
+
+def environment(bits=0, observed=None):
+    env = previous.environment()
+    for key in list(env):
+        if key.startswith('RUNQ_QK_'):
+            del env[key]
+    env['RUNQ_QK_BITS'] = str(bits)
+    if bits:
+        env['RUNQ_QK_TABLE'] = str(RUN / f'parameters/b{bits}.csv')
+    if observed:
+        env['RUNQ_QK_OUTPUT'] = str(observed)
+    return env
+
+
+def command(p, kind):
+    return [str(RUN / 'snapshot' / kind), *previous.command(p, kind)[1:]]
+
+
+def observe(prompt, bits, folder):
+    p, pid = load()
+    path = RUN / folder / (prompt['id'] + '.json')
+    if path.exists():
+        record = read(path)
+        assert record['protocol_id'] == pid and record['bits'] == bits
+        return record
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_suffix('.qk.tmp.json')
+    argv = command(p, 'observed') + ['-m', 'kvprofile', '-n', '4096', '-i', prompt['text']]
+    env = environment(bits, temp)
+    outputs = {k: path.with_suffix('.' + k + '.tmp.json') for k in ('kv','rms','bridge','encoder')}
+    for key, var in [('kv','RUNQ_KV_RECALIBRATION_OUTPUT'),('rms','RUNQ_RMS_SEQUENCE_OUTPUT'),
+                     ('bridge','RUNQ_BLOCK2_SEQUENCE_OUTPUT'),('encoder','RUNQ_FIXED_ENCODER_OUTPUT')]:
+        env[var] = str(outputs[key])
+    start = time.monotonic()
+    result = subprocess.run(argv, env=env, input=b'', capture_output=True, timeout=1800, check=True)
+    control = subprocess.run([str(RUN/'snapshot/numeric'), *argv[1:]], env=environment(bits),
+                             input=b'', capture_output=True, timeout=1800, check=True)
+    assert result.stdout == control.stdout, 'Observation changed numerical result'
+    fields = dict(item.split('=') for item in result.stdout.decode().strip().split()[1:])
+    assert fields['tokens'] == fields['processed']
+    if not bits:
+        original = subprocess.run([str(previous.RUN/'snapshot/numeric'), *argv[1:]],
+            env=previous.environment(), input=b'', capture_output=True, timeout=1800, check=True)
+        assert original.stdout == result.stdout, '08 bypass differs from frozen 07'
+    record = dict(protocol_id=pid, bits=bits, prompt_id=prompt['id'], argv=argv,
+        tokens=int(fields['tokens']), logits_hash=fields['logits_hash'], observer_equal=True,
+        elapsed_seconds=round(time.monotonic()-start,3), qk=read(temp),
+        **{k: read(f) for k,f in outputs.items()})
+    for row in record['qk']['rows']:
+        assert row['count'] == record['tokens'] * (3072 if row['projection'] == 'Wq' else 1024)
+        previous.full_rows.check_distribution(row['error'], row['count'])
+    save(path, record)
+    for f in [temp, *outputs.values()]:
+        f.unlink()
+    print(f'08 {folder} {prompt["id"]}: {record["tokens"]} tokens, {record["elapsed_seconds"]}s', flush=True)
+    return record
+
+
+def aggregate(records):
+    result = previous.previous.previous.aggregate(records)
+    rows = []
+    for i in range(56):
+        parts = [r['qk']['rows'][i] for r in records]
+        row = dict(parts[0])
+        for k in ('count','clipped'):
+            row[k] = sum(r[k] for r in parts)
+        row['min_s'] = min(r['min_s'] for r in parts)
+        row['max_s'] = max(r['max_s'] for r in parts)
+        row['quant_max'] = max(r['quant_max'] for r in parts)
+        ds = [r['error'] for r in parts]
+        d = dict(ds[0])
+        for k in ('count','zero','sum_abs','sum_squares'):
+            d[k] = sum(r[k] for r in ds)
+        d['bins'] = [sum(r['bins'][j] for r in ds) for j in range(len(d['bins']))]
+        win = max(range(len(ds)), key=lambda j: ds[j]['max_abs'])
+        d['max_abs'] = ds[win]['max_abs']
+        d['maximum'] = dict(ds[win]['maximum'], prompt_id=records[win]['prompt_id'])
+        d['mean_abs'] = d['sum_abs']/d['count']
+        d['rmse'] = math.sqrt(d['sum_squares']/d['count'])
+        row['error'] = d
+        row['example'] = dict(row['example'], prompt_id=records[0]['prompt_id'], token=0, row=0)
+        rows.append(row)
+    result.update(rows=rows, tokens=sum(r['tokens'] for r in records),
+                  elements=sum(r['count'] for r in rows), observer_equal=True)
+    assert result['elements'] == result['tokens'] * 28 * 4096
+    return result
+
+
+def calibrate():
+    p, pid = load(True)
+    summary = aggregate([observe(t, 0, 'calibration') for t in p['calibration_prompts']])
+    save(RUN/'calibration/summary.json', summary)
+    tables = {}
+    for bits in p['candidates']:
+        rows = []
+        for r in summary['rows']:
+            maximum = max(abs(r['min_s']), abs(r['max_s']))
+            guard = (maximum*5+3)//4
+            f = next(f for f in range(min(32,bits-1),-1,-1)
+                     if guard <= ((1<<(bits-1))-1)*(1<<(32-f)))
+            rows.append(dict(layer=r['layer'], projection=r['projection'], bits=bits, fractional=f,
+                             integer=bits-1-f, max_abs_s=maximum, guarded_s=guard,
+                             step=2.0**-f, minimum=-2.0**(bits-1-f), maximum=((1<<(bits-1))-1)*2.0**-f))
+        table = RUN/f'parameters/b{bits}.csv'
+        table.parent.mkdir(parents=True, exist_ok=True)
+        table.write_text(''.join(f'{r["layer"]},{int(r["projection"]=="Wk")},{r["fractional"]}\n' for r in rows))
+        tables[str(bits)] = dict(rows=rows,path=relative(table),sha256=frozen.sha(table))
+    payload = dict(protocol_id=pid, calibration_sha256=frozen.sha(RUN/'calibration/summary.json'), tables=tables)
+    target = RUN/'parameters/formats.json'
+    if target.exists():
+        assert read(target) == payload, 'Frozen formats changed'
+    else:
+        save(target, payload)
+    print('08 all three format maps frozen from calibration only', flush=True)
+
+
+def numeric():
+    p, pid = load(True)
+    formats = read(RUN/'parameters/formats.json')
+    results = []
+    for bits in p['candidates']:
+        table = formats['tables'][str(bits)]
+        assert frozen.sha(ROOT/table['path']) == table['sha256']
+        records = [observe(t,bits,f'numeric/b{bits}') for t in p['numeric_prompts']]
+        summary = aggregate(records)
+        summary['same_logits_hash'] = sum(r['logits_hash'] == read(previous.RUN/'numeric'/(r['prompt_id']+'.json'))['logits_hash'] for r in records)
+        save(RUN/f'numeric/b{bits}/summary.json', summary)
+        violations = summary['outside']+summary['arithmetic_outside']+summary['encoder_outside']+summary['kv']['outside']
+        clipped = sum(r['clipped'] for r in summary['rows'])
+        result = dict(bits=bits, inherited_violations=violations, clipped=clipped,
+                      passed=violations==0 and clipped==0, elements=summary['elements'],
+                      max_abs=max(r['error']['max_abs'] for r in summary['rows']),
+                      summary_sha256=frozen.sha(RUN/f'numeric/b{bits}/summary.json'))
+        results.append(result)
+        print(result, flush=True)
+    selected = next((r['bits'] for r in results if r['passed']), None)
+    save(RUN/'selection.json', dict(protocol_id=pid,bits=selected,passed=selected is not None,candidates=results,
+                                   formats_sha256=frozen.sha(RUN/'parameters/formats.json')))
+
+
+def quality():
+    p,pid = load(True)
+    selection = read(RUN/'selection.json')
+    assert selection['passed']
+    bits, s = selection['bits'], p['generation_settings']
+    for i,prompt in enumerate(p['quality_prompts'],1):
+        path = RUN/'answers'/(prompt['id']+'.json')
+        argv = command(p,'runq')+['-m','chat','-n',str(s['steps']),'-t',str(s['temperature']),
+                '-p',str(s['top_p']),'-s',str(s['seed']),'-y',s['system_prompt'],'-i',prompt['en']]
+        if path.exists():
+            record = read(path)
+            assert record['protocol_id']==pid and record['argv']==argv and record['bits']==bits
+        else:
+            start = time.monotonic()
+            result = subprocess.run(argv,env=environment(bits),input='\n',text=True,errors='replace',capture_output=True,timeout=900)
+            response = frozen.clean_response(result.stdout,prompt['en'])
+            record = dict(protocol_id=pid,configuration='qk_fixed_output',bits=bits,case_id=prompt['id'],prompt=prompt['en'],
+                argv=argv,returncode=result.returncode,stdout=result.stdout,stderr=result.stderr,response=response,
+                answer_id=frozen.answer_id(prompt['en'],response,result.returncode),elapsed_seconds=round(time.monotonic()-start,3),
+                formats_sha256=selection['formats_sha256'])
+            save(path,record)
+        assert record['returncode']==0 and record['response']
+        print(f'08 QUALITY {i}/20 {prompt["id"]}',flush=True)
+
+
+def validate():
+    p,pid=load(True)
+    for path,digest in p['protected'].items():
+        assert frozen.sha(ROOT/path)==digest, path
+    formats=read(RUN/'parameters/formats.json')
+    assert formats['protocol_id']==pid
+    selection=read(RUN/'selection.json')
+    assert selection['formats_sha256']==frozen.sha(RUN/'parameters/formats.json')
+    for result in selection['candidates']:
+        b=result['bits']
+        records=[read(RUN/f'numeric/b{b}'/(t['id']+'.json')) for t in p['numeric_prompts']]
+        summary=read(RUN/f'numeric/b{b}/summary.json')
+        assert frozen.sha(RUN/f'numeric/b{b}/summary.json')==result['summary_sha256']
+        expected=aggregate(records)
+        for key,value in expected.items(): assert summary[key]==value, key
+        for row in summary['rows']:
+            previous.full_rows.check_distribution(row['error'],row['count'])
+            if not row['clipped']: assert row['quant_max'] <= 2.0**(-row['fractional']-1)
+    for prompt in p['quality_prompts']:
+        r=read(RUN/'answers'/(prompt['id']+'.json'))
+        assert r['protocol_id']==pid and r['bits']==selection['bits']
+        assert r['answer_id']==frozen.answer_id(r['prompt'],r['response'],r['returncode'])
+        assert r['formats_sha256']==selection['formats_sha256']
+    print('08 frozen protocol, maps, full coverage, error bounds and saved answers validated',flush=True)
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser();parser.add_argument('action',choices=('prepare','calibrate','numeric','quality','validate','run'))
+    action=parser.parse_args().action
+    if action=='run': calibrate();numeric();quality();validate()
+    else: globals()[action]()

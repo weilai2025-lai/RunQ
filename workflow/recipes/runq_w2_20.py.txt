@@ -1,0 +1,185 @@
+"""Experiment 20: fixed-point W2 with frozen, independent reference paths."""
+import hashlib
+import json
+import math
+import mmap
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from runq_ffn18 import ROOT, ENGINE, MODES, OBS, read, save, sha, once
+from runq_silu19 import fraction
+
+OUT=ROOT/'output/runq_w2_20_20261108'
+PR=ROOT/'output/runq_silu19_20261107'
+BITS=[16,24,32]
+CANDIDATES=[(c,b) for c in BITS for b in BITS]
+
+def coefficients():
+    target=OUT/'parameters/coefficients.bin'
+    if target.exists():return
+    import numpy as np
+    model=ENGINE/'llama3_2_3b_instruct_q8.bin'
+    target.parent.mkdir(parents=True,exist_ok=True)
+    with model.open('rb') as f,mmap.mmap(f.fileno(),0,access=mmap.ACCESS_READ) as mm:
+        magic,version=struct.unpack_from('<II',mm);assert (magic,version)==(0x616b3432,2)
+        dim,hidden,layers,heads,kvheads,vocab,seq=struct.unpack_from('<7i',mm,8)
+        gs=struct.unpack_from('<i',mm,37)[0]
+        assert (dim,hidden,layers,gs)==(3072,8192,28,64)
+        offset=256+(2*layers+1)*dim*4
+        for n,size in [(1,vocab*dim),(layers,dim*dim),(layers,dim*kvheads*128),(layers,dim*kvheads*128),(layers,dim*dim),(layers,dim*hidden)]:offset+=n*(size+size//gs*4)
+        scales=[]
+        for l in range(layers):
+            offset+=hidden*dim
+            scales.append(np.frombuffer(mm,dtype='<f4',count=hidden*dim//gs,offset=offset).copy());offset+=hidden*dim//gs*4
+        values=np.concatenate(scales).astype(np.float64)
+        assert np.all(np.isfinite(values)) and values.min()>=0 and values.max()<1
+        with target.open('wb') as out:
+            out.write(struct.pack('<I',0x57323031))
+            for bits in BITS:
+                codes=np.floor(values*2**bits+0.5)
+                assert codes.max()<2**bits
+                out.write(codes.astype('<u4').tobytes())
+        save(OUT/'parameters/coefficients.json',dict(count=len(values),minimum=float(values.min()),maximum=float(values.max()),sha256=sha(target),bytes=target.stat().st_size,source=sha(model),formula='round(W2 weight scale * 2^B), nearest, positive ties upward',bits=BITS))
+
+def prepare():
+    if (OUT/'protocol.json').exists():return
+    parent=read(PR/'protocol.json');runtime=read(PR/'audit/runtime.json');inputs={}
+    for path,expected in parent['inputs'].items():
+        assert sha(ROOT/path)==expected,path
+        inputs[path]=expected
+    coefficients()
+    for m in MODES:
+        src=PR/'snapshot'/m;d=OUT/'snapshot'/m;d.mkdir(parents=True,exist_ok=True);build=read(src/'build.json')
+        for h in src.glob('*.h'):
+            assert sha(h)==build['files'][h.name],h
+            shutil.copy2(h,d/h.name)
+        shutil.copy2(ENGINE/'src/w2_integer20.h',d/'w2_integer20.h')
+        h=(d/'silu19.h').read_text()
+        h=once(h,'static int32_t s19_inputs[2][8192];','static int32_t s19_inputs[2][8192];\nstatic int32_t w20_inputs[8192];')
+        h=once(h,'if(k==s19_mode) {output=pv;silu_output=sv;}','if(k==s19_mode) {output=pv;silu_output=sv;w20_inputs[index]=(int32_t)pc;}')
+        (d/'silu19.h').write_text(h)
+        # The producer owns the array; the W2 header also supports standalone tests.
+        h=(d/'w2_integer20.h').read_text().replace('static int32_t w20_inputs[8192], w20_outputs[3072];','static int32_t w20_outputs[3072];')
+        (d/'w2_integer20.h').write_text(h)
+        commands={}
+        for name in ('source','observed'):
+            path=src/(name+'.c');assert sha(path)==build['files'][path.name]
+            source=path.read_text();anchor='void matmul_qkv_accumulator_store('
+            source=once(source,anchor,'#include "w2_integer20.h"\n\n'+anchor)
+            start=source.index('    // final matmul to get the output of the ffn');end=source.index('    if (TRACE.enabled',start)
+            source=source[:start]+'    w20_matmul(s->xb, s->hb, &s->hq, w->w2+l, l, pos);\n\n'+source[end:]
+            (d/path.name).write_text(source)
+            cmd=build['commands'][name].copy();k=cmd.index('-o');cmd[k-1:k+2]=[str(d/path.name),'-o',str(d/name)]
+            subprocess.run(cmd,check=True);commands[name]=cmd
+        save(d/'build.json',dict(parent_build=sha(src/'build.json'),commands=commands,files={p.name:sha(p) for p in d.iterdir() if p.name!='build.json'}))
+        for path in (src/'build.json',PR/'review'/m/'summary.json',PR/'parameters'/m/'selected.json',PR/'parameters'/m/'table.bin'):
+            inputs[str(path.relative_to(ROOT))]=sha(path)
+        assert read(PR/'parameters'/m/'selected.json')['mode']==2
+        runtime['environment'][m].update(RUNQ_S19_MODE='2',RUNQ_S19_TABLE=str(PR/'parameters'/m/'table.bin'))
+    sets=[{p.get('text',p.get('en')) for p in parent[k]} for k in ('calibration','validation','quality')]
+    assert all(not sets[i]&sets[j] for i in range(3) for j in range(i))
+    save(OUT/'audit/runtime.json',runtime)
+    save(OUT/'protocol.json',dict(inputs=inputs,parent_protocol=sha(PR/'protocol.json'),calibration=parent['calibration'],validation=parent['validation'],quality=parent['quality'],generation=parent['generation'],rubric=parent['rubric'],margin=1.25,candidates=CANDIDATES,
+      selection='First listed coefficient/output width with zero W2 output clips, max absolute error <= 1e-4 and mean <= 1e-5 against same-input FP64 direct W2 reference on numerical validation; independently propagated candidate must also pass. Freeze before quality. No tuning against quality answers.',
+      scope='Saved signed32 p_code -> 64-term integer group sums with pretrained int8 W2 weights -> offline U0.B weight coefficients -> 128-group integer sum -> per-layer signed fixed W2 output -> FP32 for unchanged second FFN residual. No dynamic scale on the candidate W2 data path.',
+      references='FP64 direct reference uses identical p_code and original W2 weight scales without int8 input requantization. Previous-path FP32 reference dynamically encodes the same represented input per 64 elements; diagnostic only, never feeds the candidate.',
+      limits='Existing Experiment19 LUT and product overflows are inherited risks; full generation counters include continuation after the scored first response. No new 4096-token guarantee.',
+      output_budget='Under 200 MB expected: 126 MiB shared coefficient file plus small code snapshots and summaries, no model copies or full-vector dumps.'))
+
+def execute(m,stage,p,mode=-1,formats=False,answer=False):
+    dest=OUT/stage/m/(p['id']+'.json');dest.parent.mkdir(parents=True,exist_ok=True)
+    if dest.exists():return read(dest)
+    base=PR/('answers' if answer else 'validation')/m/('existing_chat_compare_01.json' if answer else 'val_short_umbrella.json')
+    binary='source' if stage in ('reproduction','candidate_reproduction') else 'observed'
+    cmd=read(base)['meta']['argv'].copy();cmd[0]=str(OUT/'snapshot'/m/binary);cmd[cmd.index('-i')+1]=p['en'] if answer else p['text']
+    ev=os.environ|read(OUT/'audit/runtime.json')['environment'][m]
+    ev.update(RUNQ_W20_MODE=str(mode),RUNQ_W20_OUTPUT=str(dest.with_suffix('.probe')))
+    if formats:ev.update(RUNQ_W20_COEFFICIENTS=str(OUT/'parameters/coefficients.bin'),RUNQ_W20_FORMAT=str(OUT/'parameters'/m/'formats.txt'))
+    probes={}
+    if stage in ('validation','answers'):
+        for k,v in OBS.items():probes[k]=dest.with_suffix('.'+k+'.probe');ev['RUNQ_'+v]=str(probes[k])
+        for k,v in [('silu19','RUNQ_S19_OUTPUT'),('ffn18','RUNQ_F18_OUTPUT')]:probes[k]=dest.with_suffix('.'+k+'.probe');ev[v]=str(probes[k])
+        if m=='static':probes['wo_input']=dest.with_suffix('.wo_input.probe');ev['RUNQ_WO_STATIC_OUTPUT']=str(probes['wo_input'])
+    started=time.monotonic();result=subprocess.run(cmd,input='\n' if answer else '',env=ev,capture_output=True,text=True,errors='replace',timeout=1800)
+    assert result.returncode==0,(cmd,result.stderr)
+    rec=dict(id=p['id'],returncode=0,stdout=result.stdout,stderr=result.stderr,elapsed=time.monotonic()-started,measurement=read(dest.with_suffix('.probe')),meta=dict(argv=cmd,binary=sha(cmd[0]),protocol=sha(OUT/'protocol.json'),mode=mode,formats=sha(OUT/'parameters'/m/'formats.txt') if formats else None,coefficients=sha(OUT/'parameters/coefficients.bin') if formats else None))
+    dest.with_suffix('.probe').unlink()
+    if answer:
+        text=result.stdout.strip();prompt=p['en']
+        if prompt in text:text=text.split(prompt,1)[-1].strip()
+        if text.startswith('Assistant:'):text=text[len('Assistant:'):].strip()
+        for marker in ['\nUser:','\nQuestion:','<|eot_id|>','<|end_of_text|>']:text=text.split(marker,1)[0].strip()
+        assert text;rec.update(response=text,answer_id=hashlib.sha256((prompt+'\0'+text+'\0'+'0').encode()).hexdigest())
+    if probes:
+        rec['inherited']={k:read(v) for k,v in probes.items()}
+        for v in probes.values():v.unlink()
+    save(dest,rec);print(m,stage,p['id'],round(rec['elapsed'],1),flush=True);return rec
+
+def formats(m,records):
+    folder=OUT/'parameters'/m;folder.mkdir(parents=True,exist_ok=True)
+    if (folder/'formats.txt').exists():return
+    amendment=folder/'amendment.json'
+    margin=read(amendment)['margin'] if amendment.exists() else 1.25
+    rows=[]
+    for l in range(28):
+        rr=[r['measurement']['rows'][l] for r in records];low=min(r['low'] for r in rr);high=max(r['high'] for r in rr)
+        ff=[fraction(max(abs(low),abs(high)),b,margin) for b in BITS]
+        assert all(r['fp']==rr[0]['fp'] for r in rr)
+        rows.append(dict(layer=l,low=low,high=high,fp=rr[0]['fp'],fraction=ff))
+    (folder/'formats.txt').write_text(''.join(f"{r['layer']} {' '.join(map(str,r['fraction']))}\n" for r in rows))
+    save(folder/'formats.json',dict(rows=rows,margin=margin,bits=BITS,amendment=sha(amendment) if amendment.exists() else None))
+
+def amend(m,margin):
+    folder=OUT/'parameters'/m;old=read(folder/'formats.json')
+    assert not (OUT/'answers'/m).exists(), 'Never retune after quality generation'
+    prior=read(OUT/'summary'/m/'shadow.json')
+    assert not any(c['passed'] for c in prior['candidates'])
+    target=OUT/'attempts'/m/('margin_'+str(old['margin']).replace('.','p'))
+    assert not target.exists()
+    target.mkdir(parents=True)
+    for name in ('formats.json','formats.txt','amendment.json'):
+        if (folder/name).exists():shutil.move(folder/name,target/name)
+    shutil.move(OUT/'shadow'/m,target/'shadow')
+    shutil.move(OUT/'summary'/m/'shadow.json',target/'summary.json')
+    save(folder/'amendment.json',dict(margin=margin,prior_margin=old['margin'],preserved_attempt=str(target.relative_to(OUT)),prior_summary=sha(target/'summary.json'),reason='Numerical validation exceeded the output range. Increase calibration-derived margin before quality generation; retain all prior evidence. Validation texts are reused for candidate development, not a fresh holdout.'))
+
+def summary(records):
+    rows=[]
+    for l in range(28):
+        rr=[r['measurement']['rows'][l] for r in records];n=sum(r['n'] for r in rr);cs=[]
+        for k in range(9):
+            cc=[r['candidates'][k] for r in rr]
+            cs.append(dict(coefficient_bits=CANDIDATES[k][0],bits=CANDIDATES[k][1],f=cc[0]['f'],clips=sum(c['clips'] for c in cc),mean=sum(c['error_sum'] for c in cc)/n,max=max(c['max'] for c in cc),fp32_max=max(c['fp32_max'] for c in cc),hist=[sum(c['hist'][b] for c in cc) for b in range(9)]))
+        rows.append(dict(layer=l,n=n,fp=rr[0]['fp'],low=min(r['low'] for r in rr),high=max(r['high'] for r in rr),input_max=max(r['input_max'] for r in rr),group_max=max(int(r['group_max']) for r in rr),old_mean=sum(r['old_sum'] for r in rr)/n,old_max=max(r['old_max'] for r in rr),candidates=cs))
+    n=sum(r['n'] for r in rows);totals=[]
+    for k in range(9):
+        c=dict(mode=k,configuration=list(CANDIDATES[k]),n=n,clips=sum(r['candidates'][k]['clips'] for r in rows),mean=sum(r['n']*r['candidates'][k]['mean'] for r in rows)/n,max=max(r['candidates'][k]['max'] for r in rows),fp32_max=max(r['candidates'][k]['fp32_max'] for r in rows))
+        c['passed']=c['clips']==0 and c['mean']<=1e-5 and c['max']<=1e-4;totals.append(c)
+    return dict(rows=rows,candidates=totals,old_mean=sum(r['n']*r['old_mean'] for r in rows)/n,old_max=max(r['old_max'] for r in rows))
+
+def branch(m):
+    p=read(OUT/'protocol.json');case=p['quality'][0]
+    r=execute(m,'reproduction',case,answer=True);assert r['answer_id']==read(PR/'answers'/m/(case['id']+'.json'))['answer_id'],('parent mismatch',m)
+    formats(m,[execute(m,'calibration',c) for c in p['calibration']])
+    s=summary([execute(m,'shadow',c,formats=True) for c in p['validation']]);save(OUT/'summary'/m/'shadow.json',s)
+    choices=[c['mode'] for c in s['candidates'] if c['passed']];assert choices,('No candidate passed',m,s['candidates'])
+    mode=choices[0];save(OUT/'parameters'/m/'selected.json',dict(mode=mode,configuration=CANDIDATES[mode],reason=p['selection'],formats=sha(OUT/'parameters'/m/'formats.txt'),coefficients=sha(OUT/'parameters/coefficients.bin')))
+    print(m,'SELECTED',s['candidates'][mode],flush=True)
+    s=summary([execute(m,'validation',c,mode,True) for c in p['validation']]);save(OUT/'summary'/m/'validation.json',s)
+    assert s['candidates'][mode]['passed'],('independent numerical check failed',m,s['candidates'][mode])
+    unobserved=execute(m,'candidate_reproduction',case,mode,True,True)
+    for c in p['quality']:
+        r=execute(m,'answers',c,mode,True,True)
+        if c['id']==case['id']:assert r['answer_id']==unobserved['answer_id'],('observation changed first answer',m)
+    print(m,'COMPLETE',flush=True)
+
+if __name__=='__main__':
+    prepare()
+    if len(sys.argv)>1 and sys.argv[1]=='amend':amend(sys.argv[2],float(sys.argv[3]))
+    elif len(sys.argv)>1 and sys.argv[1]=='run':
+        modes=sys.argv[2:] or MODES
+        with ThreadPoolExecutor(max_workers=len(modes)) as pool:list(pool.map(branch,modes))

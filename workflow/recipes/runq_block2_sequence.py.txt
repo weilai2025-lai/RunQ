@@ -1,0 +1,294 @@
+#!/usr/bin/env python3
+"""Independent static-input scale study on the frozen RMSNorm integer path."""
+import argparse
+import json
+import math
+import os
+from pathlib import Path
+import shutil
+import struct
+import subprocess
+import sys
+import time
+
+ROOT = next(parent for parent in Path(__file__).resolve().parents
+            if (parent / 'tools/runq_precision_experiments/scripts').is_dir())
+sys.path.insert(0, str(ROOT / 'tools/runq_precision_experiments/scripts'))
+
+import runq_frozen_suite as frozen
+import runq_rmsnorm_sequence as rms
+from runq_kv_recalibration import save
+from runq_kv_supplemental_validation import LINKER
+
+ENGINE = frozen.ENGINE
+PARENT = rms.RUN
+RUN = ENGINE / 'runs/block2_sequence_20261001_observer2'
+
+
+def f32(value):
+    return struct.unpack('f', struct.pack('f', value))[0]
+
+
+def prepare():
+    if RUN.exists():
+        raise ValueError('Preserve existing run; use its frozen runner')
+    p, parent_id = rms.load()
+    quality = PARENT / 'exploratory_rmsnorm2_quality/review/summary.json'
+    q = json.loads(quality.read_text())
+    if not q['exploratory'] or q['overall_passed']:
+        raise ValueError('Expected explicitly exploratory RMSNorm 2 parent')
+    snap = RUN / 'snapshot'
+    snap.mkdir(parents=True)
+    for name in ('runq_frozen_suite.py', 'runq_rmsnorm_sequence.py',
+                 'runq_sequential_optimization.py', 'runq_kv_recalibration.py',
+                 'runq_kv_supplemental_validation.py'):
+        shutil.copy2(Path(__file__).with_name(name), snap / name)
+    shutil.copy2(__file__, snap / 'runner.py')
+    shutil.copy2(ENGINE / 'src/block2_sequence_probe.h', snap / 'block2_sequence_probe.h')
+    for name in ('rmsnorm_sequence_probe.h', 'kv_recalibration_probe.h'):
+        shutil.copy2(PARENT / 'snapshot' / name, snap / name)
+    source = (PARENT / 'snapshot/observed.c').read_text()
+    source = rms.replace_once(source, 'float *forward(Transformer *transformer, int token, int pos) {',
+        '#include "block2_sequence_probe.h"\nfloat *forward(Transformer *transformer, int token, int pos) {')
+    source = rms.replace_once(source, '    QKVMatmulStats qkv_q_stats =',
+        '    bprobe_add(l,0,s->xb,s->xq.q,s->xq.s,dim,QKV_STATIC_INPUT.enabled,QKV_STATIC_INPUT.scale[l]);\n    QKVMatmulStats qkv_q_stats =')
+    anchor = '    if (QKV_PROFILE.enabled) {\n      ffn_xq_scale_stats ='
+    source = rms.replace_once(source, anchor,
+        '    bprobe_add(l,1,s->xb,s->xq.q,s->xq.s,dim,FFN_STATIC_INPUT.enabled,FFN_STATIC_INPUT.scale[l]);\n' + anchor)
+    source = rms.replace_once(source, '  atexit(rprobe_write);',
+        '  atexit(rprobe_write);\n  atexit(bprobe_write);')
+    (snap / 'observed.c').write_text(source)
+    cmd = list(p['frozen_protocol']['build']['argv'])
+    cmd.insert(1, '--ld-path=' + str(LINKER))
+    cmd[cmd.index(str(ROOT / p['frozen_protocol']['inputs']['source']['path']))] = str(snap / 'observed.c')
+    cmd[cmd.index('-o') + 1] = str(snap / 'observed')
+    compiled = subprocess.run(cmd, capture_output=True, check=True)
+    (snap / 'build.log').write_bytes(compiled.stdout + compiled.stderr)
+    for name, source_path in (('kv.csv', PARENT / 'snapshot/kv.csv'),
+                              ('rms.csv', PARENT / 'parameters/rms.csv'),
+                              ('rtl.csv', PARENT / 'parameters/rtl.csv'),
+                              ('criteria.json', PARENT / 'snapshot/criteria.json'),
+                              ('rubric.md', PARENT / 'snapshot/rubric.md')):
+        shutil.copy2(source_path, snap / name)
+    reference_files = {str(path.relative_to(ROOT)): frozen.sha(path)
+                       for path in (PARENT / 'exploratory_rmsnorm2_quality/answers').glob('*.json')}
+    reference_files[str(quality.relative_to(ROOT))] = frozen.sha(quality)
+    protocol = dict(schema=1, parent_protocol_id=parent_id,
+        parent_quality_protocol_id=q['protocol_id'], parent_overall_passed=False,
+        frozen_protocol=p['frozen_protocol'], prompts=p['prompts'], numeric_steps=4096,
+        numeric_mode='raw text plus BOS; complete teacher-forced prompt; own hidden states',
+        candidate_margins=[1, 1.05, 1.10, 1.15, 1.20, 1.25, 1.30, 1.35, 1.40],
+        selection_rule=dict(outside=0, max_occupancy_pct=95,
+                            choose='smallest passing candidate; stop at first pass'),
+        base_rule='maximum FP32 dynamic group scale over 13 calibration prompts at each layer/site',
+        inherited_parameters={name: frozen.sha(snap / name) for name in ('kv.csv', 'rms.csv', 'rtl.csv')},
+        reference_files=reference_files, build=dict(argv=cmd, sha256=frozen.sha(snap / 'observed')),
+        plain_executable=p['plain_executable'],
+        quality_rule=dict(min_retention_pct=80, rubric='content-first v2',
+            generation_clipping_instrumented=False, inherited_headroom_warning_does_not_become_pass=True))
+    save(RUN / 'protocol.json', protocol)
+    manifest = dict(protocol_id=frozen.digest(protocol),
+        files={str(path.relative_to(RUN)): frozen.sha(path) for path in snap.iterdir() if path.is_file()})
+    save(RUN / 'manifest.json', manifest)
+    print(json.dumps(dict(protocol_id=manifest['protocol_id'], expected_output_mb=25)))
+
+
+def load():
+    p = json.loads((RUN / 'protocol.json').read_text())
+    m = json.loads((RUN / 'manifest.json').read_text())
+    if frozen.digest(p) != m['protocol_id']:
+        raise ValueError('Protocol drift')
+    for path, digest in m['files'].items():
+        if frozen.sha(RUN / path) != digest:
+            raise ValueError('Snapshot drift: ' + path)
+    for name in ('runq_frozen_suite.py', 'runq_rmsnorm_sequence.py',
+                 'runq_sequential_optimization.py', 'runq_kv_recalibration.py',
+                 'runq_kv_supplemental_validation.py'):
+        if frozen.sha(Path(__file__).parent / name) != m['files']['snapshot/' + name]:
+            raise ValueError('Loaded helper drift: ' + name)
+        if frozen.sha(ROOT / 'tools/runq_precision_experiments/scripts' / name) != m['files']['snapshot/' + name]:
+            raise ValueError('Runtime helper drift: ' + name)
+    if frozen.sha(Path(__file__)) != m['files']['snapshot/runner.py']:
+        raise ValueError('Runner drift')
+    for path, digest in p['reference_files'].items():
+        if frozen.sha(ROOT / path) != digest:
+            raise ValueError('Reference drift: ' + path)
+    for key in ('checkpoint', 'tokenizer'):
+        item = p['frozen_protocol']['inputs'][key]
+        if frozen.sha(ROOT / item['path']) != item['sha256']:
+            raise ValueError('Model input drift')
+    if frozen.sha(ROOT / p['plain_executable']['path']) != p['plain_executable']['sha256']:
+        raise ValueError('Generation executable drift')
+    return p, m['protocol_id']
+
+
+def flags(margin=None):
+    result = ['-b', '8', '-g', str(RUN / 'snapshot/kv.csv'),
+              '-c', str(RUN / 'snapshot/rms.csv'), '-I', str(RUN / 'snapshot/rtl.csv')]
+    if margin is not None:
+        folder = RUN / 'parameters' / f'margin_{margin:.2f}'
+        result += ['-u', str(folder / 'qkv.csv'), '-U', str(folder / 'ffn.csv')]
+    return result
+
+
+def parameter_hashes(margin=None):
+    return {str(Path(v).relative_to(ROOT)): frozen.sha(v) for v in flags(margin) if v.startswith(str(ROOT))}
+
+
+def aggregate(records):
+    result = rms.aggregate_rms(records)
+    rows = []
+    for index in range(56):
+        samples = [r['bridge']['rows'][index] for r in records]
+        row = dict(samples[0])
+        if any((s['layer'], s['site']) != (row['layer'], row['site']) for s in samples):
+            raise ValueError('Bridge row order changed')
+        for field in ('count', 'outside', 'edge', 'error_sum', 'error_sumsq'):
+            row[field] = sum(s[field] for s in samples)
+        for field in ('max', 'max_abs', 'max_dynamic_scale', 'max_error'):
+            row[field] = max(s[field] for s in samples)
+        row['min'] = min(s['min'] for s in samples)
+        row['histogram'] = [sum(s['histogram'][i] for s in samples) for i in range(255)]
+        row.update(mae=row['error_sum'] / row['count'], rmse=math.sqrt(row['error_sumsq'] / row['count']))
+        rows.append(row)
+    result.update(bridge=rows, bridge_outside=sum(row['outside'] for row in rows))
+    return result
+
+
+def measure(bank, margin=None):
+    p, pid = load()
+    inputs = p['frozen_protocol']['inputs']
+    rows = p['prompts'][bank]
+    name = 'dynamic' if margin is None else f'margin_{margin:.2f}'
+    records = []
+    env = {**os.environ, **p['frozen_protocol']['settings']['environment']}
+    for i, prompt in enumerate(rows):
+        dest = RUN / 'numeric' / name / bank / (prompt['id'] + '.json')
+        params = parameter_hashes(margin)
+        cmd = [str(RUN / 'snapshot/observed'), str(ROOT / inputs['checkpoint']['path']),
+               '-z', str(ROOT / inputs['tokenizer']['path']), '-m', 'kvprofile',
+               '-n', str(p['numeric_steps']), '-i', prompt['text'], *flags(margin)]
+        if dest.exists():
+            record = json.loads(dest.read_text())
+            if record['protocol_id'] != pid or record['parameters'] != params or record['argv'] != cmd:
+                raise ValueError('Saved measurement drift')
+        else:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            tmp = {key: dest.with_suffix('.' + key + '.tmp.json') for key in ('rms', 'kv', 'bridge')}
+            observed_env = dict(env, RUNQ_RMS_SEQUENCE_OUTPUT=str(tmp['rms']),
+                RUNQ_KV_RECALIBRATION_OUTPUT=str(tmp['kv']), RUNQ_BLOCK2_SEQUENCE_OUTPUT=str(tmp['bridge']))
+            start = time.monotonic()
+            observed = subprocess.run(cmd, input=b'', capture_output=True, timeout=180, env=observed_env, check=True)
+            parts = observed.stdout.decode().strip().split()
+            info = dict(x.split('=') for x in parts[1:])
+            if parts[0] != 'KVPROFILE' or info['tokens'] != info['processed']:
+                raise ValueError('Numeric prompt was truncated')
+            equal = None
+            if i == 0 or bank == 'calibration':
+                plain = subprocess.run([str(ROOT / p['plain_executable']['path']), *cmd[1:]],
+                    input=b'', capture_output=True, timeout=180, env=env, check=True)
+                equal = plain.stdout == observed.stdout
+                if not equal:
+                    raise ValueError('Observer changed logits')
+            count = int(info['tokens'])
+            record = dict(protocol_id=pid, configuration=name, bank=bank, prompt_id=prompt['id'],
+                argv=cmd, parameters=params, tokens=count, logits_hash=info['logits_hash'],
+                output_equal=equal, elapsed_seconds=round(time.monotonic() - start, 3),
+                **{key: json.loads(path.read_text()) for key, path in tmp.items()})
+            for row in record['bridge']['rows']:
+                if row['count'] != count * 3072 or sum(row['histogram']) != row['count']:
+                    raise ValueError('Bridge sample count mismatch')
+            for row in record['rms']['stages']:
+                wanted = count * (1 if row['stage'] in ('sum_squares', 'mean_square', 'inv_rms') else 3072)
+                if row['count'] != wanted:
+                    raise ValueError('RMSNorm sample count mismatch')
+            save(dest, record)
+            for path in tmp.values():
+                path.unlink()
+        records.append(record)
+        print(f'{name}/{bank} {i + 1}/{len(rows)} {prompt["id"]} tokens={record["tokens"]}', flush=True)
+    summary = aggregate(records)
+    dest = RUN / 'numeric' / name / bank / 'summary.json'
+    if dest.exists() and json.loads(dest.read_text()) != summary:
+        raise ValueError('Summary drift')
+    if not dest.exists():
+        save(dest, summary)
+    return summary
+
+
+def calibrate():
+    summary = measure('calibration')
+    base = [dict(layer=r['layer'], site=r['site'], scale=r['max_dynamic_scale'],
+                 max_abs=r['max_abs']) for r in summary['bridge']]
+    if any(row['scale'] <= 0 for row in base):
+        raise ValueError('Invalid base scale')
+    dest = RUN / 'parameters/base_scales.json'
+    if dest.exists() and json.loads(dest.read_text()) != base:
+        raise ValueError('Base scale drift')
+    if not dest.exists():
+        save(dest, base)
+    return base
+
+
+def sweep():
+    p, pid = load()
+    base = calibrate()
+    results = []
+    for margin in p['candidate_margins']:
+        folder = RUN / 'parameters' / f'margin_{margin:.2f}'
+        folder.mkdir(parents=True, exist_ok=True)
+        scales = {}
+        for site, name in (('att', 'qkv'), ('ffn', 'ffn')):
+            values = {r['layer']: f32(r['scale'] * margin) for r in base if r['site'] == site}
+            scales[site] = values
+            table = folder / (name + '.csv')
+            text = 'layer,scale\n' + ''.join(f'{layer},{values[layer]:.17g}\n' for layer in range(28))
+            if table.exists() and table.read_text() != text:
+                raise ValueError('Scale table drift')
+            if not table.exists():
+                table.write_text(text)
+        summary = measure('validation', margin)
+        usage = [dict(layer=r['layer'], site=r['site'], max_abs=r['max_abs'],
+                      scale=scales[r['site']][r['layer']],
+                      occupancy_pct=r['max_abs'] / (127 * scales[r['site']][r['layer']]) * 100)
+                 for r in summary['bridge']]
+        worst = max(usage, key=lambda row: row['occupancy_pct'])
+        bridge_pass = summary['bridge_outside'] == 0 and worst['occupancy_pct'] <= 95
+        result = dict(margin=margin, bridge_outside=summary['bridge_outside'], worst=worst,
+            usage=usage, bridge_passed=bridge_pass, kv=summary['kv'],
+            rms_outside=summary['outside'], arithmetic_outside=summary['arithmetic_outside'],
+            overall_numeric_passed=bridge_pass and summary['passed'])
+        results.append(result)
+        save(RUN / 'sweep.json', dict(protocol_id=pid, candidate_results=results))
+        print(f'margin={margin} bridge_outside={summary["bridge_outside"]} occupancy={worst["occupancy_pct"]:.5f}% kv={summary["kv"]["passed"]}', flush=True)
+        if bridge_pass:
+            if summary['outside'] or summary['arithmetic_outside'] or summary['kv']['outside']:
+                raise ValueError('Chosen bridge has actual inherited range violation; preserve and discuss before quality')
+            selected = dict(protocol_id=pid, **result, parameters=parameter_hashes(margin), selected_before_quality=True)
+            dest = RUN / 'selection.json'
+            if dest.exists() and json.loads(dest.read_text()) != selected:
+                raise ValueError('Selection drift')
+            if not dest.exists():
+                save(dest, selected)
+            print('Selected ' + str(margin))
+            return
+    raise ValueError('No declared candidate met bridge requirements; preserve results')
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('action', choices=['prepare', 'calibrate', 'sweep', 'verify'])
+    args = parser.parse_args()
+    if args.action == 'prepare':
+        prepare()
+    elif args.action == 'calibrate':
+        calibrate()
+    elif args.action == 'sweep':
+        sweep()
+    else:
+        _, pid = load()
+        print('Verified ' + pid)
+
+
+if __name__ == '__main__':
+    main()

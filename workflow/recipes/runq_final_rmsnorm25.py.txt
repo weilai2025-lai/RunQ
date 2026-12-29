@@ -1,0 +1,593 @@
+"""Experiment25: final RMSNorm only, immutable evidence and predeclared selection."""
+import argparse
+import copy
+import csv
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import time
+from fractions import Fraction
+
+sys.dont_write_bytecode = True
+ROOT = next(p for p in Path(__file__).resolve().parents if (p / 'tools/runq_precision_experiments').is_dir())
+ENGINE = ROOT / 'tools/runq_precision_experiments'
+PARENT = ROOT / 'output/runq_kv_write24_width_sweep_20261109'
+OUT = ROOT / 'output/runq_final_rmsnorm25_20261110'
+BRANCHES = ('static', 'direct24')
+BITS = (16, 24, 32)
+STAGES = ('input', 'square', 'sum_squares', 'mean_square', 'inv_rms', 'weight', 'normalized', 'output')
+BUDGET = 300 * 1024 * 1024
+
+
+def read(path):
+    return json.loads(Path(path).read_text())
+
+
+def sha(path):
+    h = hashlib.sha256()
+    with Path(path).open('rb') as f:
+        for block in iter(lambda: f.read(4 * 1024 * 1024), b''):
+            h.update(block)
+    return h.hexdigest()
+
+
+def freeze_bytes(path, data):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        if path.read_bytes() != data:
+            raise ValueError(f'Immutable output differs: {path}')
+    else:
+        with path.open('xb') as f:
+            f.write(data)
+
+
+def save(path, obj):
+    freeze_bytes(path, (json.dumps(obj, indent=2, ensure_ascii=True, allow_nan=False) + '\n').encode())
+
+
+def once(text, old, new):
+    if text.count(old) != 1:
+        raise ValueError(f'Expected one source anchor, got {text.count(old)}: {old[:100]}')
+    return text.replace(old, new, 1)
+
+
+def budget():
+    size = sum(p.stat().st_size for p in OUT.rglob('*') if p.is_file()) if OUT.exists() else 0
+    if size >= BUDGET:
+        raise ValueError(f'Output budget exceeded: {size} bytes')
+    return size
+
+
+def patch_source(text, observed):
+    text = once(text, '#include "interlayer23_path.h"',
+                '#include "interlayer23_path.h"\n#include "final_rmsnorm25.h"')
+    old = '''  if (QKV_PROFILE.enabled) {
+    final_rmsnorm_computeq_profiled(x, x, w->rms_final_weight, dim,
+                                    &final_stats);
+  } else {
+    final_rmsnorm_computeq(x, x, w->rms_final_weight, dim);
+  }'''
+    text = once(text, old, '  f25_final(x, w->rms_final_weight, dim, pos);')
+    if not observed:
+        # Matching teacher-forced driver and logits digest, without legacy observers.
+        text = once(text, '    trace_reset_record(pos, token);\n    forward(transformer, token, pos);',
+            '    trace_reset_record(pos, token);\n    float *logits = forward(transformer, token, pos);\n'
+            '    kv_digest = f25_hash(kv_digest, logits, transformer->config.vocab_size * sizeof(float));')
+        start = text.index('void trace_teacher_force(')
+        end = text.index('void read_stdin(', start)
+        driver = text[start:end]
+        driver = once(driver, '  for (int pos = 0; pos < limit; pos++) {',
+            '  uint64_t kv_digest = 1469598103934665603ULL;\n  for (int pos = 0; pos < limit; pos++) {')
+        driver = once(driver, '  free(prompt_tokens);',
+            '  printf("KVPROFILE tokens=%d processed=%d logits_hash=%llu\\n",\n'
+            '         num_prompt_tokens, limit, (unsigned long long)kv_digest);\n  free(prompt_tokens);')
+        text = text[:start] + driver + text[end:]
+        text = once(text, '  } else if (strcmp(mode, "qkvprofile") == 0) {',
+            '  } else if (strcmp(mode, "kvprofile") == 0) {\n'
+            '    trace_teacher_force(&transformer, &tokenizer, prompt, steps);\n'
+            '  } else if (strcmp(mode, "qkvprofile") == 0) {')
+    return text
+
+
+def final_weights(checkpoint):
+    with Path(checkpoint).open('rb') as f:
+        magic, version, dim, hidden, layers = struct.unpack('<IIiii', f.read(20))
+        assert (magic, version, dim, layers) == (0x616b3432, 2, 3072, 28)
+        f.seek(256 + 2 * layers * dim * 4)
+        return struct.unpack('<3072f', f.read(3072 * 4))
+
+
+def library_fingerprints(binary):
+    result = subprocess.run(['/Library/Developer/CommandLineTools/usr/bin/otool', '-L', str(binary)],
+                            check=True, capture_output=True, text=True)
+    paths = [line.strip().split(' (', 1)[0] for line in result.stdout.splitlines()[1:]]
+    return {p: sha(p) if Path(p).is_file() else 'system shared cache / not a readable standalone file' for p in paths}
+
+
+def prepare():
+    if (OUT / 'protocol.json').exists():
+        verify()
+        print('Already frozen:', OUT, flush=True)
+        return
+    if (OUT / 'snapshot').exists():
+        attempts = OUT / 'preparation_attempts'
+        attempts.mkdir(exist_ok=True)
+        attempt = attempts / ('attempt' + str(len(list(attempts.iterdir())) + 1))
+        shutil.move(str(OUT / 'snapshot'), str(attempt))
+    parent = read(PARENT / 'protocol.json')
+    runtime = read(PARENT / 'audit/runtime.json')
+    inputs = {}
+    for path, expected in parent['inputs'].items():
+        assert sha(ROOT / path) == expected, path
+        inputs[path] = expected
+    for path in (PARENT / 'protocol.json', PARENT / 'audit/runtime.json',
+                 ROOT / 'docs_studies/runq_seqopt_process/FROZEN_GATE_POLICY.md',
+                 ROOT / 'docs_studies/runq_seqopt_process/CONTENT_FIRST_RUBRIC_V2.md',
+                 ENGINE / 'scripts/runq_sequential_optimization.py'):
+        inputs[str(path.relative_to(ROOT))] = sha(path)
+    datasets = {k: copy.deepcopy(parent[k]) for k in ('calibration', 'validation', 'quality')}
+    all_ids = [p['id'] for group in datasets.values() for p in group]
+    assert len(set(all_ids)) == len(all_ids)
+    all_texts = [p.get('text', p.get('en')) for group in datasets.values() for p in group]
+    assert len(set(all_texts)) == len(all_texts)
+    inherited, commands, environments, builds = {}, {}, {}, {}
+    for branch in BRANCHES:
+        inherited[branch] = []
+        for prompt in parent['quality']:
+            path = PARENT / 'answers' / branch / '24' / (prompt['id'] + '.json')
+            record = read(path)
+            assert record['meta']['bits'] == 24 and record['meta']['protocol'] == sha(PARENT / 'protocol.json')
+            assert record['returncode'] == 0
+            inputs[str(path.relative_to(ROOT))] = sha(path)
+            inherited[branch].append(dict(id=prompt['id'], path=str(path.relative_to(ROOT)),
+                sha256=sha(path), answer_id=record['answer_id']))
+        commands[branch] = {}
+        for key, directory, ident in [('numerical', 'validation', 'val_short_umbrella'),
+                                       ('quality', 'answers', parent['quality'][0]['id'])]:
+            p = PARENT / directory / branch / '24' / (ident + '.json')
+            record = read(p)
+            cmd = record['meta']['argv']
+            assert '-G' not in cmd and '-J' not in cmd
+            commands[branch][key] = cmd
+            inputs[str(p.relative_to(ROOT))] = sha(p)
+        src = PARENT / 'snapshot' / branch
+        build = read(src / 'build.json')
+        inputs[str((src / 'build.json').relative_to(ROOT))] = sha(src / 'build.json')
+        dst = OUT / 'snapshot' / branch
+        dst.mkdir(parents=True, exist_ok=True)
+        for name, expected in build['files'].items():
+            assert sha(src / name) == expected, src / name
+            inputs[str((src / name).relative_to(ROOT))] = expected
+            if name.endswith('.h'):
+                freeze_bytes(dst / name, (src / name).read_bytes())
+        freeze_bytes(dst / 'final_rmsnorm25.h', (ENGINE / 'src/final_rmsnorm25.h').read_bytes())
+        compiled = {}
+        for name in ('source', 'observed'):
+            original = (src / (name + '.c')).read_text()
+            patched = patch_source(original, name == 'observed')
+            # The complete classifier tail must remain byte-for-byte identical.
+            marker = '  // classifier into logits\n'
+            assert original[original.index(marker):] == patched[patched.index(marker):] or name == 'source'
+            a = original[original.index(marker):original.index('// ----------------------------------------------------------------------------', original.index(marker))]
+            b = patched[patched.index(marker):patched.index('// ----------------------------------------------------------------------------', patched.index(marker))]
+            assert a == b
+            freeze_bytes(dst / (name + '.c'), patched.encode())
+            cmd = build['commands'][name].copy()
+            k = cmd.index('-o')
+            cmd[k-1:k+2] = [str(dst / (name + '.c')), '-o', str(dst / name)]
+            cmd = [v for v in cmd if not (v.startswith('-I') and str(ROOT) in v)]
+            if not (dst / name).exists():
+                proc = subprocess.run(cmd, capture_output=True)
+                freeze_bytes(dst / (name + '.build.log'), proc.stdout + proc.stderr)
+                if proc.returncode:
+                    raise RuntimeError(proc.stderr.decode(errors='replace'))
+            compiled[name] = dict(argv=cmd, sha256=sha(dst / name), libraries=library_fingerprints(dst / name))
+        builds[branch] = compiled
+        env = dict(runtime['environment'][branch])
+        env.update(RUNQ_KV24_MODE='1', RUNQ_KV24_BITS='24')
+        environments[branch] = env
+    # Small dependencies are snapshotted, large immutable tables remain hash-bound references.
+    paths = set()
+    for branch in BRANCHES:
+        paths.update(v for v in environments[branch].values() if Path(v).is_absolute() and Path(v).is_file())
+        for cmd in commands[branch].values():
+            paths.update(v for v in cmd[1:] if Path(v).is_absolute() and Path(v).is_file())
+    dependencies = {}
+    for path in sorted(paths):
+        p = Path(path)
+        digest = sha(p)
+        inputs[str(p.relative_to(ROOT))] = digest
+        if p.stat().st_size < 2 * 1024 * 1024:
+            dest = OUT / 'snapshot/parameters' / (digest[:16] + '-' + p.name)
+            freeze_bytes(dest, p.read_bytes())
+            dependencies[path] = str(dest)
+        else:
+            dependencies[path] = path
+    for branch in BRANCHES:
+        environments[branch] = {k: dependencies.get(v, v) for k, v in environments[branch].items()}
+        commands[branch] = {k: [dependencies.get(v, v) for v in cmd] for k, cmd in commands[branch].items()}
+    freeze_bytes(OUT / 'snapshot/runner.py', Path(__file__).read_bytes())
+    for p in sorted((ENGINE / 'tests').glob('final_rmsnorm25*.c')):
+        freeze_bytes(OUT / 'snapshot/tests' / p.name, p.read_bytes())
+    cc = builds['static']['source']['argv'][0]
+    compiler = subprocess.run([cc, '--version'], check=True, capture_output=True, text=True).stdout
+    protocol = dict(schema_version=1, experiment=25, branches=BRANCHES, candidates=BITS, **datasets,
+        generation=parent['generation'], rubric=parent['rubric'], inputs=inputs,
+        inherited_answers=inherited, inherited_protocol=sha(PARENT / 'protocol.json'),
+        builds=builds, compiler=dict(path=cc, sha256=sha(cc), version=compiler),
+        scope='Layer27 signed40 retained residual (F21 checked by calibration) -> final RMSNorm integer codes -> one FP32 reconstruction -> unchanged classifier quantize/matmul/weights. Both branches inherit Experiment24 coefficient24.',
+        numerical_policy=dict(max_clips=0, reciprocal_relative_error_max=0.001,
+            inv_rms_p99_relative_error_max=0.001, inv_rms_max_relative_error_max=0.01,
+            output_relative_l2_max=0.01, retune_on_failure=False,
+            rationale='Reuse RMSNorm RTL precheck reciprocal<=0.1%, inverse p99<=0.1% and max<=1% from runq_sequential_optimization.py. Apply inverse errors to unquantized FP32 same-source results (strict absolute reference denominator). Add full-output relative L2<=1% per held-out prompt and zero clipping at all new stages. Eight-lane independent comparison is supporting, not a substitute for full-vector same-source metrics. No fallback winner when all fail.',
+            selection='Lowest candidate passing every held-out numerical prompt, independently per branch. Calibration and validation only; quality cannot select or retune.'),
+        calibration_policy=dict(margin=1.25, input_bits=BITS, minimum_mean_fraction=17,
+            square_bits='max(32,candidate)', sum_bits='max(32,candidate+12)',
+            mean_bits='at least32; widen to preserve epsilon with fractional>=17, at most52',
+            other_bits='candidate width, unsigned inverse; signed input,weight,normalized,output',
+            rounding='nearest integer, ties away from zero; static power-of-two formats, no dynamic quant scale'),
+        reference_policy='Exact FP32 reconstruction of the same retained input followed by original final RMSNorm operation order. Baseline observer checks bitwise parity. Independent processes teacher-force identical prompt tokens and propagate their own states; final RMSNorm does not feed subsequent hidden/KV state, so identical retained inputs are expected and checked.',
+        inherited_risks='Selected coefficient24 did not meet Experiment24 1e-6 unrounded-code bound and had quality-prompt V clips. User-selected starting point is not retrospective numerical or quality acceptance. Existing range counters are retained separately.',
+        samples=dict(lanes=8, indices=[i*3071//7 for i in range(8)], scalars=['sum_squares','mean_square','inv_rms'],
+                     interpretation='Exact scalar records; fixed-lane vectors, not full-vector independent maxima'),
+        output_budget_bytes=BUDGET, estimated_output_bytes=100*1024*1024,
+        limits='No model/cache/full-vector dumps, no4096-token qualification, no classifier changes, no HTML/publication. Quality explicitly gated by numerical selection; old answers and ratings immutable.')
+    save(OUT / 'audit/runtime.json', dict(environment=environments, commands=commands, dependencies=dependencies))
+    save(OUT / 'protocol.json', protocol)
+    manifest = {str(p.relative_to(OUT)): sha(p) for p in OUT.rglob('*') if p.is_file()}
+    save(OUT / 'manifest.json', manifest)
+    print('PREPARED', OUT, 'bytes', budget(), flush=True)
+
+
+def verify():
+    p = read(OUT / 'protocol.json')
+    for path, digest in p['inputs'].items():
+        assert sha(ROOT / path) == digest, ('inherited drift', path)
+    for path, digest in read(OUT / 'manifest.json').items():
+        assert sha(OUT / path) == digest, ('snapshot drift', path)
+    assert sha(p['compiler']['path']) == p['compiler']['sha256']
+    for branch in BRANCHES:
+        for build in p['builds'][branch].values():
+            for path, digest in build['libraries'].items():
+                if not digest.startswith('system '):
+                    assert sha(path) == digest, ('library drift', path)
+        parameter_manifest = OUT / 'parameters' / branch / 'manifest.json'
+        if parameter_manifest.exists():
+            for path,digest in read(parameter_manifest).items():
+                assert sha(OUT/path) == digest, ('parameter drift',path)
+    budget()
+    return p
+
+
+def tests():
+    results = []
+    for branch in BRANCHES:
+        build = read(OUT / 'protocol.json')['builds'][branch]['source']
+        for source in sorted((OUT / 'snapshot/tests').glob('*.c')):
+            dst = OUT / 'audit' / (branch + '_' + source.stem)
+            cmd = build['argv'].copy()
+            k = cmd.index('-o')
+            cmd[k-1:k+2] = [str(source), '-o', str(dst)]
+            cmd += ['-DF25_SNAPSHOT="' + str(OUT / 'snapshot' / branch / 'source.c') + '"',
+                    '-fsanitize=undefined', '-fno-sanitize-recover=undefined', '-g']
+            proc = subprocess.run(cmd, check=True, capture_output=True)
+            freeze_bytes(dst.with_suffix('.build.log'), proc.stdout + proc.stderr)
+            runtime = read(OUT / 'audit/runtime.json')
+            argv = runtime['commands'][branch]['numerical']
+            result = subprocess.run([str(dst), argv[argv.index('-I')+1]], check=True, capture_output=True, text=True)
+            results.append(dict(branch=branch, source=source.name, argv=cmd, binary=sha(dst), stdout=result.stdout, stderr=result.stderr))
+    save(OUT / 'audit/tests.json', dict(status='passed', tests=results))
+    print('TESTS PASSED', len(results), flush=True)
+
+
+def execute(branch, label, stage, prompt, observed=True, poison=False):
+    p = read(OUT / 'protocol.json')
+    answer = stage in ('answers', 'reproduction')
+    dest = OUT / stage / branch / label / (prompt['id'] + '.json')
+    rt = read(OUT / 'audit/runtime.json')
+    cmd = list(rt['commands'][branch]['quality' if answer else 'numerical'])
+    cmd[0] = str(OUT / 'snapshot' / branch / ('observed' if observed else 'source'))
+    cmd[cmd.index('-i')+1] = prompt['en'] if answer else prompt['text']
+    table = OUT / 'parameters' / branch / (label + '.txt')
+    env = {k:v for k,v in os.environ.items() if not k.startswith('RUNQ_')}
+    env.update(rt['environment'][branch])
+    env.update(RUNQ_F25_MODE='0' if label == 'fp32' else '1', RUNQ_F25_OBSERVE=str(int(observed)),
+        RUNQ_F25_POISON=str(int(poison)), RUNQ_F25_TABLE=str(table), RUNQ_F25_OUTPUT=str(dest.with_suffix('.probe')),
+        RUNQ_KV24_OUTPUT=str(dest.with_suffix('.kv.probe')), RUNQ_R22_OUTPUT=str(dest.with_suffix('.residual.probe')),
+        RUNQ_I23_OUTPUT=str(dest.with_suffix('.handoff.probe')))
+    if observed:
+        env['RUNQ_F25_SAMPLE'] = str(dest.with_suffix('.samples.jsonl'))
+    contract = dict(argv=cmd, binary=sha(cmd[0]), protocol=sha(OUT / 'protocol.json'),
+        runtime=sha(OUT / 'audit/runtime.json'), observed=observed, poison=poison,
+        table_sha256=sha(table) if label != 'fp32' else None, branch=branch, label=label,
+        runq_environment={k:v for k,v in env.items() if k.startswith('RUNQ_')})
+    if dest.exists():
+        r = read(dest)
+        assert r['meta'] == contract and r['returncode'] == 0, ('record drift', dest)
+        if observed:
+            assert sha(dest.with_suffix('.samples.jsonl')) == r['sample_sha256']
+            if label != 'fp32':
+                verify_example(r, read(table.with_suffix('.json')))
+        return r
+    budget()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if any(dest.parent.glob(dest.stem + '.*')):
+        raise ValueError(f'Partial evidence retained; inspect before a controlled rerun: {dest}')
+    start = time.monotonic()
+    proc = subprocess.run(cmd, input='\n' if answer else '', env=env, capture_output=True,
+                          text=True, errors='replace', timeout=1800)
+    record = dict(id=prompt['id'], returncode=proc.returncode, stdout=proc.stdout, stderr=proc.stderr,
+                  elapsed=time.monotonic()-start, meta=contract)
+    if proc.returncode:
+        save(dest.with_suffix('.failed.json'), record)
+        raise RuntimeError(f'Run failed: {dest}: {proc.stderr}')
+    record['measurement'] = read(dest.with_suffix('.probe'))
+    record['inherited_ranges'] = {k:read(dest.with_suffix('.'+k+'.probe')) for k in ('kv','residual','handoff')}
+    assert record['measurement']['reference_mismatch'] == 0, 'FP32 reference is not bitwise identical'
+    if poison:
+        assert record['measurement']['poison_checks'] == record['measurement']['calls'] * 3072
+    if observed:
+        record['sample_sha256'] = sha(dest.with_suffix('.samples.jsonl'))
+        if label != 'fp32':
+            verify_example(record,read(table.with_suffix('.json')))
+    if answer:
+        text = proc.stdout.strip()
+        if prompt['en'] in text:
+            text = text.split(prompt['en'], 1)[-1].strip()
+        if text.startswith('Assistant:'):
+            text = text[len('Assistant:'):].strip()
+        for marker in ('\nUser:', '\nQuestion:', '<|eot_id|>', '<|end_of_text|>'):
+            text = text.split(marker,1)[0].strip()
+        assert text
+        record.update(response=text, answer_id=hashlib.sha256((prompt['en']+'\0'+text+'\0'+'0').encode()).hexdigest())
+    save(dest, record)
+    for suffix in ('.probe', '.kv.probe', '.residual.probe', '.handoff.probe'):
+        dest.with_suffix(suffix).unlink()
+    print(branch, label, stage, prompt['id'], round(record['elapsed'],1), flush=True)
+    return record
+
+
+def round_away(value):
+    x = Fraction(value)
+    q, r = divmod(abs(x.numerator), x.denominator)
+    return (-1 if x < 0 else 1) * (q + (2*r >= x.denominator))
+
+
+def verify_example(record, params):
+    e = record['measurement']['worked_example']
+    if record['measurement']['calls'] > 2:
+        assert e['present']
+    if not e['present']:
+        return
+    q = [int(x) for x in e['codes']]
+    f = [s['f'] for s in params['stages']]
+    def align(x, a, b):
+        return round_away(Fraction(x) * Fraction(2)**(b-a))
+    def quant(x, a, k):
+        s = params['stages'][k]
+        return min(s['code_max'],max(s['code_min'],align(x,a,s['f'])))
+    assert q[0] == quant(int(e['source_code']),e['source_f'],0)
+    assert int(e['square_raw']) == q[0]**2
+    assert q[1] == quant(q[0]**2,2*f[0],1)
+    assert e['sum_check_terms'] == 3072 and int(e['sum_check_value']) == q[2]
+    assert int(e['mean_raw']) == q[2]*int(e['reciprocal_code'])
+    mean = quant(int(e['mean_raw']),f[2]+e['reciprocal_f'],3)
+    assert int(e['mean_before_epsilon']) == align(int(e['mean_raw']),f[2]+e['reciprocal_f'],f[3])
+    assert q[3] == quant(mean+int(e['epsilon_code']),f[3],3)
+    leading = q[3].bit_length()-1
+    exponent = leading-f[3]
+    index = ((q[3]-(1<<leading))*256)//(1<<leading)
+    assert (e['leading_bit'],e['exponent'],e['lut_index']) == (leading,exponent,index)
+    assert int(e['lut_code']) == params['rtl']['lut'][index]
+    inv = int(e['lut_code'])
+    if exponent%2:
+        inv = align(inv*int(e['inv_sqrt2_code']),2*e['lut_f'],e['lut_f'])
+    assert e['half_exponent'] == exponent//2
+    assert e['output_shift'] == f[4]-e['lut_f']-exponent//2
+    inv = align(inv,e['lut_f']+exponent//2,f[4])
+    assert q[4] == quant(inv,f[4],4)
+    assert int(e['normalized_raw']) == q[0]*q[4]
+    assert q[6] == quant(int(e['normalized_raw']),f[0]+f[4],6)
+    assert int(e['output_raw']) == q[6]*q[5]
+    assert q[7] == quant(int(e['output_raw']),f[6]+f[5],7)
+    def fp(v):
+        return struct.unpack('<f',struct.pack('<f',v))[0]
+    ref = e['fp32']
+    assert ref[0] == fp(math.ldexp(fp(int(e['source_code'])),-e['source_f']))
+    assert ref[1] == fp(ref[0]*ref[0])
+    assert ref[3] == fp(fp(ref[2]/3072)+fp(1e-5))
+    assert ref[4] == fp(1/fp(math.sqrt(ref[3])))
+    assert ref[6] == fp(ref[4]*ref[0])
+    assert ref[7] == fp(ref[5]*ref[6])
+
+
+def format_for(bound, bits, signed, minimum_fraction=None):
+    bound = max(bound * 1.25, 1e-30)
+    while True:
+        hi = (1 << (bits-int(signed))) - 1
+        frac = min(60, math.floor(math.log2(hi / bound)))
+        while math.ldexp(bound, frac) > hi:
+            frac -= 1
+        if minimum_fraction is None or frac >= minimum_fraction:
+            break
+        bits += 1
+        if bits > 52:
+            raise ValueError('Required mean precision exceeds safe inherited rsqrt width; ask parent')
+    lo = -(1 << (bits-1)) if signed else 0
+    return dict(bits=bits, f=frac, signed=signed, min=math.ldexp(lo,-frac), max=math.ldexp(hi,-frac),
+                step=math.ldexp(1,-frac), code_min=lo, code_max=hi)
+
+
+def calibrate(branch):
+    p = read(OUT / 'protocol.json')
+    records = [execute(branch,'fp32','calibration',q) for q in p['calibration']]
+    maxima = [max(r['measurement']['stages'][i]['max_abs'] for r in records) for i in range(8)]
+    cmd = read(OUT / 'audit/runtime.json')['commands'][branch]['numerical']
+    weights = final_weights(cmd[1])
+    rtl_rows = list(csv.DictReader(Path(cmd[cmd.index('-I')+1]).open()))
+    rtl = {r['key']:int(r['value']) for r in rtl_rows if r['record_type'] == 'meta'}
+    rtl.update({r['key']+'_code':int(r['value']) for r in rtl_rows if r['record_type'] == 'coefficient'})
+    rtl['lut'] = [int(r['value']) for r in rtl_rows if r['record_type'] == 'lut']
+    for bits in BITS:
+        stages = []
+        for k, name in enumerate(STAGES):
+            width = max(32,bits) if k in (1,3) else max(32,bits+12) if k == 2 else bits
+            fmt = format_for(maxima[k], width, k not in (1,2,3,4), 17 if k == 3 else None)
+            if k == 2 and fmt['f'] > stages[1]['f']:
+                # No additional precision is created by zero-extending square codes.
+                fmt['f'] = stages[1]['f']
+                fmt.update(min=0,max=math.ldexp(fmt['code_max'],-fmt['f']),step=math.ldexp(1,-fmt['f']))
+            fmt.update(stage=name, observed_max_abs=maxima[k], margin=1.25, widened=fmt['bits']>bits,
+                reason='Unsigned reduction/product or epsilon-preserving mean storage' if fmt['bits']>bits else 'Static calibrated stage storage')
+            stages.append(fmt)
+        weight_codes = [round_away(Fraction.from_float(w) * Fraction(2)**stages[5]['f']) for w in weights]
+        assert all(stages[5]['code_min'] <= w <= stages[5]['code_max'] for w in weight_codes)
+        epsilon = struct.unpack('<f',struct.pack('<f',1e-5))[0]
+        epsilon_code = round_away(Fraction.from_float(epsilon) * Fraction(2)**stages[3]['f'])
+        assert epsilon_code > 0
+        data = ''.join(f'{k},{s["bits"]},{s["f"]},{int(not s["signed"])}\n' for k,s in enumerate(stages))
+        data += str(epsilon_code)+'\n'+''.join(str(w)+'\n' for w in weight_codes)
+        dest = OUT / 'parameters' / branch / f'b{bits}.txt'
+        freeze_bytes(dest,data.encode())
+        save(dest.with_suffix('.json'),dict(schema_version=1,branch=branch,candidate_bits=bits,stages=stages,
+            epsilon_code=epsilon_code,epsilon_fp32=epsilon,rtl=rtl,table_sha256=sha(dest),
+            calibration_records={r['id']:sha(OUT/'calibration'/branch/'fp32'/(r['id']+'.json')) for r in records},
+            source_contract=dict(bits=40,f=21,buffer='i23_next',layer=27),
+            weights='3072 prequantized final RMSNorm weight codes in txt parameter table; classifier weights unchanged',
+            product_bits=dict(square=2*bits,normalized=2*bits,output=2*bits,mean=stages[2]['bits']+24),
+            arithmetic_container='signed __int128; storage is the explicit calibrated stage width'))
+    folder = OUT / 'parameters' / branch
+    save(folder/'manifest.json',{str(path.relative_to(OUT)):sha(path) for path in sorted(folder.iterdir()) if path.name!='manifest.json'})
+    print('CALIBRATED',branch,flush=True)
+
+
+def samples(stage, branch, label, ident):
+    path = OUT / stage / branch / label / (ident+'.samples.jsonl')
+    return [json.loads(s) for s in path.read_text().splitlines()]
+
+
+def parity(branch, label):
+    q = read(OUT/'protocol.json')['calibration'][0]
+    a = execute(branch,label,'parity_source',q,False)
+    b = execute(branch,label,'parity_observed',q,True)
+    assert a['stdout'] == b['stdout']
+    assert a['measurement']['source_hash'] == b['measurement']['source_hash']
+    assert a['measurement']['output_hash'] == b['measurement']['output_hash']
+    if label != 'fp32':
+        c = execute(branch,label,'parity_poison',q,True,True)
+        assert c['stdout'] == b['stdout']
+        assert c['measurement']['output_hash'] == b['measurement']['output_hash']
+    save(OUT/'audit/parity'/branch/(label+'.json'),dict(status='passed',label=label,branch=branch,
+        source_observed_logits_identical=True,poison_identical=label!='fp32'))
+
+
+def numerical(branch, bits):
+    label = f'b{bits}'
+    p = read(OUT/'protocol.json')
+    parity(branch,label)
+    results, independent = [], []
+    for prompt in p['validation']:
+        ref = execute(branch,'fp32','validation',prompt)
+        r = execute(branch,label,'validation',prompt)
+        assert ref['measurement']['source_hash'] == r['measurement']['source_hash'], 'Unexpected upstream divergence from final-only change'
+        a = samples('validation',branch,'fp32',prompt['id'])
+        b = samples('validation',branch,label,prompt['id'])
+        assert len(a) == len(b) and len(a) == r['measurement']['calls']
+        inverse_errors, independent_sums = [], [dict(error_sumsq=0.,reference_sumsq=0.,error_max=0.,n=0) for _ in STAGES]
+        for x,y in zip(a,b):
+            assert x['pos'] == y['pos'] and x['source_f'] == y['source_f'] == 21
+            assert x['reference'] == y['reference'], 'same teacher-forced final input should preserve FP32 reference'
+            inv_ref = x['reference'][4][0]
+            inverse_errors.append(abs(y['candidate'][4][0]-inv_ref)/abs(inv_ref))
+            for k in range(8):
+                for av,bv in zip(x['candidate'][k],y['candidate'][k]):
+                    s = independent_sums[k]; e = abs(av-bv)
+                    s['error_sumsq'] += e*e; s['reference_sumsq'] += av*av
+                    s['error_max'] = max(s['error_max'],e); s['n'] += 1
+        out = r['measurement']['stages'][7]
+        inverse_errors.sort()
+        metrics = dict(clips=sum(s['clips'] for s in r['measurement']['stages']),
+            inv_rms_p99_relative_error=inverse_errors[max(0,math.ceil(.99*len(inverse_errors))-1)],
+            inv_rms_max_relative_error=max(inverse_errors),
+            output_relative_l2=math.sqrt(out['error_sumsq']/out['reference_sumsq']))
+        results.append(dict(id=prompt['id'],metrics=metrics))
+        independent.append(dict(id=prompt['id'],identical_source_hash=True,stages=[dict(stage=k,**s) for k,s in zip(STAGES,independent_sums)]))
+    params = read(OUT/'parameters'/branch/(label+'.json'))
+    rtl = params['rtl']
+    reciprocal_error = abs(rtl['reciprocal_size_code'] / (2**rtl['reciprocal_fractional_bits']) - 1/3072) * 3072
+    metrics = {key:max(r['metrics'][key] for r in results) for key in results[0]['metrics']}
+    metrics['reciprocal_relative_error'] = reciprocal_error
+    policy = p['numerical_policy']
+    failures = [key for key,value in metrics.items() if value > policy['max_clips' if key=='clips' else key+'_max']]
+    save(OUT/'numerical'/branch/(label+'.json'),dict(bits=bits,passed=not failures,failures=failures,metrics=metrics,prompts=results))
+    save(OUT/'independent'/branch/(label+'.json'),dict(scope='8 vector lanes plus all scalar outputs; independent teacher-forced processes',prompts=independent))
+
+
+def select(branch):
+    candidates = [read(OUT/'numerical'/branch/f'b{bits}.json') for bits in BITS]
+    winner = next((r['bits'] for r in candidates if r['passed']),None)
+    save(OUT/'selection'/(branch+'.json'),
+         dict(status='numerically_selected_not_quality_gated' if winner else 'no_candidate_passed',
+              branch=branch,selected_bits=winner,candidates=candidates,protocol=sha(OUT/'protocol.json')))
+    print('SELECTED',branch,winner,flush=True)
+
+
+def quality(branch):
+    selection = read(OUT/'selection'/(branch+'.json'))
+    if selection['selected_bits'] is None:
+        raise ValueError('No numerical candidate passed; quality is blocked')
+    p = read(OUT/'protocol.json')
+    q = p['quality'][0]
+    baseline = execute(branch,'fp32','reproduction',q,False)
+    old = read(PARENT/'answers'/branch/'24'/(q['id']+'.json'))
+    assert baseline['answer_id'] == old['answer_id'], 'Inherited selected24 reproduction failed'
+    label = 'b'+str(selection['selected_bits'])
+    plain = execute(branch,label,'reproduction',q,False)
+    for prompt in p['quality']:
+        r = execute(branch,label,'answers',prompt)
+        if prompt['id'] == q['id']:
+            assert plain['answer_id'] == r['answer_id']
+    print('QUALITY ANSWERS FROZEN; not scored or accepted',branch,flush=True)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('action', choices=['prepare','test','calibrate','parity','numerical','select','quality','verify'])
+    ap.add_argument('--branch',choices=BRANCHES)
+    ap.add_argument('--bits',type=int,choices=BITS)
+    args = ap.parse_args()
+    if args.action == 'prepare':
+        prepare()
+        return
+    verify()
+    if args.action == 'test':
+        tests()
+    elif args.action != 'verify':
+        assert read(OUT/'audit/tests.json')['status'] == 'passed'
+        for branch in [args.branch] if args.branch else BRANCHES:
+            if args.action == 'calibrate':
+                parity(branch,'fp32')
+                calibrate(branch)
+            elif args.action == 'parity':
+                parity(branch,'b'+str(args.bits) if args.bits else 'fp32')
+            elif args.action == 'numerical':
+                for bits in [args.bits] if args.bits else BITS:
+                    numerical(branch,bits)
+            elif args.action == 'select':
+                select(branch)
+            elif args.action == 'quality':
+                quality(branch)
+    verify()
+    print('VERIFIED immutable inputs/snapshots; output bytes',budget(),flush=True)
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Independent diagnostic: experiment-12 Q24 weighted V directly into int8 Wo."""
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+import runq_wo_static as base
+
+ROOT, ENGINE = base.ROOT, base.ENGINE
+PRIOR = base.OUT
+OUT = ROOT/'output/runq_wo_direct24_20261101'
+
+
+def build():
+    original=base.read(PRIOR/'protocol.json');oldbuild=base.read(PRIOR/'build.json')
+    snapshot=OUT/'snapshot';snapshot.mkdir(parents=True,exist_ok=True)
+    h=(PRIOR/'snapshot/weighted_v_integer.h').read_bytes()
+    assert base.sha(PRIOR/'snapshot/weighted_v_integer.h')==oldbuild['files'][str((PRIOR/'snapshot/weighted_v_integer.h').relative_to(ROOT))]
+    (snapshot/'weighted_v_integer.h').write_bytes(h)
+    (snapshot/'wo_static_runtime.h').write_bytes((PRIOR/'snapshot/wo_static_runtime.h').read_bytes() if (PRIOR/'snapshot/wo_static_runtime.h').exists() else (ENGINE/'src/wo_static_runtime.h').read_bytes())
+    (snapshot/'wo_direct24_probe.h').write_bytes((ENGINE/'src/wo_direct24_probe.h').read_bytes())
+    builds=base.read(base.OLD/'protocol.json')['builds']
+    for index,kind in enumerate(('source','observed','numeric')):
+        source=PRIOR/'snapshot'/f'{kind}.c';assert base.sha(source)==oldbuild['files'][str(source.relative_to(ROOT))]
+        code=source.read_text();target='#include "wo_static_runtime.h"';assert code.count(target)==1
+        code=code.replace(target,target+'\n#include "wo_direct24_probe.h"')
+        target='  wo13_prepare();';assert code.count(target)==1
+        code=code.replace(target,target+'\n  wo_direct_prepare();')
+        begin=code.index('    // final matmul to get the output of the attention')
+        end=code.index('    if (TRACE.enabled && l == TRACE.layer)',begin)
+        block=code[begin:end]
+        code=code[:begin]+'    if (getenv("RUNQ_WO_DIRECT24")) {\n      wo_direct_matmul(s->xb2, w->wo + l, dim, dim, l);\n    } else {\n'+block+'    }\n\n'+code[end:]
+        dest=snapshot/f'{kind}.c';dest.write_text(code)
+        command=builds[index].copy();sourceold=base.OLD/'snapshot'/f'{kind}.c'
+        command[command.index(str(sourceold))]=str(dest)
+        command[command.index('-o')+1]=str(snapshot/('runq' if kind=='source' else kind))
+        command.extend(['-I'+str(base.OLD/'snapshot'),'-I'+str(ENGINE/'src')]);subprocess.run(command,check=True)
+    protocol=dict(baseline='experiment 12, Q24 weighted V, U0.32 V scale',prior_protocol_sha256=base.sha(PRIOR/'protocol.json'),
+      prior_build_sha256=base.sha(PRIOR/'build.json'),model_inputs=original['model_inputs'],parameter_sha256=original['parameter_sha256'],
+      calibration_prompts=original['calibration_prompts'],numeric_prompts=original['numeric_prompts'],quality_prompts=original['quality_prompts'],
+      generation_settings=original['generation_settings'],quality_rule=original['quality_rule'],
+      scope='Use experiment-12 signed24 weighted-V output directly with int8 Wo weight. Integer product and 64-term sum; existing FP32 group weight scale and FP32 accumulation remain. No dynamic input scale, no FP32 conversion before integer multiply.',
+      width='signed 24 x signed 8: signed 32 product; 64 terms: signed 38 group sum. int64 is software emulation.',
+      selection='Single predeclared candidate. Diagnostic only; no baseline promotion.',output_estimate_bytes=100000000)
+    base.save(OUT/'protocol.json',protocol)
+    base.save(OUT/'build.json',dict(files={str(f.relative_to(ROOT)):base.sha(f) for f in snapshot.iterdir() if f.is_file()},
+              inherited_prior_build_sha256=base.sha(PRIOR/'build.json')))
+    print('Built independent direct24 candidate',flush=True)
+
+
+def numeric():
+    protocol=base.read(OUT/'protocol.json');records=[]
+    for t in protocol['numeric_prompts']:
+        path=OUT/'numeric'/f'{t["id"]}.json';path.parent.mkdir(parents=True,exist_ok=True)
+        if path.exists():records.append(base.read(path));continue
+        output=path.with_suffix('.tmp.json');env=base.environment();env.update(RUNQ_WO_DIRECT24='1',RUNQ_WO_DIRECT_OUTPUT=str(output))
+        command=base.argv(OUT/'snapshot/numeric',t['text']);start=time.monotonic()
+        observed=subprocess.run(command,env=env,input='',capture_output=True,text=True,timeout=1800)
+        assert observed.returncode==0,observed.stderr
+        plain=base.environment();plain['RUNQ_WO_DIRECT24']='1'
+        control=subprocess.run(command,env=plain,input='',capture_output=True,text=True,timeout=1800)
+        assert control.returncode==0 and observed.stdout==control.stdout,'Observation changed execution'
+        rows=base.read(output)['rows'];assert len(rows)==28 and all(r['outputs']>0 for r in rows)
+        record=dict(prompt_id=t['id'],argv=command,stdout=observed.stdout,observer_equal=True,rows=rows,
+                    protocol_sha256=base.sha(OUT/'protocol.json'),build_sha256=base.sha(OUT/'build.json'),elapsed_seconds=time.monotonic()-start)
+        base.save(path,record);output.unlink();records.append(record);print('numeric',t['id'],round(record['elapsed_seconds'],1),flush=True)
+    rows=[]
+    for l in range(28):
+        parts=[r['rows'][l] for r in records];count=sum(x['outputs'] for x in parts)
+        rows.append(dict(layer=l,count=count,overflow=sum(x['overflow'] for x in parts),
+          fp32_vs_fp64_local_mean=sum(x['abs_sum'] for x in parts)/count,fp32_vs_fp64_local_max=max(x['max_abs'] for x in parts)))
+    base.save(OUT/'numeric/summary.json',dict(prompts=len(records),rows=rows,overflow=sum(x['overflow'] for x in rows),
+        total_outputs=sum(x['count'] for x in rows),max_local_fp32_vs_fp64=max(x['fp32_vs_fp64_local_max'] for x in rows),
+        mean_local_fp32_vs_fp64=sum(x['fp32_vs_fp64_local_mean']*x['count'] for x in rows)/sum(x['count'] for x in rows),
+        scope='FP32 group-scale and accumulation vs FP64 for the same direct integer sums and FP32 weight scales; not full-path model error.'))
+
+
+def bypass():
+    p=base.read(OUT/'protocol.json')
+    for t in p['numeric_prompts']:
+        path=OUT/'bypass'/f'{t["id"]}.json'
+        if path.exists():continue
+        command=base.argv(OUT/'snapshot/numeric',t['text'])
+        result=subprocess.run(command,env=base.environment(),input='',text=True,capture_output=True,timeout=1800)
+        previous=base.read(PRIOR/'bypass'/f'{t["id"]}.json')
+        assert result.returncode==0 and result.stdout==previous['stdout'],'Bypass did not reproduce experiment 12'
+        base.save(path,dict(prompt_id=t['id'],stdout=result.stdout,protocol_sha256=base.sha(OUT/'protocol.json'),
+                            previous_sha256=base.sha(PRIOR/'bypass'/f'{t["id"]}.json'),build_sha256=base.sha(OUT/'build.json')))
+        print('bypass',t['id'],flush=True)
+
+
+def inherited_ranges():
+    p=base.read(OUT/'protocol.json');records=[]
+    for t in p['numeric_prompts']:
+        path=OUT/'inherited_ranges'/f'{t["id"]}.json';path.parent.mkdir(parents=True,exist_ok=True)
+        if path.exists():records.append(base.read(path));continue
+        env=base.environment();env['RUNQ_WO_DIRECT24']='1';outputs={}
+        for k,var in {'weighted_v':'WEIGHTED_V_OUTPUT','softmax':'SOFTMAX_INTEGER_OUTPUT','attention':'ATTENTION_INTEGER_OUTPUT','qk':'QK_OUTPUT','kv':'KV_RECALIBRATION_OUTPUT','rms':'RMS_SEQUENCE_OUTPUT','bridge':'BLOCK2_SEQUENCE_OUTPUT','encoder':'FIXED_ENCODER_OUTPUT'}.items():
+            outputs[k]=path.with_suffix('.'+k+'.tmp.json');env['RUNQ_'+var]=str(outputs[k])
+        command=base.argv(OUT/'snapshot/observed',t['text'])
+        result=subprocess.run(command,env=env,input='',text=True,capture_output=True,timeout=1800)
+        reference=base.read(OUT/'numeric'/f'{t["id"]}.json')
+        assert result.returncode==0 and result.stdout==reference['stdout'], 'Inherited observers changed output'
+        record=dict(prompt_id=t['id'],observer_equal=True,protocol_sha256=base.sha(OUT/'protocol.json'),
+                    **{k:base.read(f) for k,f in outputs.items()})
+        base.save(path,record)
+        for f in outputs.values():f.unlink()
+        records.append(record);print('inherited ranges',t['id'],flush=True)
+    totals={}
+    for name,section,keys in [('kv','sites',['outside']),('rms','stages',['outside','arithmetic_outside']),
+        ('encoder','rows',['outside']),('qk','rows',['clipped']),('attention','rows',['outside']),
+        ('weighted_v','rows',['outside']),('softmax','rows',['outside','tail'])]:
+        totals[name]=sum(row.get(k,0) for r in records for row in r[name][section] for k in keys)
+    totals['attention_q']=sum(row.get('outside',0) for r in records for row in r['attention']['q_rows'])
+    base.save(OUT/'inherited_ranges/summary.json',dict(prompts=len(records),totals=totals,observer_equal=True))
+    print('inherited totals',totals,flush=True)
+
+
+def quality():
+    import runq_frozen_suite as frozen
+    protocol=base.read(OUT/'protocol.json');old=base.read(base.OLD/'review/summary.json')
+    for i,t in enumerate(protocol['quality_prompts'],1):
+        path=OUT/'answers'/f'{t["id"]}.json';command=old['cases'][i-1]['candidate']['argv'].copy()
+        assert command[-1]==t['en'];command[0]=str(OUT/'snapshot/runq')
+        if path.exists():r=base.read(path);assert r['argv']==command
+        else:
+            env=base.environment();env['RUNQ_WO_DIRECT24']='1';start=time.monotonic()
+            run=subprocess.run(command,env=env,input='\n',text=True,errors='replace',capture_output=True,timeout=900)
+            response=frozen.clean_response(run.stdout,t['en']);assert run.returncode==0 and response
+            r=dict(case_id=t['id'],prompt=t['en'],argv=command,stdout=run.stdout,stderr=run.stderr,response=response,
+                   returncode=run.returncode,answer_id=frozen.answer_id(t['en'],response,run.returncode),
+                   protocol_sha256=base.sha(OUT/'protocol.json'),build_sha256=base.sha(OUT/'build.json'),elapsed_seconds=time.monotonic()-start)
+            base.save(path,r)
+        print('quality',i,t['id'],flush=True)
+
+
+if __name__=='__main__':{'build':build,'numeric':numeric,'bypass':bypass,'inherited_ranges':inherited_ranges,'quality':quality}[sys.argv[1]]()

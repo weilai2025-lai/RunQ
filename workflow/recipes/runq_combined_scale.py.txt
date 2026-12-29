@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""Independent experiment 06: integer rescaling with precombined coefficients."""
+import argparse
+import math
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import time
+
+import runq_fixed_input_encoder as previous
+
+ROOT, ENGINE = previous.ROOT, previous.ENGINE
+RUN = ENGINE / 'runs/combined_scale_20261005'
+DEST = ROOT / 'docs_studies/runq_combined_scale_20261005'
+read, save, relative, frozen = previous.read, previous.save, previous.relative, previous.frozen
+CANDIDATES = [16, 20, 24, 28, 32]
+
+
+def instrument(source):
+    source = previous.replace_once(source, 'void matmul(float *xout,',
+        '#include "combined_scale.h"\n\nvoid matmul(float *xout,')
+    calls = [('q', 'wq', 'dim', 0), ('k', 'wk', 'kv_dim', 1), ('v', 'wv', 'kv_dim', 2),
+             ('hb', 'w1', 'hidden_dim', 3), ('hb2', 'w3', 'hidden_dim', 4)]
+    for output, weight, size, projection in calls:
+        old = f'matmul(s->{output}, &s->xq, w->{weight} + l, dim, {size});'
+        new = f'combined_matmul(s->{output}, &s->xq, w->{weight} + l, dim, {size}, l, {projection});'
+        source = previous.replace_once(source, old, new)
+    return previous.replace_once(source, '  if (qkv_fixed_bridge_table_path != NULL) {',
+        '  combined_prepare(&transformer);\n  if (qkv_fixed_bridge_table_path != NULL) {')
+
+
+def prepare():
+    if (RUN/'manifest.json').exists(): raise ValueError('Existing run is immutable; resume it')
+    p, pid = previous.load(model=True)
+    previous.validate()
+    selected = read(previous.RUN/'selection.json')
+    if selected['fractional'] != 16 or not selected['passed']: raise ValueError('Expected the saved G16 encoder')
+    snapshot = RUN/'snapshot'; snapshot.mkdir(parents=True, exist_ok=True)
+    for file in (previous.RUN/'snapshot').iterdir():
+        if file.suffix == '.h' or file.name in ('criteria.json', 'rubric.md'):
+            shutil.copy2(file, snapshot/file.name)
+    shutil.copy2(ENGINE/'src/combined_scale.h', snapshot/'combined_scale.h')
+    shutil.copy2(__file__, snapshot/'runner.py')
+    builds = []
+    for index, kind in enumerate(('source', 'observed', 'numeric')):
+        (snapshot/(kind+'.c')).write_text(instrument((previous.RUN/'snapshot'/(kind+'.c')).read_text()))
+        command = list(p['builds'][index])
+        command[command.index(str(previous.RUN/'snapshot'/(kind+'.c')))] = str(snapshot/(kind+'.c'))
+        command[command.index('-o')+1] = str(snapshot/('runq' if kind=='source' else kind))
+        result = subprocess.run(command, capture_output=True)
+        (snapshot/(kind+'_build.log')).write_bytes(result.stdout+result.stderr)
+        result.check_returncode(); builds.append(command)
+    protected = dict(p['protected'])
+    for folder in (previous.RUN, previous.DEST):
+        protected.update({relative(f):frozen.sha(f) for f in folder.rglob('*') if f.is_file()})
+    protocol = dict(schema=1, adjacent_protocol_id=pid, adjacent_run=relative(previous.RUN),
+        accepted_baseline=p['accepted_baseline'], inherited_parameters=p['accepted_baseline']['parameters'],
+        inherited_encoder=selected, model_inputs=p['model_inputs'], libraries=p['libraries'],
+        generation_settings=p['generation_settings'], numeric_prompts=p['prompts']['validation'],
+        quality_prompts=p['quality_prompts'], fractional_candidates=CANDIDATES,
+        coefficient_rule='binary64 product of exact stored FP32 scales; floor(C*2^G+0.5); unsigned U0.G when all C<1',
+        coefficient_rule_limit=dict(max_relative_error=0.0001, zero_exact=True, max_product_storage_bits=64),
+        operator_rule='int32 group_sum times unsigned coefficient code, retain all G fractional bits; ldexpf((float)integer_product,-G); sequential FP32 group addition',
+        numeric_rule=dict(kv_outside=0, rms_outside=0, encoder_outside=0, arithmetic_outside=0,
+            overflow=0, warning_occupancy_pct=95, sample_rows='0, d/2, d-1; all 48 groups in each sampled row',
+            selection='Smallest preregistered G passing coefficient audit and complete 12-text teacher-forced numeric checks; no quality-driven tuning'),
+        quality_rule=dict(rubric='content-first-v2', min_retention_pct=80, baseline_regenerated=False,
+            method='Model-assisted full-response review; not independent blind review'),
+        scope='Only Wq/Wk/Wv/W1/W3 group rescaling changes; not fixed-point cross-group sum or output, not RTL timing',
+        data_limit='Existing research texts, not independent unseen blind validation', output_estimate_bytes=70000000,
+        snapshots={relative(f):frozen.sha(f) for f in snapshot.iterdir() if f.is_file()},
+        helper={relative(Path(frozen.__file__)):frozen.sha(Path(frozen.__file__))},
+        builds=builds, protected=protected, policy=relative(ROOT/'docs_studies/RUNQ_COMBINED_SCALE_EXPERIMENT_06.md'))
+    save(RUN/'protocol.json', protocol)
+    save(RUN/'manifest.json', dict(protocol_id=frozen.digest(protocol), adoption='not promoted'))
+    print('Prepared experiment 06 '+frozen.digest(protocol), flush=True)
+
+
+def load(model=False):
+    p, m = read(RUN/'protocol.json'), read(RUN/'manifest.json')
+    if frozen.digest(p) != m['protocol_id']: raise ValueError('Protocol drift')
+    for path, digest in {**p['snapshots'], **p['helper']}.items():
+        if frozen.sha(ROOT/path) != digest: raise ValueError('Frozen source/runtime drift: '+path)
+    if model:
+        for item in {**p['model_inputs'], **p['libraries']}.values():
+            if frozen.sha(ROOT/item['path']) != item['sha256']: raise ValueError('Model/runtime drift')
+        for path, digest in p['inherited_parameters'].items():
+            if frozen.sha(ROOT/path) != digest: raise ValueError('Inherited parameter drift')
+        item = p['inherited_encoder']
+        if frozen.sha(ROOT/item['coefficient_table']) != item['coefficient_table_sha256']: raise ValueError('Encoder table drift')
+    return p, m['protocol_id']
+
+
+def environment(p, g):
+    old, _ = previous.load()
+    env = previous.environment(old, 16)
+    env['RUNQ_COMBINED_FRACTIONAL'] = str(g)
+    return env
+
+
+def command(p, kind):
+    return [str(RUN/'snapshot'/kind), str(ROOT/p['model_inputs']['checkpoint']['path']),
+            '-z',str(ROOT/p['model_inputs']['tokenizer']['path']),*previous.flags()]
+
+
+def audit():
+    p, pid = load(model=True)
+    for g in p['fractional_candidates']:
+        path = RUN/f'audit/f{g}.json'
+        if path.exists():
+            if read(path)['protocol_id'] != pid: raise ValueError('Audit drift')
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_suffix('.tmp.json')
+        env = environment(p,g)
+        env.update(RUNQ_COMBINED_AUDIT_ONLY='1', RUNQ_COMBINED_OUTPUT=str(temporary))
+        result = subprocess.run(command(p,'runq'),env=env,capture_output=True,timeout=900)
+        if result.returncode:
+            save(path,dict(protocol_id=pid,fractional=g,passed=False,stderr=result.stderr.decode()))
+            continue
+        data = read(temporary); temporary.unlink()
+        if len(data['rows']) != 140: raise ValueError('Incomplete coefficient audit')
+        maximum = max(r['max_relative_error'] for r in data['rows'])
+        max_code = max(r['max_code'] for r in data['rows'])
+        product_bits = 32 + g
+        data.update(protocol_id=pid,passed=maximum<=p['coefficient_rule_limit']['max_relative_error'] and product_bits<=64,
+            max_relative_error=maximum, coefficient_bits=g, coefficient_integer_bits=0,
+            product_bits=product_bits, full_int32_product_bound=(1<<31)*max_code,
+            valid_group_sum_bound=64*127*128, valid_product_bound=64*127*128*max_code,
+            coefficient_count=sum(r['coefficients'] for r in data['rows']))
+        save(path,data)
+        print(f'COEFFICIENT G={g}: maximum relative error={maximum:.8%}, passed={data["passed"]}',flush=True)
+
+
+def aggregate(records):
+    result = previous.aggregate(records)
+    rows = []
+    sums = ('samples','outputs','error_sum','error_sumsq')
+    maxima = ('max_error','max_reference','coefficient_error_max','association_error_max','output_error_max','max_group_sum','max_product')
+    for index in range(140):
+        parts = [r['combined']['rows'][index] for r in records]
+        row = dict(parts[0])
+        for part in parts:
+            if any(part[k]!=row[k] for k in ('layer','projection','coefficients','code_hash')): raise ValueError('Coefficient identity differs')
+        for key in sums: row[key] = sum(r[key] for r in parts)
+        for key in maxima: row[key] = max(r[key] for r in parts)
+        row['mae'] = row['error_sum']/row['samples']
+        row['rmse'] = math.sqrt(row['error_sumsq']/row['samples'])
+        rows.append(row)
+    result.update(combined=rows, tokens=sum(r['tokens'] for r in records),
+        same_logits_hash=sum(r['same_logits_hash'] for r in records),
+        sampled_groups=sum(r['samples'] for r in rows))
+    return result
+
+
+def numeric(g):
+    p,pid = load()
+    folder = RUN/f'numeric/f{g}/validation'; folder.mkdir(parents=True,exist_ok=True)
+    records = []
+    for index,prompt in enumerate(p['numeric_prompts'],1):
+        path = folder/(prompt['id']+'.json')
+        argv = command(p,'observed')+['-m','kvprofile','-n','4096','-i',prompt['text']]
+        if path.exists():
+            record=read(path)
+            if record['protocol_id']!=pid or record['argv']!=argv: raise ValueError('Numeric record drift')
+        else:
+            temporary={key:path.with_suffix('.'+key+'.tmp.json') for key in ('kv','rms','bridge','encoder','combined')}
+            env=environment(p,g)
+            for key,variable in [('kv','RUNQ_KV_RECALIBRATION_OUTPUT'),('rms','RUNQ_RMS_SEQUENCE_OUTPUT'),
+                ('bridge','RUNQ_BLOCK2_SEQUENCE_OUTPUT'),('encoder','RUNQ_FIXED_ENCODER_OUTPUT'),('combined','RUNQ_COMBINED_OUTPUT')]:
+                env[variable]=str(temporary[key])
+            started=time.monotonic()
+            result=subprocess.run(argv,env=env,input=b'',capture_output=True,timeout=900,check=True)
+            control=subprocess.run([str(RUN/'snapshot/numeric'),*argv[1:]],env=environment(p,g),
+                input=b'',capture_output=True,timeout=900,check=True)
+            if control.stdout!=result.stdout: raise ValueError('Observer changed candidate logits')
+            tokens=dict(item.split('=') for item in result.stdout.decode().strip().split()[1:])
+            if tokens['tokens']!=tokens['processed']: raise ValueError('Incomplete teacher forcing')
+            baseline=read(previous.RUN/'numeric/f16/validation'/(prompt['id']+'.json'))
+            if baseline['protocol_id']!=p['adjacent_protocol_id']: raise ValueError('Adjacent numeric protocol mismatch')
+            record=dict(protocol_id=pid,fractional=g,prompt_id=prompt['id'],argv=argv,tokens=int(tokens['tokens']),
+                logits_hash=tokens['logits_hash'],adjacent_logits_hash=baseline['logits_hash'],
+                same_logits_hash=tokens['logits_hash']==baseline['logits_hash'],observer_equal=True,
+                elapsed_seconds=round(time.monotonic()-started,3),**{k:read(f) for k,f in temporary.items()})
+            for row in record['combined']['rows']:
+                if row['samples']!=record['tokens']*3*48: raise ValueError('Unexpected sampled group count')
+            save(path,record)
+            for file in temporary.values(): file.unlink()
+        records.append(record)
+        print(f'NUMERIC G={g} {index}/12 {prompt["id"]}',flush=True)
+    summary=aggregate(records);save(folder/'summary.json',summary)
+    return summary
+
+
+def select():
+    audit()
+    p,pid=load()
+    if (RUN/'selection.json').exists(): return
+    for g in p['fractional_candidates']:
+        evidence=read(RUN/f'audit/f{g}.json')
+        if not evidence['passed']: continue
+        result=numeric(g)
+        passed=result['kv']['outside']==0 and result['outside']==0 and result['arithmetic_outside']==0 and result['encoder_outside']==0
+        decision=dict(protocol_id=pid,fractional=g,passed=passed,coefficient_format=f'U0.{g}',
+            coefficient_bits=g,product_bits=32+g,coefficient_audit_sha256=frozen.sha(RUN/f'audit/f{g}.json'),
+            numeric_sha256=frozen.sha(RUN/f'numeric/f{g}/validation/summary.json'),kv=result['kv']['worst'],
+            rms_outside=result['outside'],encoder_outside=result['encoder_outside'],arithmetic_outside=result['arithmetic_outside'])
+        save(RUN/f'selection_records/f{g}.json',decision)
+        if passed:
+            save(RUN/'selection.json',decision);print('SELECTED '+str(decision),flush=True);return
+    save(RUN/'selection.json',dict(protocol_id=pid,passed=False,reason='No preregistered candidate passed'))
+
+
+def quality():
+    p,pid=load(model=True)
+    selection=read(RUN/'selection.json')
+    if not selection['passed']: raise ValueError('No numerical candidate')
+    g,settings=selection['fractional'],p['generation_settings']
+    for index,prompt in enumerate(p['quality_prompts'],1):
+        path=RUN/'answers'/(prompt['id']+'.json')
+        argv=command(p,'runq')+['-m','chat','-n',str(settings['steps']),'-t',str(settings['temperature']),
+            '-p',str(settings['top_p']),'-s',str(settings['seed']),'-y',settings['system_prompt'],'-i',prompt['en']]
+        if path.exists():
+            record=read(path)
+            if record['protocol_id']!=pid or record['argv']!=argv or record['fractional']!=g: raise ValueError('Answer drift')
+        else:
+            started=time.monotonic()
+            result=subprocess.run(argv,env=environment(p,g),input='\n',text=True,errors='replace',capture_output=True,timeout=900)
+            response=frozen.clean_response(result.stdout,prompt['en'])
+            record=dict(protocol_id=pid,configuration='combined_scale',fractional=g,case_id=prompt['id'],prompt=prompt['en'],
+                argv=argv,returncode=result.returncode,stdout=result.stdout,stderr=result.stderr,response=response,
+                answer_id=frozen.answer_id(prompt['en'],response,result.returncode),
+                elapsed_seconds=round(time.monotonic()-started,3),parameters=p['inherited_parameters'])
+            save(path,record)
+        if record['returncode'] or not record['response']: raise ValueError('Incomplete answer')
+        print(f'QUALITY {index}/20 {prompt["id"]}',flush=True)
+
+
+def validate():
+    p,pid=load(model=True)
+    for path,digest in p['protected'].items():
+        if frozen.sha(ROOT/path)!=digest: raise ValueError('Protected evidence changed: '+path)
+    selected=read(RUN/'selection.json')
+    if not selected['passed']: raise ValueError('No selected configuration')
+    if frozen.sha(RUN/f'audit/f{selected["fractional"]}.json')!=selected['coefficient_audit_sha256']: raise ValueError('Selected coefficients drift')
+    for prompt in p['quality_prompts']:
+        record=read(RUN/'answers'/(prompt['id']+'.json'))
+        if record['protocol_id']!=pid or record['fractional']!=selected['fractional'] or record['returncode']: raise ValueError('Answer protocol mismatch')
+        if record['answer_id']!=frozen.answer_id(record['prompt'],record['response'],record['returncode']): raise ValueError('Answer content mismatch')
+    print('Validated 06 and unchanged 01-05 evidence and implementation pointer',flush=True)
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser();parser.add_argument('action',choices=('prepare','audit','select','quality','validate','run'))
+    action=parser.parse_args().action
+    if action=='run': select();quality();validate()
+    else: globals()[action]()

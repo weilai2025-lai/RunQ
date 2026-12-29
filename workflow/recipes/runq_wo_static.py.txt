@@ -1,0 +1,280 @@
+#!/usr/bin/env python3
+"""Experiment 13; independent outputs, exact experiment-12 U0.32 baseline."""
+import argparse
+import hashlib
+import json
+import math
+import os
+import struct
+import subprocess
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+ENGINE = ROOT / 'tools/runq_precision_experiments'
+OLD = ENGINE / 'runs/weighted_v_integer_20261030'
+U032 = ENGINE / 'runs/weighted_v_u032_20261101'
+OUT = ROOT / 'output/runq_wo_static_20261101'
+
+
+def read(path):
+    return json.loads(path.read_text())
+
+
+def sha(path):
+    with path.open('rb') as f:
+        return hashlib.file_digest(f, 'sha256').hexdigest()
+
+
+def save(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(data, ensure_ascii=False, indent=2) + '\n'
+    if path.exists():
+        assert path.read_text() == text, f'refusing to change {path}'
+    else:
+        path.write_text(text)
+
+
+def environment():
+    env = {k: v for k, v in os.environ.items() if not k.startswith('RUNQ_')}
+    p = read(OLD / 'protocol.json')
+    env.update(p['generation_settings']['environment'])
+    settings = {
+        'FIXED_ENCODER_TABLE': 'fixed_input_encoder_20261002_v2/parameters/reciprocal_f16.csv',
+        'QK_TABLE': 'qk_fixed_output_20261011/parameters/b16.csv',
+        'ROPE_LUT': 'rope_integer_20261013/parameters/coefficients_b32.bin',
+        'ATTENTION_INTEGER_TABLE': 'attention_integer_20261026/parameters/b24.csv',
+        'SOFTMAX_INTEGER_TABLE': 'softmax_interpolated_20261028/parameters/g10.bin',
+        'WEIGHTED_V_TABLE': 'weighted_v_u032_20261101/b24.csv',
+    }
+    for k, v in settings.items():
+        env['RUNQ_' + k] = str(ENGINE / 'runs' / v)
+    for k, v in {'COMBINED_FRACTIONAL':32, 'QK_BITS':16, 'ROPE_BITS':32,
+                 'ATTENTION_INTEGER_BITS':24, 'SOFTMAX_INTEGER_BITS':10,
+                 'WEIGHTED_V_BITS':24}.items():
+        env['RUNQ_' + k] = str(v)
+    return env
+
+
+def argv(executable, text):
+    old = read(U032 / 'numeric/b24/val_short_umbrella.json')['argv'].copy()
+    old[0] = str(executable)
+    old[old.index('-i') + 1] = text
+    return old
+
+
+def prepare():
+    p = read(OLD / 'protocol.json')
+    assert read(U032 / 'result.json')['passed']
+    assert read(OLD / 'selection.json')['bits'] == 24
+    env = environment()
+    paths = {k: Path(v) for k, v in env.items() if k.startswith('RUNQ_') and Path(v).is_file()}
+    inherited = {str(Path(k)): v for k, v in p['inherited_parameters'].items()}
+    for path, expected in inherited.items():
+        assert sha(ROOT / path) == expected, path
+    for item in p['model_inputs'].values():
+        assert sha(ROOT / item['path']) == item['sha256'], item['path']
+    protocol = dict(baseline='experiment 12, 24-bit output, U0.32 scale',
+        adjacent_protocol_sha256=sha(OLD / 'protocol.json'),
+        u032_result_sha256=sha(U032 / 'result.json'),
+        calibration_prompts=p['calibration_prompts'], numeric_prompts=p['numeric_prompts'],
+        quality_prompts=p['quality_prompts'], generation_settings=p['generation_settings'],
+        quality_rule=p['quality_rule'], model_inputs=p['model_inputs'],
+        inherited_parameters=p['inherited_parameters'],
+        environment={k:v for k,v in env.items() if k.startswith('RUNQ_')},
+        parameter_sha256={str(v.relative_to(ROOT)):sha(v) for v in paths.values()},
+        margin_candidates=[1.25,1.5,2.0],
+        selection_rule='Select the smallest candidate margin with zero range violations on the validation bank; report precision separately and freeze before quality generation.',
+        encoder_rule='signed24 input; unsigned32 reciprocal with largest fractional count <=31 fitting the coefficient; nearest rounding, ties away from zero; int8 [-127,127].',
+        scope='Only Wo input scale and encoding change; no long-context redesign; prior runs immutable.',
+        output_estimate_bytes=100000000)
+    save(OUT / 'protocol.json', protocol)
+
+
+def observe(prompt, folder):
+    path = OUT / folder / (prompt['id'] + '.json')
+    if path.exists():
+        return read(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_suffix('.probe.json')
+    env = environment()
+    env['RUNQ_WO_CALIBRATION_OUTPUT'] = str(temp)
+    command = argv(OUT / 'numeric_probe', prompt['text'])
+    start = time.monotonic()
+    result = subprocess.run(command, env=env, capture_output=True, input='', text=True, timeout=1800)
+    assert result.returncode == 0, result.stderr
+    fields = dict(x.split('=') for x in result.stdout.strip().split()[1:])
+    assert fields['tokens'] == fields['processed']
+    rows = read(temp)['layers']
+    assert all(r['count'] == int(fields['tokens'])*3072 for r in rows)
+    record = dict(prompt_id=prompt['id'], argv=command, fields=fields, layers=rows,
+                  stdout=result.stdout, stderr=result.stderr, returncode=result.returncode,
+                  protocol_sha256=sha(OUT/'protocol.json'),
+                  elapsed_seconds=time.monotonic()-start)
+    if folder == 'bypass':
+        reference = read(U032 / 'numeric/b24' / (prompt['id'] + '.json'))
+        assert fields['logits_hash'] == reference['logits_hash'], 'Baseline reproduction failed'
+        record['saved_logits_match'] = True
+    save(path, record)
+    temp.unlink()
+    print(folder, prompt['id'], fields['tokens'], round(record['elapsed_seconds'],1), flush=True)
+    return record
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('action', choices=['prepare','bypass','calibrate','build','parameters','numeric','quality'])
+    args = parser.parse_args()
+    if args.action == 'prepare':
+        prepare()
+        return
+    if args.action in ('build','parameters','numeric','quality'):
+        globals()[args.action]()
+        return
+    p = read(OUT / 'protocol.json')
+    bank = p['numeric_prompts'] if args.action == 'bypass' else p['calibration_prompts']
+    records = [observe(t, args.action) for t in bank]
+    save(OUT / args.action / 'summary.json', dict(
+        protocol_sha256=sha(OUT/'protocol.json'), prompts=len(records),
+        layers=[dict(layer=l, max_abs=max(r['layers'][l]['max_abs'] for r in records),
+                     count=sum(r['layers'][l]['count'] for r in records)) for l in range(28)]))
+
+
+def build():
+    p=read(OLD/'protocol.json'); dest=OUT/'snapshot';dest.mkdir(exist_ok=True)
+    h=(OLD/'snapshot/weighted_v_integer.h').read_text()
+    target='      out[i] = ldexpf((float)code, -f->fraction);'
+    assert h.count(target)==1
+    (dest/'weighted_v_integer.h').write_text(h.replace(target,'      wo13_codes[head*128+i]=(int32_t)code;\n'+target))
+    for kind,index in [('source',0),('observed',1),('numeric',2)]:
+        original=OLD/'snapshot'/f'{kind}.c'
+        assert sha(original)==p['snapshots'][str(original.relative_to(ROOT))]
+        source=original.read_text()
+        target='#include "weighted_v_integer.h"';assert source.count(target)==1
+        source=source.replace(target,'static int32_t wo13_codes[3072];\n'+target+'\n#include "wo_static_runtime.h"')
+        target='    if (WO_STATIC_INPUT.enabled) {';assert source.count(target)==1
+        source=source.replace(target,'    if (wo13_enabled) {\n      wo13_quantize(&s->xq,s->xb,l,pos);\n    } else if (WO_STATIC_INPUT.enabled) {')
+        target='  wv_prepare(transformer.config.seq_len);';assert source.count(target)==1
+        source=source.replace(target,target+'\n  wo13_prepare();')
+        path=dest/f'{kind}.c';path.write_text(source)
+        command=p['builds'][index].copy();command[command.index(str(original))]=str(path)
+        command[command.index('-o')+1]=str(dest/('runq' if kind=='source' else kind))
+        command.extend(['-I'+str(OLD/'snapshot'),'-I'+str(ENGINE/'src')])
+        subprocess.run(command,check=True)
+    save(OUT/'build.json',dict(files={str(f.relative_to(ROOT)):sha(f) for f in dest.iterdir() if f.is_file()},
+         kernel_sha256=sha(ENGINE/'src/wo_static_encoder.h'),runtime_sha256=sha(ENGINE/'src/wo_static_runtime.h')))
+    save(OUT/'numeric_criteria.json',dict(max_encoder_disagreement_fraction=0.000001,
+         outside=0,softmax_tail=0,selection='smallest passing margin; no quality-based retuning',
+         error_scope='Same candidate-path input: static quantization reconstruction vs its prequantization value; dynamic quantization shown as a local comparator. Not a propagated baseline error.'))
+
+
+def parameters():
+    p=read(OUT/'protocol.json');cal=read(OUT/'calibrate/summary.json')
+    formats={}
+    for margin in p['margin_candidates']:
+        rows=[]
+        for r in cal['layers']:
+            scale=struct.unpack('f',struct.pack('f',r['max_abs']*margin/127))[0]
+            assert scale>0
+            fraction=min(31,math.floor(math.log2((2**32-1)*scale)))
+            assert fraction>=0
+            coefficient=math.floor(2**fraction/scale+0.5)
+            while coefficient>=2**32:
+                fraction-=1;coefficient=math.floor(2**fraction/scale+0.5)
+            rows.append(dict(layer=r['layer'],scale=scale,reciprocal=coefficient,
+                             fraction=fraction,calibration_max=r['max_abs'],limit=127*scale))
+        path=OUT/'parameters'/f'm{margin}.csv';path.parent.mkdir(exist_ok=True)
+        text='layer,scale,reciprocal,fraction\n'+''.join(f'{r["layer"]},{r["scale"]:.17g},{r["reciprocal"]},{r["fraction"]}\n' for r in rows)
+        if path.exists():assert path.read_text()==text
+        else:path.write_text(text)
+        formats[str(margin)]=dict(rows=rows,sha256=sha(path))
+    save(OUT/'parameters/formats.json',formats)
+
+
+def numeric():
+    p=read(OUT/'protocol.json');criteria=read(OUT/'numeric_criteria.json');candidates=[]
+    for margin in p['margin_candidates']:
+        records=[]
+        for t in p['numeric_prompts']:
+            path=OUT/'numeric'/f'm{margin}'/(t['id']+'.json')
+            if path.exists():records.append(read(path));continue
+            path.parent.mkdir(parents=True,exist_ok=True)
+            env=environment();env['RUNQ_WO_STATIC_TABLE']=str(OUT/'parameters'/f'm{margin}.csv')
+            outputs={}
+            for k,var in {'wo':'WO_STATIC_OUTPUT','weighted_v':'WEIGHTED_V_OUTPUT','softmax':'SOFTMAX_INTEGER_OUTPUT','attention':'ATTENTION_INTEGER_OUTPUT','qk':'QK_OUTPUT','kv':'KV_RECALIBRATION_OUTPUT','rms':'RMS_SEQUENCE_OUTPUT','bridge':'BLOCK2_SEQUENCE_OUTPUT','encoder':'FIXED_ENCODER_OUTPUT'}.items():
+                outputs[k]=path.with_suffix('.'+k+'.tmp.json');env['RUNQ_'+var]=str(outputs[k])
+            start=time.monotonic();command=argv(OUT/'snapshot/observed',t['text'])
+            result=subprocess.run(command,env=env,input='',capture_output=True,text=True,timeout=1800)
+            assert result.returncode==0,result.stderr
+            control_env=environment();control_env['RUNQ_WO_STATIC_TABLE']=env['RUNQ_WO_STATIC_TABLE']
+            control=subprocess.run(argv(OUT/'snapshot/numeric',t['text']),env=control_env,input='',capture_output=True,text=True,timeout=1800)
+            assert control.returncode==0 and result.stdout==control.stdout,'Observer changed outputs'
+            record=dict(prompt_id=t['id'],margin=margin,stdout=result.stdout,stderr=result.stderr,observer_equal=True,
+                        protocol_sha256=sha(OUT/'protocol.json'),table_sha256=sha(Path(env['RUNQ_WO_STATIC_TABLE'])),
+                        elapsed_seconds=time.monotonic()-start,**{k:read(f) for k,f in outputs.items()})
+            save(path,record)
+            for f in outputs.values():f.unlink()
+            records.append(record);print('numeric',margin,t['id'],round(record['elapsed_seconds'],1),flush=True)
+        save(OUT/'numeric'/f'm{margin}'/'complete.json',dict(prompts=len(records),margin=margin))
+        rows=[]
+        for l in range(28):
+            parts=[r['wo']['rows'][l] for r in records]
+            row=dict(layer=l,min=min(r['min'] for r in parts),max=max(r['max'] for r in parts),
+                     error_max=max(r['error_max'] for r in parts))
+            for key in ('count','outside','mismatch','error_sum','dynamic_error_sum'):
+                row[key]=sum(r[key] for r in parts)
+            row['bins']=[sum(r['bins'][i] for r in parts) for i in range(32)]
+            row['mean_abs']=row['error_sum']/row['count']
+            row['dynamic_mean_abs']=row['dynamic_error_sum']/row['count']
+            row['example']=dict(parts[0])
+            rows.append(row)
+        inherited={}
+        for name,section,keys in [('kv','sites',['outside']),('rms','stages',['outside','arithmetic_outside']),
+            ('encoder','rows',['outside']),('qk','rows',['clipped']),('attention','rows',['outside']),
+            ('weighted_v','rows',['outside']),('softmax','rows',['outside','tail'])]:
+            inherited[name]=sum(row.get(k,0) for rec in records for row in rec[name][section] for k in keys)
+        inherited['attention_q']=sum(row.get('outside',0) for r in records for row in r['attention']['q_rows'])
+        outside=sum(r['outside'] for r in rows)
+        count=sum(r['count'] for r in rows);mismatch=sum(r['mismatch'] for r in rows)
+        passed=not(outside or any(inherited.values())) and mismatch/count<=criteria['max_encoder_disagreement_fraction']
+        summary=dict(margin=margin,passed=passed,rows=rows,inherited=inherited,outside=outside,
+                     count=count,mismatch=mismatch,max_abs=max(r['error_max'] for r in rows),
+                     mean_abs=sum(r['error_sum'] for r in rows)/count)
+        save(OUT/'numeric'/f'm{margin}'/'summary.json',summary)
+        candidates.append({k:v for k,v in summary.items() if k!='rows'})
+        print('candidate',candidates[-1],flush=True)
+    selected=next((c['margin'] for c in candidates if c['passed']),None)
+    save(OUT/'selection.json',dict(margin=selected,passed=selected is not None,candidates=candidates,
+         criteria_sha256=sha(OUT/'numeric_criteria.json'),formats_sha256=sha(OUT/'parameters/formats.json')))
+
+
+def quality():
+    import runq_frozen_suite as frozen
+    p=read(OUT/'protocol.json');selected=read(OUT/'selection.json')
+    assert selected['passed'], 'No candidate passed numerical validation'
+    env=environment();env['RUNQ_WO_STATIC_TABLE']=str(OUT/'parameters'/f'm{selected["margin"]}.csv')
+    old=read(OLD/'review/summary.json')
+    for i,t in enumerate(p['quality_prompts'],1):
+        path=OUT/'answers'/(t['id']+'.json')
+        command=old['cases'][i-1]['candidate']['argv'].copy()
+        assert command[-1]==t['en']
+        command[0]=str(OUT/'snapshot/runq')
+        if path.exists():
+            record=read(path)
+            assert record['selection_sha256']==sha(OUT/'selection.json') and record['argv']==command
+        else:
+            start=time.monotonic()
+            result=subprocess.run(command,env=env,input='\n',text=True,errors='replace',capture_output=True,timeout=900)
+            response=frozen.clean_response(result.stdout,t['en'])
+            record=dict(protocol_id=sha(OUT/'protocol.json'),configuration='wo_static',margin=selected['margin'],
+                case_id=t['id'],prompt=t['en'],argv=command,returncode=result.returncode,stdout=result.stdout,
+                stderr=result.stderr,response=response,answer_id=frozen.answer_id(t['en'],response,result.returncode),
+                elapsed_seconds=time.monotonic()-start,selection_sha256=sha(OUT/'selection.json'),
+                formats_sha256=sha(OUT/'parameters/formats.json'),build_sha256=sha(OUT/'build.json'))
+            save(path,record)
+        assert record['returncode']==0 and record['response']
+        print('quality',i,t['id'],flush=True)
+
+
+if __name__ == '__main__':
+    main()

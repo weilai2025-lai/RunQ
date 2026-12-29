@@ -1,0 +1,130 @@
+"""Attention skip addition: isolated, immutable per-branch runs."""
+import json
+import math
+import shutil
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+import runq_wo_fixed14_width as prev
+from runq_wo_static import ROOT, ENGINE, read, sha, save
+import runq_frozen_suite as frozen
+
+OUT=ROOT/'output/runq_residual15_20261103'
+PR=prev.OUT
+SRC=ENGINE/'src/residual15.h'
+P=read(prev.old.PREVIOUS/'protocol.json')
+MODES={'static':32,'direct24':24}
+OBS={'weighted_v':'WEIGHTED_V_OUTPUT','softmax':'SOFTMAX_INTEGER_OUTPUT','attention':'ATTENTION_INTEGER_OUTPUT','qk':'QK_OUTPUT','kv':'KV_RECALIBRATION_OUTPUT','rms':'RMS_SEQUENCE_OUTPUT','bridge':'BLOCK2_SEQUENCE_OUTPUT','encoder':'FIXED_ENCODER_OUTPUT'}
+
+def once(s,a,b):
+    assert s.count(a)==1,a
+    return s.replace(a,b)
+
+def prepare():
+    assert read(PR/'selection.json')['selected']==MODES
+    frozen_inputs={}
+    for item in P['model_inputs'].values():
+        assert sha(ROOT/item['path'])==item['sha256']
+        frozen_inputs[item['path']]=item['sha256']
+    for path,digest in P['parameter_sha256'].items():
+        assert sha(ROOT/path)==digest,path
+        frozen_inputs[path]=digest
+    build=read(PR/'build.json')
+    for mode,width in MODES.items():
+        d=OUT/'snapshot'/mode;d.mkdir(parents=True,exist_ok=True)
+        src=PR/'snapshot'/f'u{width}';baseline=build['candidates'][str(width)]
+        for n in baseline['files']:
+            assert sha(src/n)==baseline['files'][n],n
+        review=PR/'review'/mode/'summary.json'
+        frozen_inputs[str(review.relative_to(ROOT))]=sha(review)
+        for case in read(review)['cases']:
+            for k in ('candidate','origin'):
+                r=case[k];assert sha(ROOT/r['source'])==r['source_sha256']
+        table=PR/'parameters'/f'u{width}.bin'
+        assert sha(table)==read(PR/'parameters/audit.json')['table_sha256'][str(width)]
+        frozen_inputs[str(table.relative_to(ROOT))]=sha(table)
+        for h in src.glob('*.h'):shutil.copy2(h,d/h.name)
+        shutil.copy2(SRC,d/SRC.name)
+        h=d/'wo_fixed14_runtime.h'
+        h.write_text(once(h.read_text(),'out[i] = wo14_to_float(total, WO14_FRACTION + input_fraction);',
+            'res15_t[i]=total; res15_ft=WO14_FRACTION + input_fraction; out[i]=res15_b?0.0f:wo14_to_float(total,res15_ft);'))
+        for basename,idx in [('source',0),('numeric',1),('observed',2)]:
+            content=(src/f'{basename}.c').read_text()
+            content=once(content,'#include "wo_fixed14_runtime.h"','#include "residual15.h"\n#include "wo_fixed14_runtime.h"')
+            content=once(content,'wo14_prepare(&transformer);','wo14_prepare(&transformer); res15_prepare(); if(!wo14_mode)abort();')
+            content=once(content,'residual_addq_apply(x[i], s->xb2[i], l, 0)','res15_add(x[i], i, l)')
+            c=d/f'{basename}.c';c.write_text(content)
+            cmd=baseline['commands'][idx].copy();cmd[cmd.index(str(src/f'{basename}.c'))]=str(c)
+            cmd[cmd.index('-o')+1]=str(d/basename);subprocess.run(cmd,check=True)
+        save(d/'build.json',dict(parent=baseline,files={f.name:sha(f) for f in d.iterdir() if f.name!='build.json'},compiler=subprocess.check_output([baseline['commands'][0][0],'--version'],text=True)))
+    for m in MODES:
+        frozen_inputs[str((OUT/'snapshot'/m/'build.json').relative_to(ROOT))]=sha(OUT/'snapshot'/m/'build.json')
+    save(OUT/'protocol.json',dict(inputs=frozen_inputs,parent_protocol=sha(prev.old.PREVIOUS/'protocol.json'),
+        margin=1.25,widths=[16,24,32],selection='Smallest shared operand/output width whose per-layer step is <= 1e-4 on calibration; validate without retuning.',
+        checks='Zero operand/result overflow, inherited range checks, local residual maximum absolute error <= 1e-4. Report quality for both, including failures.',
+        quality_gate=0.8,calibration=P['calibration_prompts'],validation=P['numeric_prompts'],quality=P['quality_prompts'],generation=P['generation_settings'],rubric=P['quality_rule']))
+
+def runone(mode,stage,p):
+    dest=OUT/stage/mode/(p['id']+'.json');fmt=OUT/'format'/mode/'format.txt'
+    isq=stage=='answers';probe=dest.with_suffix('.stats');width=MODES[mode]
+    folder=OUT/'snapshot'/mode
+    binary=folder/('source' if isq else 'numeric' if stage=='calibration' else 'observed')
+    env=prev.env(width,mode)
+    if stage!='calibration':env['RUNQ_RES15_FORMAT']=str(fmt)
+    env['RUNQ_RES15_STATS']=str(probe)
+    if isq:
+        case=next(x for x in read(PR/'review'/mode/'summary.json')['cases'] if x['id']==p['id'])
+        cmd=read(ROOT/case['candidate']['source'])['argv'].copy();assert cmd[-1]==p['en']
+    else:
+        cmd=prev.base.argv(binary,p['text'])
+    cmd[0]=str(binary)
+    meta=dict(argv=cmd,binary=sha(binary),protocol=sha(OUT/'protocol.json'),format=sha(fmt) if stage!='calibration' else None)
+    if dest.exists():
+        record=read(dest);assert record['meta']==meta
+        return record
+    dest.parent.mkdir(parents=True,exist_ok=True);outputs={}
+    if stage=='validation':
+        for k,var in (OBS|({'wo_input':'WO_STATIC_OUTPUT'} if mode=='static' else {})).items():
+            outputs[k]=dest.with_suffix('.'+k+'.probe');env['RUNQ_'+var]=str(outputs[k])
+    res=subprocess.run(cmd,input='\n' if isq else '',env=env,text=True,errors='replace',capture_output=True,timeout=1800)
+    assert res.returncode==0,(cmd,res.stderr)
+    rows=read(probe);assert len(rows)==28 and all(r['n']>0 for r in rows)
+    record=dict(meta=meta,rows=rows,stdout=res.stdout,stderr=res.stderr,returncode=res.returncode,id=p['id'])
+    if outputs:
+        record['inherited']=prev.range_totals([{k:read(v) for k,v in outputs.items()}])
+    if isq:
+        record['response']=frozen.clean_response(res.stdout,p['en'])
+        assert record['response']
+        record['answer_id']=frozen.answer_id(p['en'],record['response'],0)
+    save(dest,record);probe.unlink()
+    for v in outputs.values():v.unlink()
+    print(stage,mode,p['id'],flush=True)
+    return record
+
+def branch(mode):
+    cal=[runone(mode,'calibration',p) for p in P['calibration_prompts']]
+    peaks=[[max(rec['rows'][l]['peak'][k] for rec in cal) for k in range(3)] for l in range(28)]
+    options={}
+    for b in (16,24,32):
+        fs=[min(b-1,math.floor(math.log2(((1<<(b-1))-1)/(max(row)*1.25)))) for row in peaks]
+        if min(fs)<0:continue
+        options[b]=fs
+    bits=next(b for b,fs in options.items() if 2**-min(fs)<=1e-4)
+    fs=options[bits];d=OUT/'format'/mode;save(d/'selection.json',dict(peaks=peaks,candidates=options,bits=bits,f=fs))
+    path=d/'format.txt';data=' '.join(map(str,[bits,*fs]))+'\n'
+    if path.exists():assert path.read_text()==data
+    else:path.write_text(data)
+    vals=[runone(mode,'validation',p) for p in P['numeric_prompts']]
+    n=sum(r['n'] for rec in vals for r in rec['rows']);assert n==64770048
+    inherited={k:sum(rec['inherited'][k] for rec in vals) for k in vals[0]['inherited']}
+    overflow=[sum(r['outside'][k] for rec in vals for r in rec['rows']) for k in range(3)]
+    largest=max(r['error_max'] for rec in vals for r in rec['rows'])
+    save(OUT/'summary'/f'{mode}.json',dict(n=n,overflow=overflow,mean=sum(r['error_sum'] for rec in vals for r in rec['rows'])/n,maximum=largest,inherited=inherited,
+        passed=not any(overflow) and largest<=1e-4 and all(x==0 for k,x in inherited.items() if k!='attention_cache_checks')))
+    for p in P['quality_prompts']:runone(mode,'answers',p)
+
+if __name__=='__main__':
+    if sys.argv[1]=='prepare':prepare()
+    elif sys.argv[1]=='run':
+        with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(branch,MODES))

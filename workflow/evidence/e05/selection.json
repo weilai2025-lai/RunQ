@@ -1,0 +1,32 @@
+{
+  "protocol_id": "6537b2ea3407da8a0e290ac5f6d59dea791c42b1efddc372e69cd0734016a926",
+  "fractional": 16,
+  "passed": true,
+  "encoder_count": 129540096,
+  "encoder_mismatch": 0,
+  "mismatch_fraction": 0.0,
+  "encoder_outside": 0,
+  "kv": {
+    "layer": 21,
+    "tensor": "V",
+    "count": 771072,
+    "outside": 0,
+    "scale": 0.05066249892115593,
+    "min": -5.316287517547607,
+    "max": 3.3372538089752197,
+    "max_abs": 5.316287517547607,
+    "max_error": 0.025331199169158936,
+    "error_sum": 9715.54966988692,
+    "error_sumsq": 163.65961480150375,
+    "occupancy_pct": 82.62626701335645,
+    "mae": 0.012600055079015862,
+    "rmse": 0.014568783715089025
+  },
+  "rms_outside": 0,
+  "arithmetic_outside": 0,
+  "coefficient_table": "tools/runq_precision_experiments/runs/fixed_input_encoder_20261002_v2/parameters/reciprocal_f16.csv",
+  "coefficient_table_sha256": "1a2d86eee05ba2efd88c048612b6d0dec7d95fd2bb7ba52ffedf2ded2bdae334",
+  "coefficient_integer_bits": 6,
+  "coefficient_bits": 22,
+  "product_bits": 38
+}

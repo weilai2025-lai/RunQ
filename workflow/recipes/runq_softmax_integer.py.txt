@@ -1,0 +1,278 @@
+#!/usr/bin/env python3
+"""11: interpolated exponential lookup and one fixed-point reciprocal per row."""
+import argparse
+import copy
+import math
+import shutil
+import struct
+import subprocess
+import time
+import runq_attention_integer as previous
+
+ROOT, ENGINE = previous.ROOT, previous.ENGINE
+RUN = ENGINE / 'runs/softmax_interpolated_20261028'
+HISTORY = ENGINE / 'runs/softmax_integer_20261028'
+DEST = ROOT / 'docs_studies/runq_softmax_integer_20261028'
+read, save, relative, frozen = previous.read, previous.save, previous.relative, previous.frozen
+CANDIDATES = (10, 12)
+
+
+def immutable(path, value):
+    if path.exists():
+        assert read(path) == value, f'Frozen record differs: {path}'
+    else:
+        save(path, value)
+
+
+def prepare():
+    if (RUN/'manifest.json').exists():
+        load(True); return
+    previous.validate()
+    p, pid = previous.load(True)
+    assert read(previous.RUN/'selection.json')['bits'] == 24
+    snapshot = RUN/'snapshot'; snapshot.mkdir(parents=True)
+    for f in (previous.RUN/'snapshot').iterdir():
+        if f.suffix == '.h' or f.name in ('criteria.json','rubric.md'):
+            shutil.copy2(f,snapshot/f.name)
+    shutil.copy2(ENGINE/'src/softmax_integer.h',snapshot/'softmax_integer.h')
+    header = (snapshot/'attention_integer.h').read_text()
+    old = '    output = ldexpf((float)score_code, -fmt->score_fraction);'
+    assert header.count(old)==1
+    header=header.replace(old,'    softmax_score_codes[head][key_pos] = (int32_t)score_code;\n    if (!softmax_integer_enabled || attention_observe)\n  '+old)
+    (snapshot/'attention_integer.h').write_text(header)
+    builds=[]
+    for i,kind in enumerate(('source','observed','numeric')):
+        source=(previous.RUN/'snapshot'/(kind+'.c')).read_text()
+        marker='#include "attention_integer.h"'; assert source.count(marker)==1
+        source=source.replace(marker,'static int softmax_integer_enabled;\nstatic int32_t softmax_score_codes[24][4096];\n'+marker+'\n#include "softmax_integer.h"')
+        marker='        softmax(att, pos + 1);'; assert source.count(marker)==1
+        source=source.replace(marker,'        soft_apply(att, pos + 1, l, h);')
+        marker='  attention_prepare(transformer.config.n_layers, transformer.config.seq_len, transformer.config.dim * transformer.config.n_kv_heads / transformer.config.n_heads);'
+        assert source.count(marker)==1;source=source.replace(marker,marker+'\n  soft_prepare();')
+        path=snapshot/(kind+'.c');path.write_text(source)
+        argv=list(p['builds'][i]);argv[argv.index(str(previous.RUN/'snapshot'/(kind+'.c')))]=str(path)
+        argv[argv.index('-o')+1]=str(snapshot/('runq' if i==0 else kind))
+        previous.previous.compile_checked(argv,snapshot/(kind+'_build.log'));builds.append(argv)
+    shutil.copy2(__file__,snapshot/'runner.py')
+    protected=[previous.RUN/f for f in ('protocol.json','manifest.json','selection.json','parameters/formats.json','review/summary.json')]
+    protected+=list((previous.RUN/'answers').glob('*.json'))
+    protected+=[ENGINE/'active_implementation_baseline.json']
+    protected += [f for f in HISTORY.rglob('*') if f.is_file()]
+    protocol=dict(schema=1,adjacent_run=relative(previous.RUN),adjacent_protocol_id=pid,
+        model_inputs=p['model_inputs'],libraries=p['libraries'],inherited_parameters=p['inherited_parameters'],
+        generation_settings=p['generation_settings'],quality_prompts=p['quality_prompts'],
+        calibration_prompts=p['calibration_prompts'],numeric_prompts=p['numeric_prompts'],quality_rule=p['quality_rule'],
+        candidates=list(CANDIDATES),exp_fraction=30,weight_fraction=30,reciprocal_fraction=31,reciprocal_index_bits=10,
+        max_context=4096,guard_numerator=5,guard_denominator=4,
+        method='linear interpolation with all within-cell input bits',
+        format_rule='Observe the frozen experiment 10 selected 24-bit Q path. Exponential table covers ceil(1.25 * maximum score-minus-row-maximum magnitude), minimum 1. Grid candidates 2^-10 and 2^-12; exp outputs and weights U1.30. For gap_code and F score fractional bits, shift=F-grid_bits, address=gap_code>>shift, offset=gap_code & (2^shift-1). Read L=table[address] and R=table[address+1]; E=L-round((L-R)*offset/2^shift), with positive correction ties rounded up. Keep all offset bits. Exact final endpoint reads the last entry without a second read; gap strictly beyond the bound returns zero and increments tail. Zero exp codes are counted separately.',
+        reciprocal_rule='Once per head/current-token row: p=floor(log2(S)); m_code=floor(S*2^(31-p)), U1.31. Address top 10 fractional bits; 1024 midpoint seeds round(2^31/(1+(j+0.5)/1024)). One integer Newton refinement r=round(r0*(2*2^31-round(m_code*r0/2^31))/2^31). Output round(exp_code*r/2^(p+1)) in U1.30. Runtime kernel has no exp or division.',
+        selection_rule='Choose coarsest listed interpolated grid passing zero complete-configuration range violations and table-tail cases, local final weight maximum absolute error <=1e-6, mean <=2e-7, maximum per-row L1 <=5e-6, maximum row sum error <=5e-6. Freeze selection before 20 quality answers. Do not retune based on quality.',
+        limits=dict(maximum=1e-6,mean=2e-7,row_l1=5e-6,row_sum=5e-6),
+        comparison='Same candidate score_code row: original experiment 10 FP32 reconstruction and softmax versus integer LUT softmax. Candidates propagate their own full-model states. Separate saved-answer comparisons against experiment 10 and the original RunQ.',
+        unchanged='All experiment 10 Q/K formats, dot product, score factors, K/V encoding and scales, V projection and weighted V sum, Wo, RMSNorm, residuals, FFN, classifier and generation settings.',
+        data_limit='13 calibration and 12 numeric texts are disjoint and reused from earlier research. The two interpolated grid candidates and numeric criteria are predeclared for this run, but the texts are not unseen. 20 quality questions are a known regression suite, not an unseen test. Full model traces do not cover 4096 tokens; kernel boundary tests separately cover 4096-entry rows.',
+        builds=builds,snapshots={relative(f):frozen.sha(f) for f in snapshot.iterdir() if f.is_file()},
+        protected={relative(f):frozen.sha(f) for f in protected},output_estimate_bytes=350_000_000,adoption='not promoted')
+    save(RUN/'protocol.json',protocol);save(RUN/'manifest.json',dict(protocol_id=frozen.digest(protocol),adoption='not promoted'))
+    print('11 interpolation implementation and numeric criteria frozen',flush=True)
+
+
+def load(model=False):
+    p=read(RUN/'protocol.json');pid=read(RUN/'manifest.json')['protocol_id'];assert frozen.digest(p)==pid
+    for path,digest in p['snapshots'].items():assert frozen.sha(ROOT/path)==digest,path
+    if model:
+        previous.load(True)
+        for path,digest in p['protected'].items():assert frozen.sha(ROOT/path)==digest,path
+    return p,pid
+
+
+def selection_path():
+    revised = RUN/'acceptance/selection.json'
+    return revised if revised.exists() else RUN/'selection.json'
+
+
+def accepted_selection():
+    p,pid=load()
+    selection=read(selection_path())
+    if selection_path() != RUN/'selection.json':
+        amendment=read(RUN/'acceptance/criteria.json')
+        assert amendment['protocol_id']==pid
+        assert amendment['original_selection_sha256']==frozen.sha(RUN/'selection.json')
+        assert selection['amendment_sha256']==frozen.sha(RUN/'acceptance/criteria.json')
+        limits=amendment['limits']
+        assert {k:v for k,v in limits.items() if k!='maximum'}=={k:v for k,v in p['limits'].items() if k!='maximum'}
+        for candidate,original in zip(selection['candidates'],read(RUN/'selection.json')['candidates']):
+            assert {k:v for k,v in candidate.items() if k!='passed'}=={k:v for k,v in original.items() if k!='passed'}
+            passed=not(candidate['outside'] or candidate['tail']) and all(candidate[k]<=limits[v] for k,v in [('max_abs','maximum'),('mean_abs','mean'),('row_l1','row_l1'),('row_sum','row_sum')])
+            assert candidate['passed']==passed
+        assert selection['bits']==next((c['bits'] for c in selection['candidates'] if c['passed']),None)
+        assert selection['passed']==(selection['bits'] is not None)
+    return selection
+
+
+def accept():
+    p,pid=load(True)
+    assert not list((RUN/'answers').glob('*.json')), 'Freeze the amendment before generating answers'
+    original=read(RUN/'selection.json')
+    limits=dict(p['limits'],maximum=1.5e-6)
+    amendment=dict(protocol_id=pid,date='2026-10-28',
+        authorization='User accepted the measured 1.3113021850585938e-6 error and requested a modestly relaxed threshold.',
+        timing='After inspecting numerical results, before generating or reviewing this configuration quality answers.',
+        original_limits=p['limits'],limits=limits,
+        original_selection_sha256=frozen.sha(RUN/'selection.json'),
+        unchanged='Model, kernels, tables, score reference, numerical records, all other numerical criteria and quality rubric.',
+        criteria_sha256=frozen.sha(ENGINE/'scripts/runq_softmax_integer.py'))
+    immutable(RUN/'acceptance/criteria.json',amendment)
+    selection=copy.deepcopy(original)
+    for candidate in selection['candidates']:
+        candidate['passed']=not(candidate['outside'] or candidate['tail']) and all(candidate[k]<=limits[v] for k,v in [('max_abs','maximum'),('mean_abs','mean'),('row_l1','row_l1'),('row_sum','row_sum')])
+    selection['bits']=next((c['bits'] for c in selection['candidates'] if c['passed']),None)
+    selection['passed']=selection['bits'] is not None
+    selection['amendment_sha256']=frozen.sha(RUN/'acceptance/criteria.json')
+    immutable(RUN/'acceptance/selection.json',selection)
+    assert accepted_selection()==selection
+    print('Revised 1.5e-6 maximum criterion frozen before quality; selected interpolated grid '+str(selection['bits']),flush=True)
+
+
+def environment(bits=0,output=None):
+    env=previous.environment(24)
+    for k in list(env):
+        if k.startswith('RUNQ_SOFTMAX_INTEGER_'):del env[k]
+    env['RUNQ_SOFTMAX_INTEGER_BITS']=str(bits)
+    if bits:env['RUNQ_SOFTMAX_INTEGER_TABLE']=str(RUN/f'parameters/g{bits}.bin')
+    if output:env['RUNQ_SOFTMAX_INTEGER_OUTPUT']=str(output)
+    return env
+
+
+def command(p,kind):
+    return [str(RUN/'snapshot'/kind),*previous.command(p,kind)[1:]]
+
+
+def observe(prompt,bits,folder):
+    p,pid=load();path=RUN/folder/(prompt['id']+'.json')
+    if path.exists():
+        r=read(path);assert r['protocol_id']==pid and r['bits']==bits;return r
+    path.parent.mkdir(parents=True,exist_ok=True)
+    files={key:path.with_suffix('.'+key+'.tmp.json') for key in ('softmax','attention','qk','kv','rms','bridge','encoder')}
+    env=environment(bits,files['softmax'])
+    for key,var in [('attention','RUNQ_ATTENTION_INTEGER_OUTPUT'),('qk','RUNQ_QK_OUTPUT'),('kv','RUNQ_KV_RECALIBRATION_OUTPUT'),('rms','RUNQ_RMS_SEQUENCE_OUTPUT'),('bridge','RUNQ_BLOCK2_SEQUENCE_OUTPUT'),('encoder','RUNQ_FIXED_ENCODER_OUTPUT')]:env[var]=str(files[key])
+    argv=command(p,'observed')+['-m','kvprofile','-n','4096','-i',prompt['text']]
+    start=time.monotonic();result=subprocess.run(argv,env=env,input=b'',capture_output=True,timeout=1800,check=True)
+    control=subprocess.run([str(RUN/'snapshot/numeric'),*argv[1:]],env=environment(bits),input=b'',capture_output=True,timeout=1800,check=True)
+    assert result.stdout==control.stdout,'Softmax observation changed logits'
+    fields=dict(x.split('=') for x in result.stdout.decode().strip().split()[1:]);assert fields['tokens']==fields['processed']
+    r=dict(protocol_id=pid,bits=bits,prompt_id=prompt['id'],argv=argv,tokens=int(fields['tokens']),logits_hash=fields['logits_hash'],observer_equal=True,elapsed_seconds=round(time.monotonic()-start,3),**{k:read(f) for k,f in files.items()})
+    n=r['tokens'];assert all(x['rows']==n and x['count']==n*(n+1)//2 for x in r['softmax']['rows'])
+    save(path,r)
+    for f in files.values():f.unlink()
+    print(f'11 {folder} {prompt["id"]}: {n} tokens, {r["elapsed_seconds"]}s',flush=True)
+    return r
+
+
+def aggregate(records):
+    inherited=previous.aggregate(records)
+    result=dict(tokens=sum(r['tokens'] for r in records),observer_equal=all(r['observer_equal'] for r in records),
+        inherited_ranges=dict(previous=inherited['inherited_violations'],q_score=sum(x['outside'] for x in inherited['rows']+inherited['q_rows']),cache_mismatches=inherited['cache_mismatches']),
+        rows=[],examples=[dict(e,prompt_id=records[0]['prompt_id']) for e in records[0]['softmax']['examples']])
+    sums=('rows','count','tail','exp_zero','outside','error_sum')
+    for i in range(672):
+        parts=[r['softmax']['rows'][i] for r in records]
+        winner=max(range(len(parts)),key=lambda j:parts[j]['error_max']);row=copy.deepcopy(parts[winner])
+        row['maximum']['prompt_id']=records[winner]['prompt_id']
+        for k in sums:row[k]=sum(x[k] for x in parts)
+        for k in row:
+            if k.endswith('_max') or k=='row_sum_error_max':row[k]=max(x[k] for x in parts)
+        row['sum_min']=min(x['sum_min'] for x in parts)
+        for k in ('error_bins','shift_bins'):row[k]=[sum(x[k][j] for x in parts) for j in range(len(parts[0][k]))]
+        row['mean_abs']=row['error_sum']/row['count'];result['rows'].append(row)
+    rows=result['rows'];result.update(count=sum(r['count'] for r in rows),row_count=sum(r['rows'] for r in rows),
+        tail=sum(r['tail'] for r in rows),exp_zero=sum(r['exp_zero'] for r in rows),
+        outside=sum(r['outside'] for r in rows)+sum(result['inherited_ranges'].values()),
+        max_abs=max(r['error_max'] for r in rows),mean_abs=sum(r['error_sum'] for r in rows)/sum(r['count'] for r in rows),
+        row_l1=max(r['row_l1_max'] for r in rows),row_sum=max(r['row_sum_error_max'] for r in rows),gap_max=max(r['gap_max'] for r in rows))
+    return result
+
+
+def calibrate():
+    p,pid=load(True);records=[observe(t,0,'calibration') for t in p['calibration_prompts']]
+    summary=aggregate(records);immutable(RUN/'calibration/summary.json',summary)
+    bound=max(1,math.ceil(summary['gap_max']*1.25));tables={}
+    reciprocal=[math.floor(2**31/(1+(j+0.5)/1024)+0.5) for j in range(1024)]
+    assert bound*2**max(CANDIDATES)<4000000
+    for bits in CANDIDATES:
+        entries=bound*2**bits+1
+        exp=[math.floor(math.exp(-i/2**bits)*2**30+0.5) for i in range(entries)]
+        raw=struct.pack('<II',bits,entries)+struct.pack('<'+'I'*(entries+1024),*(exp+reciprocal))
+        path=RUN/f'parameters/g{bits}.bin';path.parent.mkdir(exist_ok=True)
+        if path.exists():assert path.read_bytes()==raw
+        else:path.write_bytes(raw)
+        tables[str(bits)]=dict(grid_bits=bits,step=2**-bits,bound=bound,entries=entries,exp_fraction=30,weight_fraction=30,
+            reciprocal_fraction=31,reciprocal_entries=1024,bytes=len(raw)-8,path=relative(path),sha256=frozen.sha(path))
+    immutable(RUN/'parameters/formats.json',dict(protocol_id=pid,calibration_sha256=frozen.sha(RUN/'calibration/summary.json'),observed_gap=summary['gap_max'],bound=bound,tables=tables,
+        inherited_score_formats=read(previous.RUN/'parameters/formats.json')['tables']['24']['rows']))
+    print(f'11 calibrated negative input range [-{bound},0]',flush=True)
+
+
+def bypass():
+    p,pid=load(True);records=[]
+    for t in p['numeric_prompts']:
+        r=observe(t,0,'bypass');old=read(previous.RUN/'numeric/b24'/(t['id']+'.json'))
+        assert r['tokens']==old['tokens'] and r['logits_hash']==old['logits_hash']
+        records.append(dict(prompt_id=t['id'],tokens=r['tokens'],logits_hash=r['logits_hash']))
+    immutable(RUN/'bypass.json',dict(protocol_id=pid,all_equal=True,records=records))
+    print('11 disabled matches saved 10 logits on all 12 texts',flush=True)
+
+
+def numeric():
+    p,pid=load(True);formats=read(RUN/'parameters/formats.json');candidates=[]
+    for bits in CANDIDATES:
+        records=[observe(t,bits,f'numeric/g{bits}') for t in p['numeric_prompts']]
+        s=aggregate(records);immutable(RUN/f'numeric/g{bits}/summary.json',s)
+        passed=not(s['outside'] or s['tail']) and all(s[k]<=p['limits'][v] for k,v in [('max_abs','maximum'),('mean_abs','mean'),('row_l1','row_l1'),('row_sum','row_sum')])
+        c=dict(bits=bits,passed=passed,**{k:s[k] for k in ('outside','tail','exp_zero','max_abs','mean_abs','row_l1','row_sum','count','row_count')},summary_sha256=frozen.sha(RUN/f'numeric/g{bits}/summary.json'))
+        candidates.append(c);print(c,flush=True)
+    selected=next((c['bits'] for c in candidates if c['passed']),None)
+    immutable(RUN/'selection.json',dict(protocol_id=pid,bits=selected,passed=selected is not None,candidates=candidates,formats_sha256=frozen.sha(RUN/'parameters/formats.json')))
+
+
+def quality():
+    p,pid=load(True);selection=accepted_selection();assert selection['passed'];bits=selection['bits'];s=p['generation_settings']
+    for i,t in enumerate(p['quality_prompts'],1):
+        path=RUN/'answers'/(t['id']+'.json');argv=command(p,'runq')+['-m','chat','-n',str(s['steps']),'-t',str(s['temperature']),'-p',str(s['top_p']),'-s',str(s['seed']),'-y',s['system_prompt'],'-i',t['en']]
+        if path.exists():r=read(path);assert r['protocol_id']==pid and r['argv']==argv and r['bits']==bits and r.get('selection_sha256')==frozen.sha(selection_path())
+        else:
+            start=time.monotonic();out=subprocess.run(argv,env=environment(bits),input='\n',text=True,errors='replace',capture_output=True,timeout=900)
+            response=frozen.clean_response(out.stdout,t['en'])
+            r=dict(protocol_id=pid,configuration='softmax_integer',bits=bits,case_id=t['id'],prompt=t['en'],argv=argv,returncode=out.returncode,stdout=out.stdout,stderr=out.stderr,response=response,answer_id=frozen.answer_id(t['en'],response,out.returncode),elapsed_seconds=round(time.monotonic()-start,3),formats_sha256=selection['formats_sha256'],selection_sha256=frozen.sha(selection_path()))
+            save(path,r)
+        assert r['returncode']==0 and r['response'];print(f'11 QUALITY {i}/20 {t["id"]}',flush=True)
+
+
+def validate():
+    p,pid=load(True);assert read(RUN/'bypass.json')['all_equal'];formats=read(RUN/'parameters/formats.json');selection=read(RUN/'selection.json')
+    assert formats['calibration_sha256']==frozen.sha(RUN/'calibration/summary.json')
+    assert selection['protocol_id']==pid and selection['formats_sha256']==frozen.sha(RUN/'parameters/formats.json')
+    for c in selection['candidates']:
+        bits=c['bits'];assert frozen.sha(ROOT/formats['tables'][str(bits)]['path'])==formats['tables'][str(bits)]['sha256']
+        records=[read(RUN/f'numeric/g{bits}'/(t['id']+'.json')) for t in p['numeric_prompts']]
+        assert all(r['observer_equal'] and r['protocol_id']==pid for r in records)
+        assert aggregate(records)==read(RUN/f'numeric/g{bits}/summary.json')
+        assert frozen.sha(RUN/f'numeric/g{bits}/summary.json')==c['summary_sha256']
+    selection=accepted_selection()
+    if selection['passed']:
+        for t in p['quality_prompts']:
+            a=read(RUN/'answers'/(t['id']+'.json'));assert a['protocol_id']==pid and a['bits']==selection['bits']
+            assert a['answer_id']==frozen.answer_id(a['prompt'],a['response'],a['returncode'])
+            assert a['selection_sha256']==frozen.sha(selection_path())
+    print('11 numerical evidence and saved answers verified; earlier evidence unchanged',flush=True)
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser();parser.add_argument('action',choices=('prepare','calibrate','bypass','numeric','accept','quality','validate','run'))
+    action=parser.parse_args().action
+    if action=='run':
+        prepare();calibrate();bypass();numeric()
+        if read(RUN/'selection.json')['passed']:quality()
+        validate()
+    else:globals()[action]()

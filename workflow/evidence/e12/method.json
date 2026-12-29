@@ -1,0 +1,6 @@
+{
+  "thresholds": {
+    "maximum": 0.0001,
+    "mean": 1e-05
+  }
+}

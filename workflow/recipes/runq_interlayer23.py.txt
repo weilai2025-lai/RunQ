@@ -1,0 +1,133 @@
+"""Experiment23: retain the selected Experiment22 integer layer output."""
+import hashlib
+import os
+import shutil
+import subprocess
+import sys
+import time
+from runq_residual22 import ROOT, ENGINE, MODES, OBS, read, save, sha, once, compact
+from runq_residual22 import summary as residual_summary
+
+OUT=ROOT/'output/runq_interlayer23_20261108'
+PR=ROOT/'output/runq_residual22_20261108'
+
+def prepare():
+    if (OUT/'protocol.json').exists():return
+    parent=read(PR/'protocol.json');runtime=read(PR/'audit/runtime.json');inputs={}
+    for path,expected in parent['inputs'].items():
+        assert sha(ROOT/path)==expected,path
+        inputs[path]=expected
+    for m in MODES:
+        src=PR/'snapshot'/m;target=OUT/'snapshot'/m;target.mkdir(parents=True,exist_ok=True);build=read(src/'build.json')
+        for h in src.glob('*.h'):
+            assert sha(h)==build['files'][h.name],h
+            shutil.copy2(h,target/h.name)
+        for name in ('interlayer23.h','interlayer23_path.h'):shutil.copy2(ENGINE/'src'/name,target/name)
+        h=target/'residual22.h';s=h.read_text()
+        s=once(s,'int64_t a=l?llround(ldexp((double)x[j],f)):', 'int64_t a=l?(i23_mode?i23_skip_read(l,j):llround(ldexp((double)x[j],f))):')
+        s=once(s,'double xv=l?(double)x[j]:ldexp((double)a,-f);','double xv=l&&!i23_mode?(double)x[j]:ldexp((double)a,-f);')
+        s=once(s,'return ldexpf((float)code,-s->f);','return i23_leave(code,s->f,l,pos,index);');h.write_text(s)
+        commands={}
+        for name in ('source','observed'):
+            p=src/(name+'.c');assert sha(p)==build['files'][p.name]
+            s=p.read_text();marker='static void rmsnorm_computeq_rtl('
+            s=once(s,marker,'#include "interlayer23.h"\nstatic double i23_h_value(int j,int layer);\n'+marker)
+            s=once(s,'#include "residual22.h"','#include "residual22.h"\n#include "interlayer23_path.h"\nstatic double i23_h_value(int j,int layer){return ldexp((double)r22_h[j],-res15_f[layer]);}')
+            expected=4 if name=='observed' else 2
+            old='int64_t input_code = h17_active ?';assert s.count(old)==expected
+            s=s.replace(old,'int64_t input_code = i23_active ? i23_rms[j] : h17_active ?')
+            old='float x_scaled = h17_active ?';assert s.count(old)==expected
+            s=s.replace(old,'double x_scaled = i23_active ? ldexp((double)i23_next[j],-i23_rows[layer].fs) : h17_active ?')
+            if name=='observed':
+                s=s.replace('ldexpf((float)h17_read(x+j),-res15_f[layer])','i23_h_value(j,layer)')
+            s=once(s,'    // attention rmsnorm\n','    i23_enter(x,l,pos,dim);\n    // attention rmsnorm\n')
+            s=once(s,'    emb_active=0;','    emb_active=0;i23_active=0;')
+            (target/p.name).write_text(s)
+            cmd=build['commands'][name].copy();k=cmd.index('-o');cmd[k-1:k+2]=[str(target/p.name),'-o',str(target/name)]
+            subprocess.run(cmd,check=True);commands[name]=cmd
+        save(target/'build.json',dict(parent_build=sha(src/'build.json'),commands=commands,files={p.name:sha(p) for p in target.iterdir() if p.name!='build.json'}))
+        assert read(PR/'parameters'/m/'selected.json')['bits']==40
+        runtime['environment'][m].update(RUNQ_R22_BITS='40',RUNQ_R22_MASK='3')
+        for p in (src/'build.json',PR/'review'/m/'summary.json',PR/'parameters'/m/'selected.json',PR/'parameters'/m/'formats.json'):
+            inputs[str(p.relative_to(ROOT))]=sha(p)
+        for row in read(PR/'review'/m/'summary.json')['cases']:
+            p=PR/'answers'/m/(row['id']+'.json');inputs[str(p.relative_to(ROOT))]=sha(p)
+    save(OUT/'audit/runtime.json',runtime)
+    save(OUT/'protocol.json',dict(inputs=inputs,parent_protocol=sha(PR/'protocol.json'),calibration=parent['calibration'],validation=parent['validation'],quality=parent['quality'],generation=parent['generation'],rubric=parent['rubric'],
+      scope='27 inter-layer boundaries: Layer0->1 through Layer26->27. Preserve signed40 second-residual code and fractional count; independently align to next Attention RMSNorm signed16 and next first-residual signed40. Layer0 embedding, all operator formats and final Layer27-to-final-RMSNorm FP32 interface remain unchanged.',
+      selection='Single controlled candidate, no parameter search: retain Experiment22 40-bit formats with inherited calibration margin1.25 and verify range headroom on current calibration. New signed40 handoff clips, skip-read mismatches and residual operand/output clips must be zero on numerical validation. Existing RMSNorm16 receiver and other upstream failures are measured separately; no whole-model range acceptance.',
+      rounding='Nearest integer with ties away from zero, signed bounds checked after alignment, saturation with counted events. Both consumers read the same source, never RMSNorm16->residual. Fractional grids are static per layer; no dynamic scale.',
+      references='Same-source local: integer code aligned directly versus the same source converted to FP32 then encoded, reproducing Experiment22. Independently propagated comparison: 16 fixed indices (0,192,...,2880) per layer/token versus the matching Experiment22 path. Sample maxima are not whole-vector maxima.',
+      instrumentation='Mode0 executes the original path for parity; mode1 poisons unused float x slots with NaN until final layer. Actual RMSNorm and skip consumers use integer buffers. Observed and unobserved first-answer parity is required. The prior observer read the obsolete h17 buffer for FFN input profiling; this experiment reads actual wide h. Historical profiles are not rewritten and that corrected observation is not a changed operator.',
+      limits='Known receiver and other inherited saturation stays visible. Numerical texts are teacher-forced with no generated answers. Quality counters cover all256 total steps; scoring covers the first assistant answer. No4096-token claim. Old artifacts and accepted-baseline pointer are unchanged.',
+      output_budget='Compact counters,16 fixed indices and 1 worked element per layer. Experiment evidence below150MiB; publication with checkout/archive below1GiB total. No model copy.'))
+
+def execute(m,stage,p,mode=1,answer=False,observed=True,sample=False):
+    dest=OUT/stage/m/(p['id']+'.json');dest.parent.mkdir(parents=True,exist_ok=True)
+    if dest.exists():
+        r=read(dest);assert r['meta']['protocol']==sha(OUT/'protocol.json') and r['meta']['mode']==mode
+        return r
+    base=PR/('answers' if answer else 'validation40')/m/('existing_chat_compare_01.json' if answer else 'val_short_umbrella.json')
+    binary='observed' if observed else 'source';cmd=read(base)['meta']['argv'].copy()
+    cmd[0]=str(OUT/'snapshot'/m/binary);cmd[cmd.index('-i')+1]=p['en'] if answer else p['text']
+    ev=os.environ|read(OUT/'audit/runtime.json')['environment'][m]
+    ev.update(RUNQ_I23_MODE=str(mode),RUNQ_I23_OUTPUT=str(dest.with_suffix('.probe')),RUNQ_R22_OUTPUT=str(dest.with_suffix('.residual.probe')))
+    if sample:ev['RUNQ_I23_SAMPLE']=str(dest.with_suffix('.sample'))
+    probes={};w2=dest.with_suffix('.w2.probe')
+    if observed:
+        for k,v in OBS.items():probes[k]=dest.with_suffix('.'+k+'.probe');ev['RUNQ_'+v]=str(probes[k])
+        for k,v in [('silu19','RUNQ_S19_OUTPUT'),('ffn18','RUNQ_F18_OUTPUT')]:probes[k]=dest.with_suffix('.'+k+'.probe');ev[v]=str(probes[k])
+        if m=='static':probes['wo_input']=dest.with_suffix('.wo_input.probe');ev['RUNQ_WO_STATIC_OUTPUT']=str(probes['wo_input'])
+        ev['RUNQ_W20_OUTPUT']=str(w2)
+    started=time.monotonic();r=subprocess.run(cmd,input='\n' if answer else '',env=ev,capture_output=True,text=True,errors='replace',timeout=1800)
+    assert r.returncode==0,(m,stage,p['id'],r.stderr)
+    record=dict(id=p['id'],returncode=0,stdout=r.stdout,stderr=r.stderr,elapsed=time.monotonic()-started,measurement=read(dest.with_suffix('.probe')),residual=read(dest.with_suffix('.residual.probe')),meta=dict(argv=cmd,binary=sha(cmd[0]),protocol=sha(OUT/'protocol.json'),mode=mode,runtime=sha(OUT/'audit/runtime.json')))
+    for suffix in ('.probe','.residual.probe'):dest.with_suffix(suffix).unlink()
+    if sample:record['meta']['sample_sha256']=sha(dest.with_suffix('.sample'))
+    if answer:
+        text=r.stdout.strip();prompt=p['en']
+        if prompt in text:text=text.split(prompt,1)[-1].strip()
+        if text.startswith('Assistant:'):text=text[len('Assistant:'):].strip()
+        for marker in ['\nUser:','\nQuestion:','<|eot_id|>','<|end_of_text|>']:text=text.split(marker,1)[0].strip()
+        assert text;record.update(response=text,answer_id=hashlib.sha256((prompt+'\0'+text+'\0'+'0').encode()).hexdigest())
+    if probes:
+        values={k:read(v) for k,v in probes.items()};record['ranges']=compact(values,read(w2))
+        for v in list(probes.values())+[w2]:v.unlink()
+    save(dest,record);print(m,stage,p['id'],round(record['elapsed'],1),flush=True);return record
+
+def summary(records):
+    rows=[]
+    for i in range(27):
+        rr=[r['measurement']['rows'][i] for r in records];r=rr[0];n=sum(x['n'] for x in rr)
+        out={k:r[k] for k in ('layer','source_layer','fs','fr','fx')};out['n']=n
+        for k in ('rms_clips','skip_clips','rms_different','skip_different','checks','mismatch'):out[k]=sum(x[k] for x in rr)
+        for k in ('float_max','rms_error_max','skip_error_max','high'):out[k]=max(x[k] for x in rr)
+        out['low']=min(x['low'] for x in rr)
+        for k in ('rms','skip'):out[k+'_error_mean']=sum(x[k+'_error_sum'] for x in rr)/n
+        rows.append(out)
+    residual=residual_summary([dict(measurement=r['residual']) for r in records])
+    return dict(rows=rows,residual=residual,passed=all(r['skip_clips']==0 and r['mismatch']==0 and r['checks']==r['n'] for r in rows) and residual['passed'])
+
+def branch(m):
+    p=read(OUT/'protocol.json');case=p['quality'][0]
+    r=execute(m,'reproduction',case,0,True,False)
+    assert r['answer_id']==read(PR/'answers'/m/(case['id']+'.json'))['answer_id']
+    cal=summary([execute(m,'calibration',c) for c in p['calibration']]);save(OUT/'summary'/m/'calibration.json',cal)
+    for stage,mode in [('reference',0),('validation',1)]:
+        ss=summary([execute(m,stage,c,mode,sample=True) for c in p['validation']]);save(OUT/'summary'/m/(stage+'.json'),ss)
+    ss=read(OUT/'summary'/m/'validation.json')
+    assert cal['passed'] and ss['passed'],('New handoff range/integrity gate failed',m)
+    guarded=all(max(abs(r['low']),abs(r['high']))*1.25<=(2**39-1)/2**r['fx'] for r in cal['rows'])
+    assert guarded
+    save(OUT/'parameters'/m/'selected.json',dict(mode=1,bits=40,margin=1.25,guarded=guarded,formats=[{k:r[k] for k in ('layer','source_layer','fs','fr','fx')} for r in cal['rows']],reason=p['selection']))
+    print(m,'NUMERICAL COMPLETE',flush=True)
+    check=execute(m,'candidate_reproduction',case,1,True,False)
+    for c in p['quality']:
+        r=execute(m,'answers',c,1,True)
+        if c['id']==case['id']:assert check['answer_id']==r['answer_id'],('observer changed answer',m)
+    print(m,'COMPLETE',flush=True)
+
+if __name__=='__main__':
+    prepare()
+    if len(sys.argv)>1 and sys.argv[1]=='run':
+        for m in sys.argv[2:] or MODES:branch(m)

@@ -1,0 +1,325 @@
+#!/usr/bin/env python3
+"""10: post-RoPE Q times retained int8 K, integer dot and fixed-point scaling."""
+import argparse
+import copy
+import csv
+import math
+import shutil
+import struct
+import subprocess
+import time
+
+import runq_rope_integer as previous
+
+ROOT, ENGINE = previous.ROOT, previous.ENGINE
+RUN = ENGINE / 'runs/attention_integer_20261026'
+DEST = ROOT / 'docs_studies/runq_attention_integer_20261026'
+read, save, relative, frozen = previous.read, previous.save, previous.relative, previous.frozen
+CANDIDATES = (16, 24, 32)
+
+
+def instrument(source):
+    marker = '#include "rope_integer.h"'
+    assert source.count(marker) == 1
+    source = source.replace(marker, '#include "attention_integer.h"\n' + marker)
+    marker = '  rope_prepare();'
+    assert source.count(marker) == 1
+    source = source.replace(marker, marker + '\n  attention_prepare(transformer.config.n_layers, transformer.config.seq_len, transformer.config.dim * transformer.config.n_kv_heads / transformer.config.n_heads);')
+    marker = '            kv_fakeq_value(s->k[i], k_scale, KV_FAKEQ.qmax);'
+    assert source.count(marker) == 1
+    source = source.replace(marker, marker + '\n        attention_store_k(l, pos, i, s->k[i], k_scale, KV_FAKEQ.qmax, key_cache_row[i]);')
+    start = source.index('        float score = 0.0f;')
+    end = source.index('        // save the score to the attention buffer', start)
+    block = source[start:end]
+    block = block.replace('        float score = 0.0f;', '        float score = 0.0f;\n        if (!attention_bits || attention_observe) {')
+    source = source[:start] + block + ('        }\n        if (attention_bits || attention_observe)\n'
+        '          score = attention_integer_score(q, k, l, h, pos, t, score);\n') + source[end:]
+    return source
+
+
+def prepare():
+    if (RUN / 'manifest.json').exists():
+        load(True)
+        return
+    previous.validate()
+    parent, parent_id = previous.load(True)
+    assert read(previous.RUN / 'selection.json')['bits'] == 32
+    snapshot = RUN / 'snapshot'
+    snapshot.mkdir(parents=True, exist_ok=True)
+    for file in (previous.RUN / 'snapshot').iterdir():
+        if file.suffix == '.h' or file.name in ('criteria.json', 'rubric.md'):
+            shutil.copy2(file, snapshot / file.name)
+    shutil.copy2(ENGINE / 'src/attention_integer.h', snapshot / 'attention_integer.h')
+    header = (snapshot / 'rope_integer.h').read_text()
+    marker = '      float out0 = ldexpf((float)r.even, -shift), out1 = ldexpf((float)r.odd, -shift);'
+    assert header.count(marker) == 1
+    header = header.replace(marker, marker + '\n      if (!p) {\n        attention_capture_q(layer, i, r.even, shift, out0);\n        attention_capture_q(layer, i+1, r.odd, shift, out1);\n      }')
+    (snapshot / 'rope_integer.h').write_text(header)
+    builds = []
+    for i, kind in enumerate(('source', 'observed', 'numeric')):
+        target = snapshot / (kind + '.c')
+        target.write_text(instrument((previous.RUN / 'snapshot' / (kind + '.c')).read_text()))
+        command = list(parent['builds'][i])
+        command[command.index(str(previous.RUN / 'snapshot' / (kind + '.c')))] = str(target)
+        command[command.index('-o') + 1] = str(snapshot / ('runq' if i == 0 else kind))
+        previous.compile_checked(command, snapshot / (kind + '_build.log'))
+        builds.append(command)
+    shutil.copy2(__file__, snapshot / 'runner.py')
+    protected_files = [previous.RUN / 'manifest.json', previous.RUN / 'protocol.json',
+                       previous.RUN / 'selection.json', ENGINE / 'active_implementation_baseline.json']
+    protected_files += list((previous.RUN / 'answers').glob('*.json'))
+    protected_files += list((previous.RUN / 'review').glob('*.json'))
+    protocol = dict(schema=1, adjacent_protocol_id=parent_id, adjacent_run=relative(previous.RUN),
+        adjacent_review=relative(previous.RUN / 'review/summary.json'),
+        model_inputs=parent['model_inputs'], libraries=parent['libraries'],
+        inherited_parameters=parent['inherited_parameters'], inherited_qk=parent['inherited_qk'],
+        inherited_rope=dict(bits=32, path=relative(previous.RUN / 'parameters/coefficients_b32.bin'),
+                            sha256=frozen.sha(previous.RUN / 'parameters/coefficients_b32.bin')),
+        generation_settings=parent['generation_settings'], quality_prompts=parent['quality_prompts'],
+        calibration_prompts=parent['calibration_prompts'], numeric_prompts=parent['numeric_prompts'],
+        candidates=list(CANDIDATES), score_bits=32, factor_bits=32, factor_fraction=32,
+        guard_numerator=5, guard_denominator=4,
+        format_rule='Calibrate the unchanged 09 path. Per layer choose the largest Q F in [0,B-1] and score F in [0,31] whose positive limit covers 1.25 times the measured max absolute value. Retain all 28 existing K scales. Encode factor = binary32(K scale) * binary32(1/sqrt(128)) in unsigned U0.32 offline.',
+        operator_rule='Capture raw RoPE Q integer results before FP32 conversion; round/narrow Q once; multiply Q codes by the exact retained signed8 K codes; sum all 128 products without narrowing; multiply by unsigned32 factor in signed (B+47)-bit range using __int128; round to signed32 score; convert only the score to FP32 for unchanged softmax.',
+        rounding='Nearest integer, exact half ties away from zero; count every Q and score saturation. Product and every dot prefix retain full precision. Existing K quantization and float cache reconstruction are unchanged; a side buffer retains exactly those int8 codes for scoring.',
+        selection_rule='Test Q widths 16,24,32 in order. Select the smallest with zero Q/score/cache-code or inherited range violations, local score max absolute error <=0.001 and mean absolute error <=0.0001 on 12 validation texts. These predeclared engineering tolerances do not guarantee answer quality. Freeze before a single 20-question answer set; no quality-driven retuning.',
+        score_max_error_limit=0.001, score_mean_error_limit=0.0001,
+        numeric_scope='All 28 layers, 24 Q heads, every current prompt position and every causal K position 0..pos. Local reference uses the same candidate RoPE Q and quantized K in the original FP32 dot/scaling order. Each candidate propagates its own states. This is not independent-model trajectory error.',
+        unchanged='K/V cache scales and encoding, V projection, softmax, weighted V sum, Wo, residuals, RMSNorm, FFN and generation settings.',
+        quality_rule=parent['quality_rule'], data_limit='Reused calibration and validation texts are disjoint from each other; known 20 quality questions. Context allocation is capped at 4096, not a 4096-token quality claim.',
+        builds=builds, snapshots={relative(f): frozen.sha(f) for f in snapshot.iterdir() if f.is_file()},
+        protected={relative(f): frozen.sha(f) for f in protected_files}, output_estimate_bytes=180_000_000,
+        adoption='not promoted')
+    save(RUN / 'protocol.json', protocol)
+    save(RUN / 'manifest.json', dict(protocol_id=frozen.digest(protocol), adoption='not promoted'))
+    print('10 protocol, implementation and selection rules frozen', flush=True)
+
+
+def load(model=False):
+    p = read(RUN / 'protocol.json'); pid = read(RUN / 'manifest.json')['protocol_id']
+    assert frozen.digest(p) == pid
+    for path, digest in p['snapshots'].items():
+        assert frozen.sha(ROOT / path) == digest, path
+    if model:
+        previous.load(True)
+        for path, digest in p['protected'].items(): assert frozen.sha(ROOT / path) == digest, path
+    return p, pid
+
+
+def environment(bits=0, output=None):
+    env = previous.environment(32)
+    for key in list(env):
+        if key.startswith('RUNQ_ATTENTION_INTEGER_'): del env[key]
+    env['RUNQ_ATTENTION_INTEGER_BITS'] = str(bits)
+    if bits: env['RUNQ_ATTENTION_INTEGER_TABLE'] = str(RUN / f'parameters/b{bits}.csv')
+    if output: env['RUNQ_ATTENTION_INTEGER_OUTPUT'] = str(output)
+    return env
+
+
+def command(p, kind):
+    return [str(RUN / 'snapshot' / kind), *previous.command(p, kind)[1:]]
+
+
+def observe(prompt, bits, folder):
+    p, pid = load(); path = RUN / folder / (prompt['id'] + '.json')
+    if path.exists():
+        record = read(path)
+        assert record['protocol_id'] == pid and record['bits'] == bits
+        return record
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_suffix('.attention.tmp.json')
+    outputs = {key: path.with_suffix('.' + key + '.tmp.json') for key in ('qk', 'kv', 'rms', 'bridge', 'encoder')}
+    env = environment(bits, temp)
+    for key, variable in [('qk','RUNQ_QK_OUTPUT'),('kv','RUNQ_KV_RECALIBRATION_OUTPUT'),
+        ('rms','RUNQ_RMS_SEQUENCE_OUTPUT'),('bridge','RUNQ_BLOCK2_SEQUENCE_OUTPUT'),('encoder','RUNQ_FIXED_ENCODER_OUTPUT')]:
+        env[variable] = str(outputs[key])
+    argv = command(p, 'observed') + ['-m','kvprofile','-n','4096','-i',prompt['text']]
+    start = time.monotonic()
+    result = subprocess.run(argv, env=env, input=b'', capture_output=True, timeout=1800, check=True)
+    control = subprocess.run([str(RUN / 'snapshot/numeric'), *argv[1:]], env=environment(bits),
+                             input=b'', capture_output=True, timeout=1800, check=True)
+    assert result.stdout == control.stdout, 'Attention observation changed logits'
+    fields = dict(item.split('=') for item in result.stdout.decode().strip().split()[1:])
+    assert fields['tokens'] == fields['processed']
+    record = dict(protocol_id=pid, bits=bits, prompt_id=prompt['id'], argv=argv, tokens=int(fields['tokens']),
+        logits_hash=fields['logits_hash'], observer_equal=True, elapsed_seconds=round(time.monotonic()-start,3),
+        attention=read(temp), **{key: read(file) for key, file in outputs.items()})
+    n = record['tokens']; trace = record['attention']
+    assert trace['cache_checks'] == n * 28 * 1024 and not trace['cache_mismatches']
+    assert all(row['count'] == n * 3072 for row in trace['q_rows'])
+    assert all(row['count'] == n * (n + 1) // 2 for row in trace['rows'])
+    save(path, record)
+    for file in [temp, *outputs.values()]: file.unlink()
+    print(f'10 {folder} {prompt["id"]}: {n} tokens, {record["elapsed_seconds"]}s', flush=True)
+    return record
+
+
+def combine_error(parts):
+    result = copy.deepcopy(max(parts, key=lambda x: x['max_abs']))
+    for key in ('count','zero','sum_abs','sum_squares'):
+        result[key] = sum(x[key] for x in parts)
+    result['bins'] = [sum(x['bins'][i] for x in parts) for i in range(len(result['bins']))]
+    result['mean_abs'] = result['sum_abs'] / result['count'] if result['count'] else 0
+    result['rmse'] = math.sqrt(result['sum_squares'] / result['count']) if result['count'] else 0
+    return result
+
+
+def aggregate(records):
+    inherited = previous.previous.aggregate(records)
+    result = dict(tokens=sum(r['tokens'] for r in records), observer_equal=all(r['observer_equal'] for r in records),
+        inherited=inherited, cache_checks=sum(r['attention']['cache_checks'] for r in records),
+        cache_mismatches=sum(r['attention']['cache_mismatches'] for r in records))
+    for field in ('q_rows','rows'):
+        rows = []
+        for index in range(len(records[0]['attention'][field])):
+            parts = [r['attention'][field][index] for r in records]
+            row = copy.deepcopy(parts[0])
+            for key in ('count','outside'): row[key] = sum(x[key] for x in parts)
+            for key in row:
+                if key.endswith('_min'): row[key] = min(x[key] for x in parts)
+                if key.endswith('_max'): row[key] = max(x[key] for x in parts)
+            errors = [dict(x['error'], maximum=dict(x['error']['maximum'],prompt_id=r['prompt_id'])) for x,r in zip(parts,records)]
+            row['error'] = combine_error(errors); rows.append(row)
+        result[field] = rows
+    result['examples'] = [dict(e,prompt_id=records[0]['prompt_id']) for e in records[0]['attention']['examples']]
+    result['score_error'] = combine_error([r['error'] for r in result['rows']])
+    result['q_error'] = combine_error([r['error'] for r in result['q_rows']])
+    result['score_count'] = sum(r['count'] for r in result['rows'])
+    result['inherited_violations'] = inherited['outside'] + inherited['arithmetic_outside'] + inherited['encoder_outside'] + inherited['kv']['outside'] + sum(r['clipped'] for r in inherited['rows'])
+    return result
+
+
+def fp32(value):
+    return struct.unpack('<f', struct.pack('<f', value))[0]
+
+
+def calibrate():
+    p, pid = load(True)
+    records = [observe(t, 0, 'calibration') for t in p['calibration_prompts']]
+    summary = aggregate(records); save(RUN / 'calibration/summary.json', summary)
+    scale_path = next(ROOT / path for path in p['inherited_parameters'] if 'kv_margin' in path)
+    with scale_path.open() as file: scales = list(csv.DictReader(file))
+    tables = {}
+    for bits in p['candidates']:
+        rows = []
+        for layer in range(28):
+            q = summary['q_rows'][layer]
+            q_bound = max(abs(q['raw_min']), abs(q['raw_max'])) * 1.25 / 2**q['raw_fraction']
+            score_bound = max(max(abs(s['reference_min']), abs(s['reference_max'])) for s in summary['rows'] if s['layer']==layer) * 1.25
+            fq = next(f for f in range(bits-1,-1,-1) if q_bound * 2**f <= 2**(bits-1)-1)
+            fs = next(f for f in range(31,-1,-1) if score_bound * 2**f <= 2**31-1)
+            k_scale = fp32(float(scales[layer]['k_scale']))
+            score_scale = fp32(1.0 / fp32(math.sqrt(128)))
+            coefficient = k_scale * score_scale
+            assert 0 < coefficient < 1
+            code = math.floor(coefficient * 2**32 + 0.5)
+            assert 0 < code <= 2**32-1
+            rows.append(dict(layer=layer,q_bits=bits,q_fraction=fq,q_integer=bits-fq-1,
+                q_guard=q_bound,score_guard=score_bound,score_bits=32,score_fraction=fs,score_integer=31-fs,
+                k_scale=k_scale,score_scale=score_scale,factor=code,factor_value=coefficient,factor_fraction=32,
+                factor_error=abs(code/2**32-coefficient),product_bits=bits+8,dot_bits=bits+15,
+                scaled_product_bits=bits+47,shift=fq+32-fs,
+                product_bound=2**(bits-1)*127,dot_bound=2**(bits-1)*127*128,
+                scaled_product_bound=str(2**(bits-1)*127*128*code)))
+        path = RUN / f'parameters/b{bits}.csv'; path.parent.mkdir(exist_ok=True)
+        text = 'layer,q_fraction,score_fraction,factor,k_scale,score_scale\n'
+        text += ''.join(f'{r["layer"]},{r["q_fraction"]},{r["score_fraction"]},{r["factor"]},{r["k_scale"]:.17g},{r["score_scale"]:.17g}\n' for r in rows)
+        if path.exists(): assert path.read_text() == text, 'Frozen calibration drift'
+        else: path.write_text(text)
+        tables[str(bits)] = dict(bits=bits, rows=rows,path=relative(path),sha256=frozen.sha(path))
+    result = dict(protocol_id=pid,calibration_sha256=frozen.sha(RUN / 'calibration/summary.json'),tables=tables)
+    target = RUN / 'parameters/formats.json'
+    if target.exists(): assert read(target) == result
+    else: save(target, result)
+    print('10 Q/score formats and U0.32 factors frozen from calibration only', flush=True)
+
+
+def numeric():
+    p, pid = load(True); formats = read(RUN / 'parameters/formats.json'); candidates = []
+    for bits in p['candidates']:
+        table = formats['tables'][str(bits)]
+        assert frozen.sha(ROOT / table['path']) == table['sha256']
+        records = [observe(t,bits,f'numeric/b{bits}') for t in p['numeric_prompts']]
+        summary = aggregate(records); save(RUN / f'numeric/b{bits}/summary.json', summary)
+        outside = sum(r['outside'] for r in summary['q_rows']+summary['rows'])
+        passed = not (outside or summary['cache_mismatches'] or summary['inherited_violations'])
+        passed = passed and summary['score_error']['max_abs'] <= p['score_max_error_limit'] and summary['score_error']['mean_abs'] <= p['score_mean_error_limit']
+        candidates.append(dict(bits=bits,passed=passed,outside=outside,inherited_violations=summary['inherited_violations'],
+            cache_mismatches=summary['cache_mismatches'],max_abs=summary['score_error']['max_abs'],
+            mean_abs=summary['score_error']['mean_abs'],score_count=summary['score_count'],
+            summary_sha256=frozen.sha(RUN / f'numeric/b{bits}/summary.json')))
+        print(candidates[-1], flush=True)
+    selected = next((r['bits'] for r in candidates if r['passed']), None)
+    selection = dict(protocol_id=pid,bits=selected,passed=selected is not None,candidates=candidates,
+                     formats_sha256=frozen.sha(RUN / 'parameters/formats.json'))
+    target = RUN / 'selection.json'
+    if target.exists(): assert read(target) == selection
+    else: save(target, selection)
+
+
+def bypass():
+    p, pid = load(True); records = []
+    for prompt in p['numeric_prompts']:
+        record = observe(prompt,0,'bypass')
+        old = read(previous.RUN / 'numeric/b32' / (prompt['id']+'.json'))
+        assert record['tokens'] == old['tokens'] and record['logits_hash'] == old['logits_hash']
+        records.append(dict(prompt_id=prompt['id'],tokens=record['tokens'],logits_hash=record['logits_hash']))
+    save(RUN / 'bypass.json', dict(protocol_id=pid,all_equal=True,records=records))
+    print('10 disabled matches saved 09 logits on all 12 texts', flush=True)
+
+
+def quality():
+    p, pid = load(True); selection = read(RUN / 'selection.json'); assert selection['passed']
+    bits = selection['bits']; s = p['generation_settings']
+    for i,prompt in enumerate(p['quality_prompts'],1):
+        path = RUN / 'answers' / (prompt['id']+'.json')
+        argv = command(p,'runq')+['-m','chat','-n',str(s['steps']),'-t',str(s['temperature']),
+            '-p',str(s['top_p']),'-s',str(s['seed']),'-y',s['system_prompt'],'-i',prompt['en']]
+        if path.exists():
+            r = read(path); assert r['protocol_id']==pid and r['argv']==argv and r['bits']==bits
+        else:
+            start = time.monotonic()
+            result = subprocess.run(argv,env=environment(bits),input='\n',text=True,errors='replace',capture_output=True,timeout=900)
+            response = frozen.clean_response(result.stdout,prompt['en'])
+            r = dict(protocol_id=pid,configuration='attention_integer',bits=bits,case_id=prompt['id'],prompt=prompt['en'],
+                argv=argv,returncode=result.returncode,stdout=result.stdout,stderr=result.stderr,response=response,
+                answer_id=frozen.answer_id(prompt['en'],response,result.returncode),elapsed_seconds=round(time.monotonic()-start,3),
+                formats_sha256=selection['formats_sha256'])
+            save(path,r)
+        assert r['returncode']==0 and r['response']
+        print(f'10 QUALITY {i}/20 {prompt["id"]}',flush=True)
+
+
+def validate():
+    p,pid = load(True); assert read(RUN / 'bypass.json')['all_equal']
+    formats = read(RUN / 'parameters/formats.json')
+    assert formats['calibration_sha256'] == frozen.sha(RUN / 'calibration/summary.json')
+    selection = read(RUN / 'selection.json'); assert selection['protocol_id']==pid
+    assert selection['formats_sha256'] == frozen.sha(RUN / 'parameters/formats.json')
+    for candidate in selection['candidates']:
+        bits = candidate['bits']
+        table = formats['tables'][str(bits)]
+        assert frozen.sha(ROOT / table['path']) == table['sha256']
+        records = [read(RUN / f'numeric/b{bits}' / (t['id']+'.json')) for t in p['numeric_prompts']]
+        summary = read(RUN / f'numeric/b{bits}/summary.json')
+        assert aggregate(records) == summary
+        assert frozen.sha(RUN / f'numeric/b{bits}/summary.json') == candidate['summary_sha256']
+        for r in records: assert r['protocol_id']==pid and r['observer_equal']
+    if selection['passed']:
+        for prompt in p['quality_prompts']:
+            answer = read(RUN / 'answers' / (prompt['id']+'.json'))
+            assert answer['protocol_id']==pid and answer['bits']==selection['bits']
+            assert answer['formats_sha256']==selection['formats_sha256']
+            assert answer['answer_id']==frozen.answer_id(answer['prompt'],answer['response'],answer['returncode'])
+    print('10 preserved evidence, all numerical records and saved answers validated',flush=True)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('action',choices=('prepare','calibrate','bypass','numeric','quality','validate','run'))
+    action = parser.parse_args().action
+    if action == 'run':
+        prepare(); calibrate(); bypass(); numeric();
+        if read(RUN / 'selection.json')['passed']: quality()
+        validate()
+    else: globals()[action]()

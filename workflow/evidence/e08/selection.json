@@ -1,0 +1,35 @@
+{
+  "protocol_id": "83a6ad684b3ebf0d7f1a6da9b7aa537bd44edcade46f2fd32b01f4b3736f3553",
+  "bits": 16,
+  "passed": true,
+  "candidates": [
+    {
+      "bits": 16,
+      "inherited_violations": 0,
+      "clipped": 0,
+      "passed": true,
+      "elements": 86360064,
+      "max_abs": 0.00048828125,
+      "summary_sha256": "adf8889f387637293973281592b7f8b3d0da05d566b51c67cac84903a5e9f8ac"
+    },
+    {
+      "bits": 24,
+      "inherited_violations": 0,
+      "clipped": 0,
+      "passed": true,
+      "elements": 86360064,
+      "max_abs": 1.9073486328125e-06,
+      "summary_sha256": "95fc484babb3a7f72f8e3d530b6369ccda085767f4b964354879cc12d0be3296"
+    },
+    {
+      "bits": 32,
+      "inherited_violations": 0,
+      "clipped": 0,
+      "passed": true,
+      "elements": 86360064,
+      "max_abs": 1.9073486328125e-06,
+      "summary_sha256": "a6d77a848683764045e3a48a727a92ba0c557983baf7fc507ec86185beca9ed6"
+    }
+  ],
+  "formats_sha256": "d2bf5cbf34568c2d9cf431bdc940ba929f590a23760eecf718b84ed2c5de2a11"
+}

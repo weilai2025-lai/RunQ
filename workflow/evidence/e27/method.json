@@ -1,0 +1,5 @@
+{
+  "scope": "K and V jointly use signed symmetric B-bit codes. No activation, weight, LUT, margin, rounding, prompt or sampling retuning.",
+  "selection": "Exploratory sweep, no automatic winner or quality-based parameter tuning. Separate local error, clipping, quality and hardware cost.",
+  "limits": "Fixed short datasets and inherited generation budget, not a new4096-token certification. No measured RTL PPA. C uses int16 containers; nominal packed-bit cost reported separately."
+}

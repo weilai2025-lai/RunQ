@@ -1,0 +1,124 @@
+"""Layer 0 embedding to two fixed-point operands; independent children of residual15."""
+import shutil
+import struct
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+import numpy as np
+import runq_residual15 as prev
+from runq_residual15 import ROOT, ENGINE, MODES, P, read, sha, save, once
+
+OUT=ROOT/'output/runq_embedding16_20261103'
+PR=prev.OUT
+TABLE=OUT/'parameters/embedding.bin'
+
+def parameters():
+    model=ENGINE/'llama3_2_3b_instruct_q8.bin'
+    with model.open('rb') as f:
+        magic,version,dim,hidden,layers,heads,kh,vocab,seq,shared,gs=struct.unpack_from('<II7iBi',f.read(256))
+    assert (magic,version,dim,layers,gs)==(0x616b3432,2,3072,28,64)
+    n=vocab*dim//gs
+    scales=np.memmap(model,'<f4','r',offset=256+4*dim*(2*layers+1)+vocab*dim,shape=(n,)).astype('d')
+    assert np.all(np.isfinite(scales)) and scales.min()>=0 and scales.max()<1
+    options={}
+    for b in (16,24,32,40,48):
+        scaled=np.ldexp(scales,b)
+        code=np.floor(scaled+0.5)
+        options[b]=dict(inexact=int(np.count_nonzero(code!=scaled)),max_error=float(np.max(np.abs(np.ldexp(code,-b)-scales))),overflow=int(np.count_nonzero(code>=2**b)))
+    b=next(k for k,v in options.items() if v['inexact']==0 and not v['overflow'])
+    TABLE.parent.mkdir(parents=True,exist_ok=True)
+    with TABLE.open('xb') as f:
+        f.write(struct.pack('<4I',0x454d4231,n,b,gs))
+        np.ldexp(scales,b).astype('<u8').tofile(f)
+    save(TABLE.with_suffix('.json'),dict(f=b,groups=n,dim=dim,vocab=vocab,min=float(scales.min()),max=float(scales.max()),candidates=options,sha256=sha(TABLE)))
+
+def build(m):
+    src=PR/'snapshot'/m;dst=OUT/'snapshot'/m;dst.mkdir(parents=True,exist_ok=True)
+    build=read(src/'build.json')
+    for k,h in build['files'].items():assert sha(src/k)==h,k
+    for h in src.glob('*.h'):shutil.copyfile(h,dst/h.name)
+    shutil.copyfile(ENGINE/'src/embedding16.h',dst/'embedding16.h')
+    for name,idx,count in [('source',0,2),('observed',2,4)]:
+        s=(src/(name+'.c')).read_text()
+        s=once(s,'void memory_map_weights(', '#include "embedding16.h"\nvoid memory_map_weights(')
+        s=once(s,'w->token_embedding_table = malloc(p->vocab_size * p->dim * sizeof(float));\n  dequantize(w->q_tokens, w->token_embedding_table, p->vocab_size * p->dim);',
+               'w->token_embedding_table=NULL;emb_load(p->vocab_size,p->dim);')
+        s=once(s,'memcpy(x, w->token_embedding_table + token * dim, dim * sizeof(float));',
+               'if(QKV_PROFILE.enabled || !RMSNORM_RTL.enabled || res15_b!=32 || res15_f[0]!=31)abort();\n  emb_token(w->q_tokens,token,pos);')
+        a='float x_scaled = ldexpf(x[j], -scale_shift);\n    int64_t input_code = fixedq_code_from_float('
+        assert s.count(a)==count
+        s=s.replace(a,'if(emb_active && (input_fractional_bits!=15 || scale_shift!=0))abort();\n    float x_scaled = emb_active ? ldexpf((float)emb_rms[j],-15) : ldexpf(x[j], -scale_shift);\n    int64_t input_code = emb_active ? emb_rms[j] : fixedq_code_from_float(')
+        s=once(s,'act_fakeq_vector("att_rmsnorm", l, s->xb, dim);','emb_active=0;\n    act_fakeq_vector("att_rmsnorm", l, s->xb, dim);')
+        s=once(s,'x[i] = res15_add(x[i], i, l);','''if(l) x[i]=res15_add(x[i],i,l);
+      else {
+        int64_t wo=res15_align(res15_t[i],res15_ft-31);
+        emb_wc+=wo<INT32_MIN||wo>INT32_MAX;
+        wo=wo<INT32_MIN?INT32_MIN:wo>INT32_MAX?INT32_MAX:wo;
+        int64_t sum=wo+emb_skip[i];emb_hc+=sum<INT32_MIN||sum>INT32_MAX;
+        sum=sum<INT32_MIN?INT32_MIN:sum>INT32_MAX?INT32_MAX:sum;
+        x[i]=ldexpf((float)sum,-31);
+      }''')
+        c=dst/(name+'.c');c.write_text(s)
+        cmd=build['parent']['commands'][idx].copy()
+        k=cmd.index('-o');cmd[k-1:k+2]=[str(c),'-o',str(dst/name)]
+        subprocess.run(cmd,check=True)
+    save(dst/'build.json',dict(parent=sha(src/'build.json'),compiler=build['compiler'],files={p.name:sha(p) for p in dst.iterdir() if p.name!='build.json'}))
+
+def prepare():
+    if (OUT/'protocol.json').exists():
+        protocol=read(OUT/'protocol.json')
+        for p,h in protocol['inputs'].items():assert sha(ROOT/p)==h,p
+        for m in MODES:
+            d=OUT/'snapshot'/m
+            for n,h in read(d/'build.json')['files'].items():assert sha(d/n)==h
+        return
+    inputs=read(PR/'protocol.json')['inputs'].copy()
+    for p,h in inputs.items():assert sha(ROOT/p)==h,p
+    parameters()
+    for m in MODES:
+        build(m)
+        for f in [OUT/'snapshot'/m/'build.json',PR/'review'/m/'summary.json',PR/'format'/m/'format.txt']:
+            inputs[str(f.relative_to(ROOT))]=sha(f)
+        for c in read(PR/'review'/m/'summary.json')['cases']:
+            for k in ['candidate','origin']:assert sha(ROOT/c[k]['source'])==c[k]['source_sha256']
+    for f in [TABLE,TABLE.with_suffix('.json'),PR/'protocol.json']:
+        inputs[str(f.relative_to(ROOT))]=sha(f)
+    save(OUT/'protocol.json',dict(parent='Experiment 15, matching branch',inputs=inputs,calibration=P['calibration_prompts'],validation=P['numeric_prompts'],quality=P['quality_prompts'],generation=P['generation_settings'],rubric=P['quality_rule'],selection='Smallest of U0.16/24/32/40/48 representing every checkpoint embedding scale exactly; 15 destination formats unchanged.',numeric_policy='No new clipping; exact integer conversion against exact-product reference. Separately report RMS/skip code differences versus rounded binary32 multiplication; inherited guards and task quality reported separately.'))
+
+def one(m,stage,p):
+    q=stage=='answers'; dest=OUT/stage/m/(p['id']+'.json');dest.parent.mkdir(parents=True,exist_ok=True)
+    old=read(PR/stage/m/(p['id']+'.json')); cmd=old['meta']['argv'].copy()
+    d=OUT/'snapshot'/m;binary=d/('source' if q else 'observed');cmd[0]=str(binary)
+    meta=dict(argv=cmd,binary=sha(binary),protocol=sha(OUT/'protocol.json'))
+    if dest.exists():assert read(dest)['meta']==meta;return
+    env=prev.prev.env(MODES[m],m);env['RUNQ_RES15_FORMAT']=str(PR/'format'/m/'format.txt')
+    env['RUNQ_EMB16_COEFFICIENTS']=str(TABLE)
+    probes={}
+    if not q:
+        env['RUNQ_EMB16_TRACE']=str(dest.with_suffix('.trace'))
+        for k,v in (prev.OBS|({'wo_input':'WO_STATIC_OUTPUT'} if m=='static' else {})).items():
+            probes[k]=dest.with_suffix('.'+k+'.probe');env['RUNQ_'+v]=str(probes[k])
+    r=subprocess.run(cmd,input='\n' if q else '',env=env,capture_output=True,text=True,errors='replace',timeout=900)
+    assert r.returncode==0,(m,stage,p['id'],r.stderr)
+    rec=dict(meta=meta,id=p['id'],stdout=r.stdout,stderr=r.stderr,returncode=r.returncode)
+    if q:
+        rec['response']=prev.frozen.clean_response(r.stdout,p['en'])
+        assert rec['response'];rec['answer_id']=prev.frozen.answer_id(p['en'],rec['response'],0)
+    else:
+        trace=dest.with_suffix('.trace').read_text().splitlines()
+        keys='n rms_diff skip_diff rms_max skip_max rms_clip skip_clip wo_clip sum_clip'.split()
+        rec['stats']=dict(zip(keys,map(int,trace[-1].split()[1:]),strict=True))
+        assert rec['stats']['n']==old['rows'][0]['n']
+        rec['samples']=[l.split()[1:] for l in trace[:-1]]
+        rec['inherited']=prev.prev.range_totals([{k:read(v) for k,v in probes.items()}])
+        for f in probes.values():f.unlink()
+    save(dest,rec)
+    print(stage,m,p['id'],flush=True)
+
+def branch(m):
+    for stage,bank in [('validation',P['numeric_prompts']),('answers',P['quality_prompts'])]:
+        for p in bank:one(m,stage,p)
+if __name__=='__main__':
+    prepare()
+    if sys.argv[1]=='run':
+        with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(branch,MODES))

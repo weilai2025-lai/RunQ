@@ -1,0 +1,6 @@
+{
+  "scope": "Only reciprocal coefficient storage 16/24/32 bits; both K and V use the selected width. KV scales, margin1.40, int8 cache and all inherited operators remain unchanged.",
+  "rounding": "Offline reciprocal coefficient: nearest-even exact rational. Runtime signed product: nearest integer, ties away from zero; count pre-clamp codes outside[-127,127], then saturate. No dynamic scales or float division in selected cache writer.",
+  "selection": "No retuning on validation or quality. Report the original1e-6 unrounded-code bound, same-source errors, full-path range counters and twenty-question quality separately for all candidates. No preselected winner.",
+  "limits": "Existing downstream range failures remain visible. Numerical texts are teacher-forced; quality range counters cover256 total steps, scoring uses first assistant answer. No4096-token qualification. Previous answers, ratings and active baseline designation unchanged."
+}

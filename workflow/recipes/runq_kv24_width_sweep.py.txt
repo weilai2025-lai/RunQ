@@ -1,0 +1,268 @@
+"""Isolated 16/24/32-bit reciprocal sweep; never edits the published experiment."""
+import concurrent.futures
+import copy
+import csv
+import ctypes
+import hashlib
+import json
+import os
+from pathlib import Path
+import random
+import shutil
+import struct
+import subprocess
+import sys
+import time
+from fractions import Fraction
+
+from runq_kv_write24 import ROOT, ENGINE, OBS, read, save, sha, once, compact
+
+PARENT = ROOT / 'output/runq_kv_write24_20261109'
+OUT = ROOT / 'output/runq_kv_write24_width_sweep_20261109'
+BITS = (16, 24, 32)
+MODES = ('static', 'direct24')
+
+
+def patched_header(text):
+    text = once(text, 'static int kv24_fraction[2],kv24_mode,kv24_ready;',
+                'static int kv24_fraction[2],kv24_mode,kv24_ready;\nstatic int kv24_selected;')
+    text = text.replace('32+8*b', '16+8*b').replace('w!=32+b*8', 'w!=16+b*8')
+    text = once(text, '  const char *path=getenv("RUNQ_KV24_TABLE");',
+                '  const char *width=getenv("RUNQ_KV24_BITS");\n'
+                '  int bits=width?atoi(width):32;\n'
+                '  if(bits!=16&&bits!=24&&bits!=32)abort();\n'
+                '  kv24_selected=(bits-16)/8;\n'
+                '  const char *path=getenv("RUNQ_KV24_TABLE");')
+    text = once(text, 'KV24Coefficient c=kv24_coeff[l][p][0];',
+                'KV24Coefficient c=kv24_coeff[l][p][kv24_selected];')
+    text = once(text, 'old_clips, bins[255];',
+                'old_clips, bins[255], versus32[3], output_hash;')
+    text = once(text, '    for(int b=0;b<3;b++){',
+                '    int8_t code32=kv24_clamp(kv24_round(raw,kv24_coeff[l][p][2].c,f+kv24_coeff[l][p][2].f));\n'
+                '    s->output_hash=(s->output_hash^(uint8_t)selected)*UINT64_C(1099511628211);\n'
+                '    for(int b=0;b<3;b++){')
+    text = once(text, '      s->different[b]+=code!=old;',
+                '      s->versus32[b]+=code!=code32;\n      s->different[b]+=code!=old;')
+    text = once(text, '    fputs("]}",f);',
+                '    fprintf(f,"],\\\"versus32\\\":[%"PRIu64",%"PRIu64",%"PRIu64"],\\\"output_hash\\\":\\\"%016"PRIx64"\\\"}",s->versus32[0],s->versus32[1],s->versus32[2],s->output_hash);')
+    return text
+
+
+def prepare():
+    if (OUT / 'protocol.json').exists():
+        return
+    parent = read(PARENT / 'protocol.json')
+    runtime = read(PARENT / 'audit/runtime.json')
+    inputs = {}
+    argv = read(PARENT / 'answers/static/existing_chat_compare_01.json')['meta']['argv']
+    kv_path = ROOT / argv[argv.index('-g') + 1]
+    rows, lines = [], []
+    for row in csv.DictReader(kv_path.open()):
+        for p, key in enumerate(('k_scale', 'v_scale')):
+            scale = struct.unpack('f', struct.pack('f', float(row[key])))[0]
+            exact = Fraction.from_float(scale)
+            candidates = []
+            for bits in BITS:
+                f = 0
+                while round(Fraction(2 ** (f + 1), 1) / exact) < 2 ** bits:
+                    f += 1
+                c = round(Fraction(2 ** f, 1) / exact)
+                bound = abs(Fraction(c, 2 ** f) * exact - 1) * Fraction(255, 2)
+                candidates.append(dict(bits=bits, f=f, c=c, bound=float(bound)))
+                lines.append(f'{row["layer"]},{p},{bits},{f},{c},{scale:.17g}\n')
+            rows.append(dict(layer=int(row['layer']), signal='KV'[p], scale=scale, candidates=candidates))
+    old = read(PARENT / 'parameters/coefficients.json')
+    assert all(a['candidates'][2] == b['candidates'][0] for a, b in zip(rows, old['rows']))
+    save(OUT / 'parameters/coefficients.json', dict(rows=rows, candidates=BITS, existing_bound_threshold=1e-6))
+    (OUT / 'parameters/coefficients.csv').write_text(''.join(lines))
+    for mode in MODES:
+        src = PARENT / 'snapshot' / mode
+        dst = OUT / 'snapshot' / mode
+        dst.mkdir(parents=True, exist_ok=True)
+        build = read(src / 'build.json')
+        for path in src.glob('*.h'):
+            assert sha(path) == build['files'][path.name], path
+            shutil.copy2(path, dst / path.name)
+        header = dst / 'kv_write24.h'
+        header.write_text(patched_header(header.read_text()))
+        commands = {}
+        for name in ('source', 'observed'):
+            path = src / (name + '.c')
+            assert sha(path) == build['files'][path.name]
+            shutil.copy2(path, dst / path.name)
+            cmd = build['commands'][name].copy()
+            k = cmd.index('-o')
+            cmd[k-1:k+2] = [str(dst / path.name), '-o', str(dst / name)]
+            subprocess.run(cmd, check=True, capture_output=True)
+            commands[name] = cmd
+        save(dst / 'build.json', dict(parent_build=sha(src / 'build.json'), commands=commands,
+                                     files={p.name: sha(p) for p in dst.iterdir() if p.name != 'build.json'}))
+        for value in runtime['environment'][mode].values():
+            path = Path(value)
+            if path.is_absolute() and path.is_file():
+                inputs[str(path.relative_to(ROOT))] = sha(path)
+        runtime['environment'][mode]['RUNQ_KV24_TABLE'] = str(OUT / 'parameters/coefficients.csv')
+        for stage in ('answers', 'validation', 'calibration'):
+            for path in (PARENT / stage / mode).glob('*.json'):
+                inputs[str(path.relative_to(ROOT))] = sha(path)
+        for path in (PARENT / 'review' / mode / 'summary.json', src / 'build.json'):
+            inputs[str(path.relative_to(ROOT))] = sha(path)
+    for token in argv[1:]:
+        path = ROOT / token
+        if path.is_file():
+            inputs[str(path.relative_to(ROOT))] = sha(path)
+    for path, digest in inputs.items():
+        if path in parent['inputs']:
+            assert digest == parent['inputs'][path], path
+    inputs[str((PARENT / 'protocol.json').relative_to(ROOT))] = sha(PARENT / 'protocol.json')
+    inputs[str((OUT / 'parameters/coefficients.csv').relative_to(ROOT))] = sha(OUT / 'parameters/coefficients.csv')
+    save(OUT / 'audit/runtime.json', runtime)
+    protocol = {k: copy.deepcopy(parent[k]) for k in ('calibration', 'validation', 'quality', 'generation', 'rubric')}
+    protocol.update(inputs=inputs, candidates=BITS, branches=MODES,
+        scope='Only reciprocal coefficient storage 16/24/32 bits; both K and V use the selected width. KV scales, margin1.40, int8 cache and all inherited operators remain unchanged.',
+        rounding=parent['rounding'], parent_protocol=sha(PARENT / 'protocol.json'),
+        selection='No retuning on validation or quality. Report the original1e-6 unrounded-code bound, same-source errors, full-path range counters and twenty-question quality separately for all candidates. No preselected winner.',
+        references='Existing32-bit Experiment24 is the primary same-branch reference. Local comparisons evaluate all three widths on identical source integers. Independently propagated candidates retain their own hidden states and caches.',
+        limits=parent['limits'], output_budget='Expected below400MiB; two small source snapshots, compact counters and answers only. No model copies or full tensor dumps.')
+    save(OUT / 'protocol.json', protocol)
+    print('PREPARED', OUT, flush=True)
+
+
+def tests():
+    audit = OUT / 'audit'
+    cc = read(OUT / 'snapshot/static/build.json')['commands']['source'][0]
+    wrapper = audit / 'round_wrapper.c'
+    wrapper.write_text('#define KV24_KERNEL_ONLY\n#include "' + str(OUT / 'snapshot/static/kv_write24.h') +
+                       '"\nint64_t invoke(int64_t x,uint64_t c,int f){return kv24_round(x,c,f);}\n')
+    lib = audit / 'round.dylib'
+    subprocess.run([cc, '--ld-path=/Library/Developer/CommandLineTools/usr/bin/ld', '-shared', '-O2', str(wrapper), '-o', str(lib)], check=True)
+    function = ctypes.CDLL(str(lib)).invoke
+    function.argtypes = [ctypes.c_int64, ctypes.c_uint64, ctypes.c_int]
+    function.restype = ctypes.c_int64
+    def nearest(x):
+        a = abs(x)
+        q, r = divmod(a.numerator, a.denominator)
+        return (-1 if x < 0 else 1) * (q + (2*r >= a.denominator))
+    count = 0
+    rng = random.Random(2401632)
+    for row in read(OUT / 'parameters/coefficients.json')['rows']:
+        f = 40 if row['signal'] == 'K' else 32
+        for c in row['candidates']:
+            shift = f + c['f']
+            values = [0, 1, -1, -(1 << 47), (1 << 47)-1] if f == 40 else [0, 1, -1, -(1 << 59), (1 << 59)-1]
+            for q in range(129):
+                boundary = ((2*q+1) * (1 << shift)) // (2*c['c'])
+                values.extend(sign*(boundary+d) for sign in (-1, 1) for d in (-1, 0, 1))
+            values.extend(rng.randint(-(1 << 45), (1 << 45)-1) for _ in range(100))
+            for raw in values:
+                assert function(raw, c['c'], shift) == nearest(Fraction(raw*c['c'], 1 << shift))
+                count += 1
+    original = (ENGINE / 'tests/kv_write24_cache.c').read_text()
+    original = original.replace('kv24_coeff[l][p][0]', 'kv24_coeff[l][p][kv24_selected]')
+    cache_test = audit / 'cache_test.c'
+    cache_test.write_text(original)
+    for mode in MODES:
+        build = read(OUT / 'snapshot' / mode / 'build.json')
+        cmd = build['commands']['source'].copy()
+        k = cmd.index('-o')
+        binary = audit / ('cache_' + mode)
+        cmd[k-1:k+2] = [str(cache_test), '-o', str(binary)]
+        cmd += ['-DKV24_SNAPSHOT="' + str(OUT / 'snapshot' / mode / 'source.c') + '"']
+        subprocess.run(cmd, check=True, capture_output=True)
+        for bits in BITS:
+            ev = os.environ | read(OUT / 'audit/runtime.json')['environment'][mode]
+            ev['RUNQ_KV24_BITS'] = str(bits)
+            subprocess.run([str(binary)], env=ev, check=True, capture_output=True)
+    save(audit / 'tests.json', dict(exact_rational_cases=count, integer_cache_tests=6, status='passed'))
+    print('TESTS PASSED', count, flush=True)
+
+
+def execute(mode, bits, stage, prompt, observed=True):
+    answer = stage in ('answers', 'parity')
+    dest = OUT / stage / mode / str(bits) / (prompt['id'] + '.json')
+    if dest.exists():
+        r = read(dest)
+        assert r['meta']['protocol'] == sha(OUT / 'protocol.json')
+        return r
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    base = PARENT / ('answers' if answer else 'validation') / mode / ('existing_chat_compare_01.json' if answer else 'val_short_umbrella.json')
+    cmd = read(base)['meta']['argv'].copy()
+    cmd[0] = str(OUT / 'snapshot' / mode / ('observed' if observed else 'source'))
+    cmd[cmd.index('-i') + 1] = prompt['en'] if answer else prompt['text']
+    ev = {k: v for k, v in os.environ.items() if not k.startswith('RUNQ_')}
+    ev.update(read(OUT / 'audit/runtime.json')['environment'][mode])
+    ev.update(RUNQ_KV24_MODE='1', RUNQ_KV24_BITS=str(bits),
+              RUNQ_KV24_OUTPUT=str(dest.with_suffix('.probe')),
+              RUNQ_R22_OUTPUT=str(dest.with_suffix('.residual.probe')),
+              RUNQ_I23_OUTPUT=str(dest.with_suffix('.handoff.probe')))
+    probes = {}
+    w2 = dest.with_suffix('.w2.probe')
+    if observed:
+        for k, v in OBS.items():
+            probes[k] = dest.with_suffix('.' + k + '.probe')
+            ev['RUNQ_' + v] = str(probes[k])
+        for k, v in [('silu19', 'RUNQ_S19_OUTPUT'), ('ffn18', 'RUNQ_F18_OUTPUT')]:
+            probes[k] = dest.with_suffix('.' + k + '.probe')
+            ev[v] = str(probes[k])
+        if mode == 'static':
+            probes['wo_input'] = dest.with_suffix('.wo_input.probe')
+            ev['RUNQ_WO_STATIC_OUTPUT'] = str(probes['wo_input'])
+        ev['RUNQ_W20_OUTPUT'] = str(w2)
+    start = time.monotonic()
+    process = subprocess.run(cmd, input='\n' if answer else '', env=ev, capture_output=True,
+                             text=True, errors='replace', timeout=1800)
+    assert process.returncode == 0, (mode, bits, stage, prompt['id'], process.stderr)
+    record = dict(id=prompt['id'], returncode=0, stdout=process.stdout, stderr=process.stderr,
+                  elapsed=time.monotonic()-start, measurement=read(dest.with_suffix('.probe')),
+                  residual=read(dest.with_suffix('.residual.probe')), handoff=read(dest.with_suffix('.handoff.probe')),
+                  meta=dict(argv=cmd, bits=bits, mode=mode, binary=sha(cmd[0]), observed=observed,
+                            protocol=sha(OUT / 'protocol.json'), runtime=sha(OUT / 'audit/runtime.json')))
+    for suffix in ('.probe', '.residual.probe', '.handoff.probe'):
+        dest.with_suffix(suffix).unlink()
+    if answer:
+        text = process.stdout.strip()
+        if prompt['en'] in text:
+            text = text.split(prompt['en'], 1)[-1].strip()
+        if text.startswith('Assistant:'):
+            text = text[len('Assistant:'):].strip()
+        for marker in ('\nUser:', '\nQuestion:', '<|eot_id|>', '<|end_of_text|>'):
+            text = text.split(marker, 1)[0].strip()
+        assert text
+        record.update(response=text, answer_id=hashlib.sha256((prompt['en']+'\0'+text+'\0'+'0').encode()).hexdigest())
+    if probes:
+        record['ranges'] = compact({k: read(v) for k, v in probes.items()}, read(w2))
+        for p in list(probes.values()) + [w2]:
+            p.unlink()
+    save(dest, record)
+    print(mode, bits, stage, prompt['id'], round(record['elapsed'], 1), flush=True)
+    return record
+
+
+def run_config(mode, bits):
+    protocol = read(OUT / 'protocol.json')
+    first = protocol['quality'][0]
+    parity = execute(mode, bits, 'parity', first, False)
+    check = execute(mode, bits, 'answers', first)
+    assert parity['answer_id'] == check['answer_id'], ('observer changed output', mode, bits)
+    if bits == 32:
+        assert check['answer_id'] == read(PARENT / 'answers' / mode / (first['id'] + '.json'))['answer_id']
+    for stage, key in [('calibration', 'calibration'), ('validation', 'validation'), ('answers', 'quality')]:
+        for prompt in protocol[key]:
+            r = execute(mode, bits, stage, prompt)
+            if bits == 32 and stage == 'answers':
+                assert r['answer_id'] == read(PARENT / stage / mode / (prompt['id'] + '.json'))['answer_id'], ('32-bit reproduction', mode, prompt['id'])
+    print('CONFIG COMPLETE', mode, bits, flush=True)
+
+
+if __name__ == '__main__':
+    prepare()
+    if len(sys.argv) < 2 or sys.argv[1] == 'prepare':
+        tests()
+    elif sys.argv[1] == 'run':
+        assert read(OUT / 'audit/tests.json')['status'] == 'passed'
+        configs = [(m, b) for b in (32, 24, 16) for m in MODES]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            futures = [pool.submit(run_config, m, b) for m, b in configs]
+            for future in futures:
+                future.result()
+        save(OUT / 'audit/run_complete.json', dict(configurations=6, prompts_per_configuration=45, status='complete'))

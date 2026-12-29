@@ -1,0 +1,393 @@
+#!/usr/bin/env python3
+"""Frozen, independently stored RMSNorm format selection and integer-operator study."""
+import argparse
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import shutil
+import struct
+import subprocess
+import time
+
+import runq_frozen_suite as frozen
+import runq_sequential_optimization as selection
+from runq_kv_recalibration import aggregate as aggregate_kv, save
+from runq_kv_supplemental_validation import LINKER
+
+ROOT = frozen.ROOT
+ENGINE = frozen.ENGINE
+RUN = ENGINE / 'runs/rmsnorm_sequence_20261001_observer2'
+KV_RUN = ENGINE / 'runs/kv_recalibration_20261001'
+PROBE = ENGINE / 'src/rmsnorm_sequence_probe.h'
+STAGES = list(selection.RMSNORM_QUANTIZED_STAGE_ORDER)
+PREFIX = selection.RMSNORM_STAGE_FIELD_PREFIX
+
+
+def replace_once(text, old, new):
+    if text.count(old) != 1:
+        raise ValueError('Source anchor mismatch: '+old[:90])
+    return text.replace(old, new)
+
+
+def function(source, start, end):
+    return source[source.index(start):source.index(end, source.index(start))]
+
+
+def observation_source(source):
+    float_fn = function(source, 'void rmsnorm(float *o,', 'void rmsnorm_profiled(')
+    float_fn = float_fn.replace('void rmsnorm(', 'static void rprobe_float(')
+    float_fn = replace_once(float_fn, '    ss += x[j] * x[j];',
+        '    volatile float rounded_square = x[j] * x[j];\n'
+        '    ss += rounded_square;\n'
+        '    rprobe_add(0,j,x[j],x[j],0,0,0);\n'
+        '    rprobe_add(1,j,x[j]*x[j],x[j]*x[j],0,0,0);')
+    float_fn = replace_once(float_fn, '  ss /= size;',
+        '  rprobe_add(2,-1,ss,ss,0,0,0);\n  ss /= size;\n  rprobe_add(3,-1,ss,ss,0,0,0);')
+    float_fn = replace_once(float_fn, '  ss = 1.0f / sqrtf(ss);',
+        '  ss = 1.0f / sqrtf(ss);\n  rprobe_add(4,-1,ss,ss,0,0,0);')
+    float_fn = replace_once(float_fn, '    o[j] = weight[j] * (ss * x[j]);',
+        '    o[j] = weight[j] * (ss * x[j]);\n'
+        '    rprobe_add(5,j,weight[j],weight[j],0,0,0);\n'
+        '    rprobe_add(6,j,ss*x[j],ss*x[j],0,0,0);\n'
+        '    rprobe_add(7,j,o[j],o[j],0,0,0);')
+
+    fixed_fn = function(source, 'void rmsnorm_computeq(float *o,', 'void softmax(')
+    fixed_fn = fixed_fn.replace('void rmsnorm_computeq(', 'static void rprobe_fixed_path(')
+    fixed_fn = fixed_fn.replace('    rmsnorm(o, x, weight, size);', '    rprobe_float(o, x, weight, size);')
+    fixed_fn = fixed_fn.replace('    rmsnorm_computeq_rtl(o, x, weight, size, state, layer);',
+                                '    rprobe_rtl_path(o, x, weight, size, state, layer);')
+    # The reused input in the second loop is not a second quantized-stage sample.
+    old = 'float xq = fixedq_value(x_scaled, state->input_step[layer],'
+    if fixed_fn.count(old) != 2:
+        raise ValueError('Expected two input uses')
+    fixed_fn = fixed_fn.replace(old, 'float xq = rprobe_fixed(0,j,x_scaled, state->input_step[layer],', 1)
+    fixed_fn = fixed_fn.replace('float square = fixedq_value(xq * xq,', 'float square = rprobe_fixed(1,j,xq * xq,')
+    fixed_fn = replace_once(fixed_fn, '    ss = fixedq_value(ss + square, state->sum_squares_step[layer],',
+        '    float sum_raw = ss + square;\n'
+        '    rprobe_check(2,sum_raw,state->sum_squares_step[layer],state->sum_squares_min[layer],state->sum_squares_max[layer]);\n'
+        '    ss = fixedq_value(sum_raw, state->sum_squares_step[layer],')
+    fixed_fn = replace_once(fixed_fn, '                      state->sum_squares_max[layer]);\n  }',
+        '                      state->sum_squares_max[layer]);\n'
+        '    if (j == size-1) rprobe_add(2,-1,sum_raw,ss,state->sum_squares_step[layer],state->sum_squares_min[layer],state->sum_squares_max[layer]);\n  }')
+    fixed_fn = fixed_fn.replace('float mean_square = fixedq_value(ss / size,', 'float mean_square = rprobe_fixed(3,-1,ss / size,')
+    fixed_fn = fixed_fn.replace('ss = fixedq_value(ss, state->inv_step[layer],', 'ss = rprobe_fixed(4,-1,ss, state->inv_step[layer],')
+    fixed_fn = fixed_fn.replace('float normalized = fixedq_value(\n        ss * xq,', 'float normalized = rprobe_fixed(6,j,\n        ss * xq,')
+    fixed_fn = fixed_fn.replace('float weightq = fixedq_value(weight[j],', 'float weightq = rprobe_fixed(5,j,weight[j],')
+    fixed_fn = fixed_fn.replace('o[j] = fixedq_value(weightq * normalized,', 'o[j] = rprobe_fixed(7,j,weightq * normalized,')
+
+    rtl_fn = function(source, 'static void rmsnorm_computeq_rtl(', 'void rmsnorm_computeq(')
+    rtl_fn = rtl_fn.replace('static void rmsnorm_computeq_rtl(', 'static void rprobe_rtl_path(')
+    rtl_fn = replace_once(rtl_fn, '    unsigned __int128 square_raw =',
+        '    rprobe_add(0,j,x_scaled,fixedq_float_from_code(input_code,input_fractional_bits),state->input_step[layer],state->input_min[layer],state->input_max[layer]);\n'
+        '    unsigned __int128 square_raw =')
+    rtl_fn = replace_once(rtl_fn, '    uint64_t aligned_square =',
+        '    rprobe_add(1,j,ldexpl((long double)square_raw,-2*input_fractional_bits),fixedq_float_from_code(square_code,square_fractional_bits),state->square_step[layer],state->square_min[layer],state->square_max[layer]);\n'
+        '    uint64_t aligned_square =')
+    rtl_fn = replace_once(rtl_fn, '    sum_code = next_sum > sum_max_code ? sum_max_code : (uint64_t)next_sum;',
+        '    rprobe_check(2,ldexpl((long double)next_sum,-sum_fractional_bits),state->sum_squares_step[layer],state->sum_squares_min[layer],state->sum_squares_max[layer]);\n'
+        '    sum_code = next_sum > sum_max_code ? sum_max_code : (uint64_t)next_sum;\n'
+        '    if(j==size-1) rprobe_add(2,-1,ldexpl((long double)next_sum,-sum_fractional_bits),fixedq_float_from_code(sum_code,sum_fractional_bits),state->sum_squares_step[layer],state->sum_squares_min[layer],state->sum_squares_max[layer]);')
+    rtl_fn = replace_once(rtl_fn, '  double epsilon_scaled =',
+        '  rprobe_add(3,-1,ldexpl((long double)mean_raw,-sum_fractional_bits-RMSNORM_RTL.reciprocal_fractional_bits),fixedq_float_from_code(mean_code,mean_fractional_bits),state->mean_square_step[layer],state->mean_square_min[layer],state->mean_square_max[layer]);\n'
+        '  double epsilon_scaled =')
+    rtl_fn = replace_once(rtl_fn, '  int64_t inv_code = rmsnorm_rtl_rsqrt(',
+        '  rprobe_check(3,ldexpl((long double)mean_plus_epsilon,-mean_fractional_bits),state->mean_square_step[layer],state->mean_square_min[layer],state->mean_square_max[layer]);\n'
+        '  int64_t inv_code = rmsnorm_rtl_rsqrt(')
+    rtl_fn = replace_once(rtl_fn, '      inv_max_code);\n\n  for (int j',
+        '      inv_max_code);\n'
+        '  int64_t inv_raw = rmsnorm_rtl_rsqrt(rsqrt_input_code,mean_fractional_bits,inv_fractional_bits,INT64_MAX);\n'
+        '  rprobe_add(4,-1,ldexpl((long double)inv_raw,-inv_fractional_bits),fixedq_float_from_code(inv_code,inv_fractional_bits),state->inv_step[layer],state->inv_min[layer],state->inv_max[layer]);\n\n  for (int j')
+    rtl_fn = replace_once(rtl_fn, '    int64_t weight_code =',
+        '    rprobe_add(6,j,ldexpl((long double)norm_raw,-inv_fractional_bits-input_fractional_bits),fixedq_float_from_code(norm_code,norm_fractional_bits),state->norm_step[layer],state->norm_min[layer],state->norm_max[layer]);\n'
+        '    int64_t weight_code =')
+    rtl_fn = replace_once(rtl_fn, '    __int128 output_raw =',
+        '    rprobe_add(5,j,weight[j],fixedq_float_from_code(weight_code,weight_fractional_bits),state->weight_step[layer],state->weight_min[layer],state->weight_max[layer]);\n'
+        '    __int128 output_raw =')
+    rtl_fn = replace_once(rtl_fn, '    o[j] = fixedq_float_from_code(output_code, output_fractional_bits);',
+        '    o[j] = fixedq_float_from_code(output_code, output_fractional_bits);\n'
+        '    rprobe_add(7,j,ldexpl((long double)output_raw,-weight_fractional_bits-norm_fractional_bits),o[j],state->output_step[layer],state->output_min[layer],state->output_max[layer]);')
+
+    wrapper = '''
+static void rmsnorm_observed(float *o,float *x,float *weight,int size,const char *block,int layer) {
+  rmsnorm_computeq(o,x,weight,size,block,layer);
+  if (!getenv("RUNQ_RMS_SEQUENCE_OUTPUT")) return;
+  if (size != 3072 || layer<0 || layer>=28) { fprintf(stderr,"Unexpected RMSNorm dimensions\\n"); exit(2); }
+  rprobe_layer=layer; rprobe_site=strncmp(block,"att",3)!=0; rprobe_size=size;
+  memset(rprobe_samples,0,sizeof(rprobe_samples));
+  float shadow[3072];
+  rprobe_fixed_path(shadow,x,weight,size,block,layer);
+  if (memcmp(shadow,o,size*sizeof(float))) { fprintf(stderr,"RMSNorm observer differs at layer %d site %d\\n",layer,rprobe_site); exit(2); }
+  rprobe_finish();
+}
+'''
+    source = replace_once(source, 'void softmax(float *x, int size) {',
+        '#include "rmsnorm_sequence_probe.h"\n'+float_fn+rtl_fn+fixed_fn+wrapper+'\nvoid softmax(float *x, int size) {')
+    if source.count('    rmsnorm_computeq(s->xb, x,') != 2:
+        raise ValueError('Expected two pre-norm calls')
+    source = source.replace('    rmsnorm_computeq(s->xb, x,', '    rmsnorm_observed(s->xb, x,')
+    source = replace_once(source, '    trace_reset_record(pos, token);\n    float *logits = forward(transformer, token, pos);',
+        '    trace_reset_record(pos, token);\n    rprobe_position=pos;\n    float *logits = forward(transformer, token, pos);')
+    source = replace_once(source, '  atexit(kv_recalibration_write);',
+        '  atexit(kv_recalibration_write);\n  atexit(rprobe_write);')
+    return source
+
+
+def prepare():
+    if (RUN/'protocol.json').exists():
+        raise ValueError('Run is frozen; use its frozen runner')
+    if RUN.exists() and any(p.name!='snapshot' for p in RUN.iterdir()):
+        raise ValueError('Unrecognized incomplete run; preserve and inspect')
+    kp = json.loads((KV_RUN/'protocol.json').read_text())
+    km = json.loads((KV_RUN/'manifest.json').read_text())
+    if frozen.digest(kp) != km['protocol_id']:
+        raise ValueError('KV protocol drift')
+    kv_selection = json.loads((KV_RUN/'selection.json').read_text())
+    table = ROOT/kv_selection['table']
+    if frozen.sha(table) != kv_selection['table_sha256']:
+        raise ValueError('KV table drift')
+    fp = frozen.verify(ROOT/kp['frozen_reference']['directory'])['protocol']
+    snap = RUN/'snapshot'
+    snap.mkdir(parents=True,exist_ok=True)
+    for name in ('runq_frozen_suite.py','runq_sequential_optimization.py','runq_kv_recalibration.py','runq_kv_supplemental_validation.py'):
+        shutil.copy2(Path(__file__).with_name(name),snap/name)
+    shutil.copy2(__file__,snap/'runner.py')
+    shutil.copy2(PROBE,snap/PROBE.name)
+    shutil.copy2(KV_RUN/'snapshot/kv_recalibration_probe.h',snap/'kv_recalibration_probe.h')
+    shutil.copy2(table,snap/'kv.csv')
+    shutil.copy2(ROOT/'docs_studies/runq_seqopt_process/CONTENT_FIRST_RUBRIC_V2.md',snap/'rubric.md')
+    shutil.copy2(KV_RUN/'criteria.json',snap/'criteria.json')
+    shutil.copy2(KV_RUN/'review_policy.json',snap/'review_policy.json')
+    # Use the existing frozen raw-token driver, with its already verified KV probe.
+    observed = (KV_RUN/'snapshot/observed.c').read_text()
+    if frozen.sha(KV_RUN/'snapshot/observed.c') != km['files']['snapshot/observed.c']:
+        raise ValueError('Numeric source drift')
+    observed = observation_source(observed)
+    (snap/'observed.c').write_text(observed)
+    plain = KV_RUN/'snapshot/plain'
+    builds=[]
+    cmd=list(fp['build']['argv'])
+    cmd.insert(1,'--ld-path='+str(LINKER))
+    cmd[cmd.index(str(ROOT/fp['inputs']['source']['path']))]=str(snap/'observed.c')
+    cmd[cmd.index('-o')+1]=str(snap/'observed')
+    result=subprocess.run(cmd,capture_output=True,check=True)
+    (snap/'build.log').write_bytes(result.stdout+result.stderr)
+    builds.append(dict(argv=cmd,sha256=frozen.sha(snap/'observed')))
+    protocol=dict(schema=1,kv=dict(selection=kv_selection,source_protocol_id=km['protocol_id']),
+        frozen_protocol=fp,kv_protocol=kp,prompts=kp['prompts'],numeric_steps=4096,
+        numeric_mode='raw text plus BOS, full teacher-forced input; own states on each path',
+        rms_policy=dict(bits=16,range_margin=1.25,bound_source='exact observed max_abs',
+            reduction='unsigned, up to 32 bits; existing fractional-budget rules',
+            minimum_fractional_bits=2,selection_uses_quality=False),
+        rtl_policy=dict(reciprocal_bits=24,lut_address_bits=8,lut_data_bits=24,size=3072),
+        validation_policy=dict(max_clipped_values=0,max_accumulator_clips=0,
+            quality_threshold_pct=80,retune_on_failure=False),
+        sample_policy=dict(lanes=8,indices=[i*3071//7 for i in range(8)],
+            scalar_stages=['sum_squares','mean_square','inv_rms'],
+            scope='all scalar stage outputs; eight fixed lanes for vector-stage path comparison'),
+        plain_executable=dict(path=str(plain.relative_to(ROOT)),sha256=frozen.sha(plain)),
+        builds=builds,estimated_output_bytes=85000000,
+        reader_policy='Self-contained methods/results; no old-experiment comparisons or migration narrative',
+        execution_policy='RMSNorm1 numerical validation and quality before RMSNorm2; stop on failed range/quality threshold; no Block2',
+        adoption='No existing HTML, active suite or canonical dashboard replacement')
+    save(RUN/'protocol.json',protocol)
+    save(RUN/'manifest.json',dict(protocol_id=frozen.digest(protocol),files={str(p.relative_to(RUN)):frozen.sha(p) for p in snap.iterdir()}))
+    originals=[* (ROOT/'docs_studies/runq_seqopt_process').rglob('*.html'),
+        * (ROOT/'docs_studies/runq_seqopt_process/_shared').glob('*.js'),
+        * (ROOT/'docs_studies/runq_seqopt_process/_shared').glob('*.css'),
+        ROOT/'docs_studies/RUNQ_SEQUENTIAL_OPTIMIZATION_DASHBOARD.html',ENGINE/'active_frozen_suite.json']
+    save(RUN/'original_pages_guard.json',{str(p.relative_to(ROOT)):frozen.sha(p) for p in originals})
+    print('Prepared independent RMSNorm study: '+str(RUN),flush=True)
+
+
+def load():
+    p=json.loads((RUN/'protocol.json').read_text())
+    m=json.loads((RUN/'manifest.json').read_text())
+    if frozen.digest(p)!=m['protocol_id']: raise ValueError('Protocol drift')
+    for path,h in m['files'].items():
+        if frozen.sha(RUN/path)!=h: raise ValueError('Snapshot drift: '+path)
+    for key in ('checkpoint','tokenizer','executable'):
+        item=p['frozen_protocol']['inputs'][key]
+        if frozen.sha(ROOT/item['path'])!=item['sha256']: raise ValueError('Input drift: '+key)
+    if frozen.sha(ROOT/p['plain_executable']['path'])!=p['plain_executable']['sha256']:
+        raise ValueError('Plain executable drift')
+    return p,m['protocol_id']
+
+
+def config_args(config):
+    result=['-b','8','-g',str(RUN/'snapshot/kv.csv')]
+    if config!='kv': result+=['-c',str(RUN/'parameters/rms.csv')]
+    if config=='rmsnorm2': result+=['-I',str(RUN/'parameters/rtl.csv')]
+    return result
+
+
+def parameter_fingerprints(config):
+    return {str(Path(v).relative_to(ROOT)):frozen.sha(v) for v in config_args(config) if v.startswith(str(ROOT))}
+
+
+def aggregate_rms(records):
+    stages=[]
+    for index in range(448):
+        rows=[r['rms']['stages'][index] for r in records]
+        s=dict(rows[0])
+        if any((r['layer'],r['site'],r['stage'])!=(s['layer'],s['site'],s['stage']) for r in rows):
+            raise ValueError('Stage order drift')
+        for key in ('count','outside','arithmetic_outside','error_sum','error_sumsq'): s[key]=sum(r[key] for r in rows)
+        for key in ('max','max_abs','stored_max','max_error'): s[key]=max(r[key] for r in rows)
+        for key in ('min','stored_min'): s[key]=min(r[key] for r in rows)
+        s.update(mae=s['error_sum']/s['count'],rmse=math.sqrt(s['error_sumsq']/s['count']))
+        stages.append(s)
+    kv=aggregate_kv([r['kv'] for r in records])
+    return dict(stages=stages,kv=kv,tokens=sum(r['tokens'] for r in records),
+        outside=sum(s['outside'] for s in stages),arithmetic_outside=sum(s['arithmetic_outside'] for s in stages),
+        passed=not any(s['outside'] or s['arithmetic_outside'] for s in stages) and kv['passed'])
+
+
+def measure(config,bank,limit=None):
+    p,pid=load()
+    rows=p['prompts'][bank][:limit]
+    records=[]
+    env={**os.environ,**p['frozen_protocol']['settings']['environment']}
+    inputs=p['frozen_protocol']['inputs']
+    for i,prompt in enumerate(rows):
+        dest=RUN/'numeric'/config/bank/(prompt['id']+'.json')
+        prints=f'{config}/{bank} {i+1}/{len(rows)} {prompt["id"]}'
+        if dest.exists():
+            record=json.loads(dest.read_text())
+            if record['protocol_id']!=pid or record['parameters']!=parameter_fingerprints(config):
+                raise ValueError('Measurement drift')
+            if record.get('samples') and frozen.sha(ROOT/record['samples']['path'])!=record['samples']['sha256']:
+                raise ValueError('Sample trace drift')
+        else:
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            rms_path=dest.with_suffix('.rms.tmp.json');kv_path=dest.with_suffix('.kv.tmp.json')
+            cmd=[str(RUN/'snapshot/observed'),str(ROOT/inputs['checkpoint']['path']),'-z',str(ROOT/inputs['tokenizer']['path']),
+                '-m','kvprofile','-n',str(p['numeric_steps']),'-i',prompt['text'],*config_args(config)]
+            observer_env=dict(env,RUNQ_RMS_SEQUENCE_OUTPUT=str(rms_path),RUNQ_KV_RECALIBRATION_OUTPUT=str(kv_path))
+            samples=None
+            if bank=='validation':
+                sample_path=dest.with_suffix('.samples.bin')
+                observer_env['RUNQ_RMS_SAMPLE_OUTPUT']=str(sample_path)
+            start=time.monotonic()
+            observed=subprocess.run(cmd,input=b'',capture_output=True,timeout=180,env=observer_env)
+            if observed.returncode:
+                raise ValueError(observed.stderr.decode(errors='replace'))
+            parts=observed.stdout.decode().strip().split()
+            info=dict(x.split('=') for x in parts[1:])
+            if parts[0]!='KVPROFILE' or info['tokens']!=info['processed']: raise ValueError('Truncated or invalid numeric output')
+            equal=None
+            if i==0 or bank=='calibration':
+                original=subprocess.run([str(ROOT/p['plain_executable']['path']),*cmd[1:]],input=b'',capture_output=True,timeout=180,env=env,check=True)
+                equal=original.stdout==observed.stdout
+                if not equal: raise ValueError('Observer changes full logits')
+            if bank=='validation':
+                expected=int(info['tokens'])*56*272
+                if sample_path.stat().st_size!=expected: raise ValueError('Wrong sample count')
+                samples=dict(path=str(sample_path.relative_to(ROOT)),sha256=frozen.sha(sample_path),bytes=expected)
+            rms=json.loads(rms_path.read_text()); kv=json.loads(kv_path.read_text())
+            for s in rms['stages']:
+                wanted=int(info['tokens'])*(1 if s['stage'] in p['sample_policy']['scalar_stages'] else 3072)
+                if s['count']!=wanted: raise ValueError('RMSNorm sample count mismatch')
+            record=dict(protocol_id=pid,configuration=config,bank=bank,prompt_id=prompt['id'],argv=cmd,
+                parameters=parameter_fingerprints(config),tokens=int(info['tokens']),logits_hash=info['logits_hash'],output_equal=equal,
+                rms=rms,kv=kv,samples=samples,elapsed_seconds=round(time.monotonic()-start,3))
+            save(dest,record);rms_path.unlink();kv_path.unlink()
+        records.append(record)
+        print(prints+' tokens='+str(record['tokens']),flush=True)
+    result=aggregate_rms(records)
+    if limit is None:
+        path=RUN/'numeric'/config/bank/'summary.json'
+        if not path.exists(): save(path,result)
+    return result
+
+
+def build_formats():
+    summary=measure('kv','calibration')
+    p,pid=load()
+    profiles={site:{stage:[] for stage in STAGES} for site in ('att','ffn')}
+    for s in summary['stages']:
+        profiles[s['site']][s['stage']].append(dict(s,samples=s['count']))
+    rows=[]
+    for site in ('att','ffn'):
+        rows+=selection.build_rmsnorm_unsigned32_reduction_rescue_rows(profiles[site],bits=16,margin=p['rms_policy']['range_margin'],
+            block=site+'_rmsnorm_compute',bound_source='max_abs')
+    for row in rows:
+        for stage in STAGES:
+            # No histogram was collected. Do not treat an empty histogram as zero clipping evidence.
+            row[PREFIX[stage]+'_qformat_clip_rate']=None
+    directory=RUN/'parameters'
+    directory.mkdir(exist_ok=True)
+    if not (directory/'selection.json').exists():
+        selection.write_rmsnorm_compute_table_for_c(directory/'rms.csv',rows)
+        selection.write_rmsnorm_compute_fixed_rows(directory/'rms_ledger.csv',rows)
+        config=selection._write_rmsnorm_rtl_config(directory/'rtl.csv',**p['rtl_policy'])
+        save(directory/'selection.json',dict(protocol_id=pid,rows=rows,rtl=config,
+            files={name:frozen.sha(directory/name) for name in ('rms.csv','rms_ledger.csv','rtl.csv')},
+            selected_before_quality=True,calibration_summary_sha256=frozen.sha(RUN/'numeric/kv/calibration/summary.json')))
+    else:
+        chosen=json.loads((directory/'selection.json').read_text())
+        if chosen['rows']!=rows: raise ValueError('Format selection drift')
+        for name,h in chosen['files'].items():
+            if frozen.sha(directory/name)!=h: raise ValueError('Selected parameter drift')
+    print('Selected formats for 28 layers x 2 sites x 8 stages',flush=True)
+
+
+def validate_stage(config):
+    if not (RUN/'parameters/selection.json').exists(): raise ValueError('Formats must be frozen first')
+    if config=='rmsnorm2':
+        review=RUN/'quality/rmsnorm1/summary.json'
+        numeric=RUN/'numeric/rmsnorm1/validation_status.json'
+        if not review.exists() or not numeric.exists():
+            raise ValueError('RMSNorm1 numerical and quality gates must be reviewed first')
+        if not json.loads(review.read_text())['passed'] or not json.loads(numeric.read_text())['passed']:
+            raise ValueError('RMSNorm1 did not pass; stop before RMSNorm2')
+    result=measure(config,'validation')
+    status=dict(configuration=config,passed=result['passed'],rms_outside=result['outside'],
+        rms_arithmetic_outside=result['arithmetic_outside'],kv_outside=result['kv']['outside'],
+        kv_worst_occupancy=result['kv']['worst']['occupancy_pct'])
+    path=RUN/'numeric'/config/'validation_status.json'
+    if not path.exists(): save(path,status)
+    print(json.dumps(status),flush=True)
+    return status
+
+
+def quality(config):
+    p,pid=load()
+    status=json.loads((RUN/'numeric'/config/'validation_status.json').read_text())
+    if not status['passed']: raise ValueError('Numerical validation failed; preserve and discuss, do not silently retune')
+    fp=p['frozen_protocol']; inputs=fp['inputs']; s=fp['settings']
+    for i,prompt in enumerate(fp['prompts']):
+        dest=RUN/'answers'/config/(prompt['id']+'.json')
+        if not dest.exists():
+            cmd=[str(ROOT/inputs['executable']['path']),str(ROOT/inputs['checkpoint']['path']),'-z',str(ROOT/inputs['tokenizer']['path']),
+                '-m','chat','-n',str(s['steps']),'-t',str(s['temperature']),'-p',str(s['top_p']),'-s',str(s['seed']),
+                '-y',s['system_prompt'],'-i',prompt['en'],*config_args(config)]
+            start=time.monotonic()
+            r=subprocess.run(cmd,input='\n',text=True,errors='replace',capture_output=True,timeout=s['timeout_seconds'],
+                env={**os.environ,**s['environment']})
+            response=frozen.clean_response(r.stdout,prompt['en'])
+            record=dict(protocol_id=pid,configuration=config,case_id=prompt['id'],prompt=prompt['en'],argv=cmd,
+                response=response,returncode=r.returncode,stdout=r.stdout,stderr=r.stderr,parameters=parameter_fingerprints(config),
+                elapsed_seconds=round(time.monotonic()-start,3),answer_id=frozen.answer_id(prompt['en'],response,r.returncode),
+                stdout_sha256=hashlib.sha256(r.stdout.encode()).hexdigest(),stderr_sha256=hashlib.sha256(r.stderr.encode()).hexdigest())
+            save(dest,record)
+            if r.returncode or not response: raise ValueError('Generation failure; preserve record')
+        else:
+            record=json.loads(dest.read_text())
+            if record['protocol_id']!=pid or record['parameters']!=parameter_fingerprints(config): raise ValueError('Answer drift')
+        print(f'QUALITY {config} {i+1}/20 {prompt["id"]}',flush=True)
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('action',choices=['prepare','smoke','formats','validate_kv','validate_rmsnorm1','quality_rmsnorm1','validate_rmsnorm2','quality_rmsnorm2'])
+    action=parser.parse_args().action
+    if action=='prepare': prepare()
+    elif action=='smoke': measure('kv','calibration',1)
+    elif action=='formats': build_formats()
+    elif action.startswith('validate_'):
+        config=action[9:]
+        if config=='kv': measure('kv','validation')
+        else: validate_stage(config)
+    else: quality(action[8:])

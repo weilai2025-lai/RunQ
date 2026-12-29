@@ -1,0 +1,37 @@
+{
+  "generation_settings": {
+    "steps": 256,
+    "steps_semantics": "total prompt plus decode positions, not max_new_tokens",
+    "temperature": 0,
+    "top_p": 1,
+    "seed": 1,
+    "context_cap": 4096,
+    "timeout_seconds": 180,
+    "system_prompt": "You are a helpful assistant. Answer clearly and briefly.",
+    "environment": {
+      "OMP_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1",
+      "LC_ALL": "C"
+    }
+  },
+  "exp_fraction": 30,
+  "weight_fraction": 30,
+  "reciprocal_fraction": 31,
+  "reciprocal_index_bits": 10,
+  "max_context": 4096,
+  "guard_numerator": 5,
+  "guard_denominator": 4,
+  "method": "linear interpolation with all within-cell input bits",
+  "format_rule": "Observe the frozen experiment 10 selected 24-bit Q path. Exponential table covers ceil(1.25 * maximum score-minus-row-maximum magnitude), minimum 1. Grid candidates 2^-10 and 2^-12; exp outputs and weights U1.30. For gap_code and F score fractional bits, shift=F-grid_bits, address=gap_code>>shift, offset=gap_code & (2^shift-1). Read L=table[address] and R=table[address+1]; E=L-round((L-R)*offset/2^shift), with positive correction ties rounded up. Keep all offset bits. Exact final endpoint reads the last entry without a second read; gap strictly beyond the bound returns zero and increments tail. Zero exp codes are counted separately.",
+  "reciprocal_rule": "Once per head/current-token row: p=floor(log2(S)); m_code=floor(S*2^(31-p)), U1.31. Address top 10 fractional bits; 1024 midpoint seeds round(2^31/(1+(j+0.5)/1024)). One integer Newton refinement r=round(r0*(2*2^31-round(m_code*r0/2^31))/2^31). Output round(exp_code*r/2^(p+1)) in U1.30. Runtime kernel has no exp or division.",
+  "selection_rule": "Choose coarsest listed interpolated grid passing zero complete-configuration range violations and table-tail cases, local final weight maximum absolute error <=1e-6, mean <=2e-7, maximum per-row L1 <=5e-6, maximum row sum error <=5e-6. Freeze selection before 20 quality answers. Do not retune based on quality.",
+  "limits": {
+    "maximum": 1e-06,
+    "mean": 2e-07,
+    "row_l1": 5e-06,
+    "row_sum": 5e-06
+  },
+  "comparison": "Same candidate score_code row: original experiment 10 FP32 reconstruction and softmax versus integer LUT softmax. Candidates propagate their own full-model states. Separate saved-answer comparisons against experiment 10 and the original RunQ.",
+  "unchanged": "All experiment 10 Q/K formats, dot product, score factors, K/V encoding and scales, V projection and weighted V sum, Wo, RMSNorm, residuals, FFN, classifier and generation settings.",
+  "data_limit": "13 calibration and 12 numeric texts are disjoint and reused from earlier research. The two interpolated grid candidates and numeric criteria are predeclared for this run, but the texts are not unseen. 20 quality questions are a known regression suite, not an unseen test. Full model traces do not cover 4096 tokens; kernel boundary tests separately cover 4096-entry rows."
+}

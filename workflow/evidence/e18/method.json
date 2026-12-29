@@ -1,0 +1,4 @@
+{
+  "selection": "Per branch: smallest width with zero local output clips, max same-input FP32 output difference <= 1e-4 and mean <= 1e-5 on numerical validation. Frozen before answer testing. Then run independent candidate validation and report inherited guards separately.",
+  "scope": "Only W1/W3 total -> signed fixed output. Inherited U0.32 coefficients/group sums unchanged; SiLU, gating, W2 and second residual unchanged."
+}

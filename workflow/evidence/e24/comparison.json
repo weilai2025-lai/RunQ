@@ -1,0 +1,1181 @@
+{
+  "rows": [
+    {
+      "branch": "static",
+      "bits": 16,
+      "counts": {
+        "pass": 13,
+        "warning": 0,
+        "fail": 7
+      },
+      "comparisons": {
+        "experiment24": {
+          "before": 12,
+          "now": 13,
+          "lost": [
+            8
+          ],
+          "regained": [
+            12,
+            20
+          ],
+          "changed_rating": [
+            5,
+            8,
+            12,
+            20
+          ]
+        },
+        "experiment23": {
+          "before": 12,
+          "now": 13,
+          "lost": [
+            8
+          ],
+          "regained": [
+            12,
+            19
+          ],
+          "changed_rating": [
+            5,
+            8,
+            12,
+            19
+          ]
+        },
+        "origin": {
+          "before": 14,
+          "now": 13,
+          "lost": [
+            6,
+            8
+          ],
+          "regained": [
+            20
+          ],
+          "changed_rating": [
+            6,
+            8,
+            10,
+            20
+          ]
+        }
+      },
+      "exact_answers_unchanged": 2,
+      "same_source_validation": {
+        "K": {
+          "bits": 16,
+          "different_vs32": 592,
+          "different_vs_double": 592,
+          "different_vs_old_fp32": 594,
+          "clips": 0,
+          "unrounded_code_error_max": 0.0008848146697744141,
+          "unrounded_code_error_mean": 2.6304584595558008e-05,
+          "n": 21590016
+        },
+        "V": {
+          "bits": 16,
+          "different_vs32": 1058,
+          "different_vs_double": 1058,
+          "different_vs_old_fp32": 1061,
+          "clips": 0,
+          "unrounded_code_error_max": 0.001302852441824598,
+          "unrounded_code_error_mean": 5.0495160898269145e-05,
+          "n": 21590016
+        }
+      },
+      "own_path_validation": {
+        "K": {
+          "bits": 16,
+          "different_vs32": 589,
+          "different_vs_double": 589,
+          "different_vs_old_fp32": 590,
+          "clips": 0,
+          "unrounded_code_error_max": 0.000869175104313058,
+          "unrounded_code_error_mean": 2.6308034780339944e-05
+        },
+        "V": {
+          "bits": 16,
+          "different_vs32": 1035,
+          "different_vs_double": 1035,
+          "different_vs_old_fp32": 1036,
+          "clips": 0,
+          "unrounded_code_error_max": 0.0012588212090633988,
+          "unrounded_code_error_mean": 5.049478801043633e-05
+        }
+      },
+      "validation_ranges": {
+        "rms": 0,
+        "bridge": 0,
+        "wo_input": 0,
+        "attention_q": 0,
+        "attention_cache_mismatch": 0,
+        "softmax_tail": 0,
+        "qk": 0,
+        "silu": 0,
+        "kv": 0,
+        "weighted_v": 0,
+        "lut": 0,
+        "attention": 0,
+        "encoder": 0,
+        "ffn18": 0,
+        "product": 0,
+        "w2": 0,
+        "softmax": 0,
+        "residual_x": 0,
+        "residual_wo": 0,
+        "residual_h": 0,
+        "res21_h": 0,
+        "res21_z": 0,
+        "res21_output": 0,
+        "h_to_rms": 0,
+        "interlayer_rms": 0,
+        "interlayer_skip": 0,
+        "kv24": 0
+      },
+      "quality_ranges": {
+        "rms": 173,
+        "bridge": 10,
+        "wo_input": 412,
+        "attention_q": 0,
+        "attention_cache_mismatch": 0,
+        "softmax_tail": 0,
+        "qk": 0,
+        "silu": 0,
+        "kv": 4,
+        "weighted_v": 1,
+        "lut": 3,
+        "attention": 0,
+        "encoder": 10,
+        "ffn18": 13,
+        "product": 69,
+        "w2": 0,
+        "softmax": 0,
+        "residual_x": 0,
+        "residual_wo": 0,
+        "residual_h": 0,
+        "res21_h": 0,
+        "res21_z": 0,
+        "res21_output": 0,
+        "h_to_rms": 69,
+        "interlayer_rms": 69,
+        "interlayer_skip": 0,
+        "kv24": 4
+      },
+      "quality_cache": {
+        "K": {
+          "bits": 16,
+          "different_vs32": 4238,
+          "different_vs_double": 4238,
+          "different_vs_old_fp32": 4236,
+          "clips": 0,
+          "unrounded_code_error_max": 0.0010015046113807102,
+          "unrounded_code_error_mean": 2.8037339313939677e-05,
+          "n": 146800640
+        },
+        "V": {
+          "bits": 16,
+          "different_vs32": 7450,
+          "different_vs_double": 7450,
+          "different_vs_old_fp32": 7449,
+          "clips": 4,
+          "unrounded_code_error_max": 0.0014737356833336435,
+          "unrounded_code_error_mean": 4.9522423737315226e-05,
+          "n": 146800640
+        }
+      },
+      "quality_cache_exceptions": [
+        {
+          "id": "eval_math_unit_conversion",
+          "layer": 1,
+          "signal": "V",
+          "count": 2
+        },
+        {
+          "id": "eval_structured_judge",
+          "layer": 1,
+          "signal": "V",
+          "count": 2
+        }
+      ],
+      "bound_max": 0.0018814352733897977,
+      "bound_over_threshold": 56,
+      "theoretical_coefficient_bytes": 112,
+      "conservative_k_product_bits": 64,
+      "conservative_v_product_bits": 76
+    },
+    {
+      "branch": "static",
+      "bits": 24,
+      "counts": {
+        "pass": 11,
+        "warning": 2,
+        "fail": 7
+      },
+      "comparisons": {
+        "experiment24": {
+          "before": 12,
+          "now": 13,
+          "lost": [],
+          "regained": [
+            20
+          ],
+          "changed_rating": [
+            20
+          ]
+        },
+        "experiment23": {
+          "before": 12,
+          "now": 13,
+          "lost": [],
+          "regained": [
+            19
+          ],
+          "changed_rating": [
+            19,
+            20
+          ]
+        },
+        "origin": {
+          "before": 14,
+          "now": 13,
+          "lost": [
+            6,
+            12
+          ],
+          "regained": [
+            20
+          ],
+          "changed_rating": [
+            5,
+            6,
+            10,
+            12,
+            20
+          ]
+        }
+      },
+      "exact_answers_unchanged": 10,
+      "same_source_validation": {
+        "K": {
+          "bits": 24,
+          "different_vs32": 3,
+          "different_vs_double": 3,
+          "different_vs_old_fp32": 5,
+          "clips": 0,
+          "unrounded_code_error_max": 3.6608906128776653e-06,
+          "unrounded_code_error_mean": 1.2698329543874433e-07,
+          "n": 21590016
+        },
+        "V": {
+          "bits": 24,
+          "different_vs32": 3,
+          "different_vs_double": 3,
+          "different_vs_old_fp32": 6,
+          "clips": 0,
+          "unrounded_code_error_max": 4.759505344509307e-06,
+          "unrounded_code_error_mean": 1.4212549155319507e-07,
+          "n": 21590016
+        }
+      },
+      "own_path_validation": {
+        "K": {
+          "bits": 24,
+          "different_vs32": 3,
+          "different_vs_double": 3,
+          "different_vs_old_fp32": 5,
+          "clips": 0,
+          "unrounded_code_error_max": 3.6608906128776653e-06,
+          "unrounded_code_error_mean": 1.2698969819570097e-07
+        },
+        "V": {
+          "bits": 24,
+          "different_vs32": 3,
+          "different_vs_double": 3,
+          "different_vs_old_fp32": 6,
+          "clips": 0,
+          "unrounded_code_error_max": 4.759505344509307e-06,
+          "unrounded_code_error_mean": 1.4213202562296478e-07
+        }
+      },
+      "validation_ranges": {
+        "rms": 0,
+        "bridge": 0,
+        "wo_input": 0,
+        "attention_q": 0,
+        "attention_cache_mismatch": 0,
+        "softmax_tail": 0,
+        "qk": 0,
+        "silu": 0,
+        "kv": 0,
+        "weighted_v": 0,
+        "lut": 0,
+        "attention": 0,
+        "encoder": 0,
+        "ffn18": 0,
+        "product": 0,
+        "w2": 0,
+        "softmax": 0,
+        "residual_x": 0,
+        "residual_wo": 0,
+        "residual_h": 0,
+        "res21_h": 0,
+        "res21_z": 0,
+        "res21_output": 0,
+        "h_to_rms": 0,
+        "interlayer_rms": 0,
+        "interlayer_skip": 0,
+        "kv24": 0
+      },
+      "quality_ranges": {
+        "rms": 158,
+        "bridge": 12,
+        "wo_input": 361,
+        "attention_q": 0,
+        "attention_cache_mismatch": 0,
+        "softmax_tail": 0,
+        "qk": 0,
+        "silu": 0,
+        "kv": 9,
+        "weighted_v": 0,
+        "lut": 4,
+        "attention": 0,
+        "encoder": 12,
+        "ffn18": 10,
+        "product": 62,
+        "w2": 0,
+        "softmax": 0,
+        "residual_x": 0,
+        "residual_wo": 0,
+        "residual_h": 0,
+        "res21_h": 0,
+        "res21_z": 0,
+        "res21_output": 0,
+        "h_to_rms": 62,
+        "interlayer_rms": 62,
+        "interlayer_skip": 0,
+        "kv24": 9
+      },
+      "quality_cache": {
+        "K": {
+          "bits": 24,
+          "different_vs32": 21,
+          "different_vs_double": 21,
+          "different_vs_old_fp32": 40,
+          "clips": 0,
+          "unrounded_code_error_max": 4.290060843459287e-06,
+          "unrounded_code_error_mean": 1.35501472041512e-07,
+          "n": 146800640
+        },
+        "V": {
+          "bits": 24,
+          "different_vs32": 18,
+          "different_vs_double": 18,
+          "different_vs_old_fp32": 40,
+          "clips": 9,
+          "unrounded_code_error_max": 5.338053640002727e-06,
+          "unrounded_code_error_mean": 1.3989845497698837e-07,
+          "n": 146800640
+        }
+      },
+      "quality_cache_exceptions": [
+        {
+          "id": "eval_math_unit_conversion",
+          "layer": 1,
+          "signal": "V",
+          "count": 2
+        },
+        {
+          "id": "eval_math_two_step_word_problem",
+          "layer": 1,
+          "signal": "V",
+          "count": 4
+        },
+        {
+          "id": "eval_scale_decision",
+          "layer": 1,
+          "signal": "V",
+          "count": 3
+        }
+      ],
+      "bound_max": 6.628360793570209e-06,
+      "bound_over_threshold": 43,
+      "theoretical_coefficient_bytes": 168,
+      "conservative_k_product_bits": 72,
+      "conservative_v_product_bits": 84
+    },
+    {
+      "branch": "static",
+      "bits": 32,
+      "counts": {
+        "pass": 11,
+        "warning": 1,
+        "fail": 8
+      },
+      "comparisons": {
+        "experiment24": {
+          "before": 12,
+          "now": 12,
+          "lost": [],
+          "regained": [],
+          "changed_rating": []
+        },
+        "experiment23": {
+          "before": 12,
+          "now": 12,
+          "lost": [
+            20
+          ],
+          "regained": [
+            19
+          ],
+          "changed_rating": [
+            19,
+            20
+          ]
+        },
+        "origin": {
+          "before": 14,
+          "now": 12,
+          "lost": [
+            6,
+            12
+          ],
+          "regained": [],
+          "changed_rating": [
+            5,
+            6,
+            10,
+            12
+          ]
+        }
+      },
+      "exact_answers_unchanged": 20,
+      "same_source_validation": {
+        "K": {
+          "bits": 32,
+          "different_vs32": 0,
+          "different_vs_double": 0,
+          "different_vs_old_fp32": 8,
+          "clips": 0,
+          "unrounded_code_error_max": 1.626160894829809e-08,
+          "unrounded_code_error_mean": 5.435481203860159e-10,
+          "n": 21590016
+        },
+        "V": {
+          "bits": 32,
+          "different_vs32": 0,
+          "different_vs_double": 0,
+          "different_vs_old_fp32": 5,
+          "clips": 0,
+          "unrounded_code_error_max": 1.683572747879225e-08,
+          "unrounded_code_error_mean": 5.475543410948365e-10,
+          "n": 21590016
+        }
+      },
+      "own_path_validation": {
+        "K": {
+          "bits": 32,
+          "different_vs32": 0,
+          "different_vs_double": 0,
+          "different_vs_old_fp32": 8,
+          "clips": 0,
+          "unrounded_code_error_max": 1.626160894829809e-08,
+          "unrounded_code_error_mean": 5.435481203860159e-10
+        },
+        "V": {
+          "bits": 32,
+          "different_vs32": 0,
+          "different_vs_double": 0,
+          "different_vs_old_fp32": 5,
+          "clips": 0,
+          "unrounded_code_error_max": 1.683572747879225e-08,
+          "unrounded_code_error_mean": 5.475543410948365e-10
+        }
+      },
+      "validation_ranges": {
+        "rms": 0,
+        "bridge": 0,
+        "wo_input": 0,
+        "attention_q": 0,
+        "attention_cache_mismatch": 0,
+        "softmax_tail": 0,
+        "qk": 0,
+        "silu": 0,
+        "kv": 0,
+        "weighted_v": 0,
+        "lut": 0,
+        "attention": 0,
+        "encoder": 0,
+        "ffn18": 0,
+        "product": 0,
+        "w2": 0,
+        "softmax": 0,
+        "residual_x": 0,
+        "residual_wo": 0,
+        "residual_h": 0,
+        "res21_h": 0,
+        "res21_z": 0,
+        "res21_output": 0,
+        "h_to_rms": 0,
+        "interlayer_rms": 0,
+        "interlayer_skip": 0,
+        "kv24": 0
+      },
+      "quality_ranges": {
+        "rms": 158,
+        "bridge": 11,
+        "wo_input": 379,
+        "attention_q": 0,
+        "attention_cache_mismatch": 0,
+        "softmax_tail": 0,
+        "qk": 0,
+        "silu": 0,
+        "kv": 7,
+        "weighted_v": 0,
+        "lut": 4,
+        "attention": 0,
+        "encoder": 11,
+        "ffn18": 12,
+        "product": 62,
+        "w2": 0,
+        "softmax": 0,
+        "residual_x": 0,
+        "residual_wo": 0,
+        "residual_h": 0,
+        "res21_h": 0,
+        "res21_z": 0,
+        "res21_output": 0,
+        "h_to_rms": 62,
+        "interlayer_rms": 62,
+        "interlayer_skip": 0,
+        "kv24": 7
+      },
+      "quality_cache": {
+        "K": {
+          "bits": 32,
+          "different_vs32": 0,
+          "different_vs_double": 0,
+          "different_vs_old_fp32": 45,
+          "clips": 0,
+          "unrounded_code_error_max": 1.8316100636184274e-08,
+          "unrounded_code_error_mean": 5.779192049472098e-10,
+          "n": 146800640
+        },
+        "V": {
+          "bits": 32,
+          "different_vs32": 0,
+          "different_vs_double": 0,
+          "different_vs_old_fp32": 33,
+          "clips": 7,
+          "unrounded_code_error_max": 1.9484005520098435e-08,
+          "unrounded_code_error_mean": 5.387136142563859e-10,
+          "n": 146800640
+        }
+      },
+      "quality_cache_exceptions": [
+        {
+          "id": "eval_math_unit_conversion",
+          "layer": 1,
+          "signal": "V",
+          "count": 2
+        },
+        {
+          "id": "eval_math_two_step_word_problem",
+          "layer": 1,
+          "signal": "V",
+          "count": 4
+        },
+        {
+          "id": "eval_scale_decision",
+          "layer": 1,
+          "signal": "V",
+          "count": 1
+        }
+      ],
+      "bound_max": 2.3122251197049692e-08,
+      "bound_over_threshold": 0,
+      "theoretical_coefficient_bytes": 224,
+      "conservative_k_product_bits": 80,
+      "conservative_v_product_bits": 92
+    },
+    {
+      "branch": "direct24",
+      "bits": 16,
+      "counts": {
+        "pass": 12,
+        "warning": 0,
+        "fail": 8
+      },
+      "comparisons": {
+        "experiment24": {
+          "before": 11,
+          "now": 12,
+          "lost": [
+            8
+          ],
+          "regained": [
+            13,
+            19
+          ],
+          "changed_rating": [
+            8,
+            13,
+            19
+          ]
+        },
+        "experiment23": {
+          "before": 12,
+          "now": 12,
+          "lost": [
+            8
+          ],
+          "regained": [
+            19
+          ],
+          "changed_rating": [
+            8,
+            19
+          ]
+        },
+        "origin": {
+          "before": 14,
+          "now": 12,
+          "lost": [
+            6,
+            8
+          ],
+          "regained": [],
+          "changed_rating": [
+            6,
+            8,
+            10
+          ]
+        }
+      },
+      "exact_answers_unchanged": 1,
+      "same_source_validation": {
+        "K": {
+          "bits": 16,
+          "different_vs32": 581,
+          "different_vs_double": 581,
+          "different_vs_old_fp32": 584,
+          "clips": 0,
+          "unrounded_code_error_max": 0.0008711496738129654,
+          "unrounded_code_error_mean": 2.631828627569652e-05,
+          "n": 21590016
+        },
+        "V": {
+          "bits": 16,
+          "different_vs32": 1069,
+          "different_vs_double": 1069,
+          "different_vs_old_fp32": 1066,
+          "clips": 0,
+          "unrounded_code_error_max": 0.0013796283989222502,
+          "unrounded_code_error_mean": 5.0515071086745926e-05,
+          "n": 21590016
+        }
+      },
+      "own_path_validation": {
+        "K": {
+          "bits": 16,
+          "different_vs32": 581,
+          "different_vs_double": 580,
+          "different_vs_old_fp32": 583,
+          "clips": 0,
+          "unrounded_code_error_max": 0.000871760333666316,
+          "unrounded_code_error_mean": 2.6327249252576895e-05
+        },
+        "V": {
+          "bits": 16,
+          "different_vs32": 1063,
+          "different_vs_double": 1063,
+          "different_vs_old_fp32": 1060,
+          "clips": 0,
+          "unrounded_code_error_max": 0.0013043431711849962,
+          "unrounded_code_error_mean": 5.050525932009503e-05
+        }
+      },
+      "validation_ranges": {
+        "rms": 0,
+        "bridge": 2,
+        "attention_q": 0,
+        "attention_cache_mismatch": 0,
+        "softmax_tail": 0,
+        "qk": 0,
+        "silu": 0,
+        "kv": 0,
+        "weighted_v": 0,
+        "lut": 0,
+        "attention": 0,
+        "encoder": 2,
+        "ffn18": 0,
+        "product": 0,
+        "w2": 0,
+        "softmax": 0,
+        "residual_x": 0,
+        "residual_wo": 0,
+        "residual_h": 0,
+        "res21_h": 0,
+        "res21_z": 0,
+        "res21_output": 0,
+        "h_to_rms": 0,
+        "interlayer_rms": 0,
+        "interlayer_skip": 0,
+        "kv24": 0
+      },
+      "quality_ranges": {
+        "rms": 201,
+        "bridge": 11,
+        "attention_q": 0,
+        "attention_cache_mismatch": 0,
+        "softmax_tail": 0,
+        "qk": 0,
+        "silu": 0,
+        "kv": 5,
+        "weighted_v": 2,
+        "lut": 2,
+        "attention": 0,
+        "encoder": 11,
+        "ffn18": 11,
+        "product": 5,
+        "w2": 72,
+        "softmax": 0,
+        "residual_x": 0,
+        "residual_wo": 0,
+        "residual_h": 0,
+        "res21_h": 0,
+        "res21_z": 0,
+        "res21_output": 0,
+        "h_to_rms": 72,
+        "interlayer_rms": 72,
+        "interlayer_skip": 0,
+        "kv24": 5
+      },
+      "quality_cache": {
+        "K": {
+          "bits": 16,
+          "different_vs32": 4073,
+          "different_vs_double": 4073,
+          "different_vs_old_fp32": 4089,
+          "clips": 0,
+          "unrounded_code_error_max": 0.0010137665047977862,
+          "unrounded_code_error_mean": 2.7973918546522645e-05,
+          "n": 146800640
+        },
+        "V": {
+          "bits": 16,
+          "different_vs32": 7202,
+          "different_vs_double": 7201,
+          "different_vs_old_fp32": 7204,
+          "clips": 5,
+          "unrounded_code_error_max": 0.0014658996154395254,
+          "unrounded_code_error_mean": 4.9494529738792075e-05,
+          "n": 146800640
+        }
+      },
+      "quality_cache_exceptions": [
+        {
+          "id": "existing_chat_compare_03",
+          "layer": 25,
+          "signal": "V",
+          "count": 1
+        },
+        {
+          "id": "eval_existing_style_caffeine",
+          "layer": 9,
+          "signal": "V",
+          "count": 1
+        },
+        {
+          "id": "eval_math_ratio_recipe",
+          "layer": 1,
+          "signal": "V",
+          "count": 2
+        },
+        {
+          "id": "eval_scale_decision",
+          "layer": 1,
+          "signal": "V",
+          "count": 1
+        }
+      ],
+      "bound_max": 0.0018814352733897977,
+      "bound_over_threshold": 56,
+      "theoretical_coefficient_bytes": 112,
+      "conservative_k_product_bits": 64,
+      "conservative_v_product_bits": 76
+    },
+    {
+      "branch": "direct24",
+      "bits": 24,
+      "counts": {
+        "pass": 12,
+        "warning": 0,
+        "fail": 8
+      },
+      "comparisons": {
+        "experiment24": {
+          "before": 11,
+          "now": 12,
+          "lost": [],
+          "regained": [
+            13
+          ],
+          "changed_rating": [
+            13
+          ]
+        },
+        "experiment23": {
+          "before": 12,
+          "now": 12,
+          "lost": [],
+          "regained": [],
+          "changed_rating": []
+        },
+        "origin": {
+          "before": 14,
+          "now": 12,
+          "lost": [
+            6,
+            19
+          ],
+          "regained": [],
+          "changed_rating": [
+            6,
+            10,
+            19
+          ]
+        }
+      },
+      "exact_answers_unchanged": 2,
+      "same_source_validation": {
+        "K": {
+          "bits": 24,
+          "different_vs32": 1,
+          "different_vs_double": 1,
+          "different_vs_old_fp32": 8,
+          "clips": 0,
+          "unrounded_code_error_max": 3.662272902715813e-06,
+          "unrounded_code_error_mean": 1.270608370349306e-07,
+          "n": 21590016
+        },
+        "V": {
+          "bits": 24,
+          "different_vs32": 2,
+          "different_vs_double": 2,
+          "different_vs_old_fp32": 11,
+          "clips": 0,
+          "unrounded_code_error_max": 4.744883781881981e-06,
+          "unrounded_code_error_mean": 1.4219989301182386e-07,
+          "n": 21590016
+        }
+      },
+      "own_path_validation": {
+        "K": {
+          "bits": 24,
+          "different_vs32": 1,
+          "different_vs_double": 1,
+          "different_vs_old_fp32": 8,
+          "clips": 0,
+          "unrounded_code_error_max": 3.662272902715813e-06,
+          "unrounded_code_error_mean": 1.270612370978122e-07
+        },
+        "V": {
+          "bits": 24,
+          "different_vs32": 2,
+          "different_vs_double": 2,
+          "different_vs_old_fp32": 11,
+          "clips": 0,
+          "unrounded_code_error_max": 4.744883781881981e-06,
+          "unrounded_code_error_mean": 1.4220003996727618e-07
+        }
+      },
+      "validation_ranges": {
+        "rms": 0,
+        "bridge": 2,
+        "attention_q": 0,
+        "attention_cache_mismatch": 0,
+        "softmax_tail": 0,
+        "qk": 0,
+        "silu": 0,
+        "kv": 0,
+        "weighted_v": 0,
+        "lut": 0,
+        "attention": 0,
+        "encoder": 2,
+        "ffn18": 0,
+        "product": 0,
+        "w2": 0,
+        "softmax": 0,
+        "residual_x": 0,
+        "residual_wo": 0,
+        "residual_h": 0,
+        "res21_h": 0,
+        "res21_z": 0,
+        "res21_output": 0,
+        "h_to_rms": 0,
+        "interlayer_rms": 0,
+        "interlayer_skip": 0,
+        "kv24": 0
+      },
+      "quality_ranges": {
+        "rms": 199,
+        "bridge": 10,
+        "attention_q": 0,
+        "attention_cache_mismatch": 0,
+        "softmax_tail": 0,
+        "qk": 0,
+        "silu": 0,
+        "kv": 3,
+        "weighted_v": 3,
+        "lut": 5,
+        "attention": 0,
+        "encoder": 10,
+        "ffn18": 17,
+        "product": 7,
+        "w2": 74,
+        "softmax": 0,
+        "residual_x": 0,
+        "residual_wo": 0,
+        "residual_h": 0,
+        "res21_h": 0,
+        "res21_z": 0,
+        "res21_output": 0,
+        "h_to_rms": 74,
+        "interlayer_rms": 74,
+        "interlayer_skip": 0,
+        "kv24": 3
+      },
+      "quality_cache": {
+        "K": {
+          "bits": 24,
+          "different_vs32": 34,
+          "different_vs_double": 34,
+          "different_vs_old_fp32": 68,
+          "clips": 0,
+          "unrounded_code_error_max": 4.119065266650068e-06,
+          "unrounded_code_error_mean": 1.3520907997482457e-07,
+          "n": 146800640
+        },
+        "V": {
+          "bits": 24,
+          "different_vs32": 24,
+          "different_vs_double": 25,
+          "different_vs_old_fp32": 42,
+          "clips": 3,
+          "unrounded_code_error_max": 6.644846422432238e-06,
+          "unrounded_code_error_mean": 1.3954180265489315e-07,
+          "n": 146800640
+        }
+      },
+      "quality_cache_exceptions": [
+        {
+          "id": "existing_chat_compare_03",
+          "layer": 25,
+          "signal": "V",
+          "count": 1
+        },
+        {
+          "id": "eval_existing_style_caffeine",
+          "layer": 9,
+          "signal": "V",
+          "count": 1
+        },
+        {
+          "id": "eval_scale_decision",
+          "layer": 1,
+          "signal": "V",
+          "count": 1
+        }
+      ],
+      "bound_max": 6.628360793570209e-06,
+      "bound_over_threshold": 43,
+      "theoretical_coefficient_bytes": 168,
+      "conservative_k_product_bits": 72,
+      "conservative_v_product_bits": 84
+    },
+    {
+      "branch": "direct24",
+      "bits": 32,
+      "counts": {
+        "pass": 11,
+        "warning": 0,
+        "fail": 9
+      },
+      "comparisons": {
+        "experiment24": {
+          "before": 11,
+          "now": 11,
+          "lost": [],
+          "regained": [],
+          "changed_rating": []
+        },
+        "experiment23": {
+          "before": 12,
+          "now": 11,
+          "lost": [
+            13
+          ],
+          "regained": [],
+          "changed_rating": [
+            13
+          ]
+        },
+        "origin": {
+          "before": 14,
+          "now": 11,
+          "lost": [
+            6,
+            13,
+            19
+          ],
+          "regained": [],
+          "changed_rating": [
+            6,
+            10,
+            13,
+            19
+          ]
+        }
+      },
+      "exact_answers_unchanged": 20,
+      "same_source_validation": {
+        "K": {
+          "bits": 32,
+          "different_vs32": 0,
+          "different_vs_double": 0,
+          "different_vs_old_fp32": 7,
+          "clips": 0,
+          "unrounded_code_error_max": 1.6169238392649277e-08,
+          "unrounded_code_error_mean": 5.437180329617657e-10,
+          "n": 21590016
+        },
+        "V": {
+          "bits": 32,
+          "different_vs32": 0,
+          "different_vs_double": 0,
+          "different_vs_old_fp32": 11,
+          "clips": 0,
+          "unrounded_code_error_max": 1.6646225731165032e-08,
+          "unrounded_code_error_mean": 5.478995903523263e-10,
+          "n": 21590016
+        }
+      },
+      "own_path_validation": {
+        "K": {
+          "bits": 32,
+          "different_vs32": 0,
+          "different_vs_double": 0,
+          "different_vs_old_fp32": 7,
+          "clips": 0,
+          "unrounded_code_error_max": 1.6169238392649277e-08,
+          "unrounded_code_error_mean": 5.437180329617657e-10
+        },
+        "V": {
+          "bits": 32,
+          "different_vs32": 0,
+          "different_vs_double": 0,
+          "different_vs_old_fp32": 11,
+          "clips": 0,
+          "unrounded_code_error_max": 1.6646225731165032e-08,
+          "unrounded_code_error_mean": 5.478995903523263e-10
+        }
+      },
+      "validation_ranges": {
+        "rms": 0,
+        "bridge": 2,
+        "attention_q": 0,
+        "attention_cache_mismatch": 0,
+        "softmax_tail": 0,
+        "qk": 0,
+        "silu": 0,
+        "kv": 0,
+        "weighted_v": 0,
+        "lut": 0,
+        "attention": 0,
+        "encoder": 2,
+        "ffn18": 0,
+        "product": 0,
+        "w2": 0,
+        "softmax": 0,
+        "residual_x": 0,
+        "residual_wo": 0,
+        "residual_h": 0,
+        "res21_h": 0,
+        "res21_z": 0,
+        "res21_output": 0,
+        "h_to_rms": 0,
+        "interlayer_rms": 0,
+        "interlayer_skip": 0,
+        "kv24": 0
+      },
+      "quality_ranges": {
+        "rms": 188,
+        "bridge": 14,
+        "attention_q": 0,
+        "attention_cache_mismatch": 0,
+        "softmax_tail": 0,
+        "qk": 0,
+        "silu": 0,
+        "kv": 1,
+        "weighted_v": 0,
+        "lut": 5,
+        "attention": 0,
+        "encoder": 14,
+        "ffn18": 13,
+        "product": 9,
+        "w2": 77,
+        "softmax": 0,
+        "residual_x": 0,
+        "residual_wo": 0,
+        "residual_h": 0,
+        "res21_h": 0,
+        "res21_z": 0,
+        "res21_output": 0,
+        "h_to_rms": 77,
+        "interlayer_rms": 77,
+        "interlayer_skip": 0,
+        "kv24": 1
+      },
+      "quality_cache": {
+        "K": {
+          "bits": 32,
+          "different_vs32": 0,
+          "different_vs_double": 0,
+          "different_vs_old_fp32": 64,
+          "clips": 0,
+          "unrounded_code_error_max": 1.8193631490248663e-08,
+          "unrounded_code_error_mean": 5.74460188776976e-10,
+          "n": 146800640
+        },
+        "V": {
+          "bits": 32,
+          "different_vs32": 0,
+          "different_vs_double": 1,
+          "different_vs_old_fp32": 51,
+          "clips": 1,
+          "unrounded_code_error_max": 1.92545712707215e-08,
+          "unrounded_code_error_mean": 5.37490277201165e-10,
+          "n": 146800640
+        }
+      },
+      "quality_cache_exceptions": [
+        {
+          "id": "eval_structured_judge",
+          "layer": 1,
+          "signal": "V",
+          "count": 1
+        }
+      ],
+      "bound_max": 2.3122251197049692e-08,
+      "bound_over_threshold": 0,
+      "theoretical_coefficient_bytes": 224,
+      "conservative_k_product_bits": 80,
+      "conservative_v_product_bits": 92
+    }
+  ],
+  "comparison": "same-branch existing32-bit Experiment24",
+  "interpretation": "Local error is measured before int8 rounding in code units, not restored activation units. Core-correct includes pass and warning. A different output checksum identifies a differing stream but does not quantify element count. Hardware sizes are mathematical widths, not synthesis timing/area measurements.",
+  "limits": "Twenty existing quality questions; no long-context qualification, no tuning on quality, and inherited range violations still apply. No reader HTML or active baseline changed."
+}

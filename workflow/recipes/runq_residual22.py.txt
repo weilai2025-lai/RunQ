@@ -1,0 +1,128 @@
+"""Wider residual storage with the Experiment21 fractional grids held fixed."""
+import hashlib
+import os
+import shutil
+import subprocess
+import sys
+import time
+from runq_residual21 import ROOT, ENGINE, MODES, OBS, read, save, sha, once, compact
+
+OUT=ROOT/'output/runq_residual22_20261108'
+PR=ROOT/'output/runq_residual21_20261108'
+BITS=[40,48]
+
+def prepare():
+    if (OUT/'protocol.json').exists():return
+    parent=read(PR/'protocol.json');runtime=read(PR/'audit/runtime.json');inputs={}
+    for path,expected in parent['inputs'].items():
+        assert sha(ROOT/path)==expected,path
+        inputs[path]=expected
+    for m in MODES:
+        src=PR/'snapshot'/m;target=OUT/'snapshot'/m;target.mkdir(parents=True,exist_ok=True);build=read(src/'build.json')
+        for h in src.glob('*.h'):
+            assert sha(h)==build['files'][h.name],h
+            shutil.copy2(h,target/h.name)
+        # Keep the embedding product before the old narrow residual-only clip.
+        ep=target/'embedding16.h';s=ep.read_text()
+        s=once(s,'static int32_t emb_skip[3072];','static int32_t emb_skip[3072];\nstatic int64_t emb_skip_unclipped[3072];')
+        s=once(s,'emb_skip[j]=b<INT32_MIN?', 'emb_skip_unclipped[j]=b;\n        emb_skip[j]=b<INT32_MIN?');ep.write_text(s)
+        shutil.copy2(ENGINE/'src/residual22.h',target/'residual22.h');commands={}
+        for name in ('source','observed'):
+            p=src/(name+'.c');assert sha(p)==build['files'][p.name]
+            s=once(p.read_text(),'#include "ffn_residual21.h"','#include "ffn_residual21.h"\n#include "residual22.h"')
+            s=once(s,'h17_first(x,dim,l,pos);','r22_first(x,dim,l,pos);')
+            s=once(s,'r21_apply(x+i, s->xb[i], l, pos, i)','r22_second(x+i, s->xb[i], l, pos, i)')
+            (target/p.name).write_text(s)
+            cmd=build['commands'][name].copy();k=cmd.index('-o');cmd[k-1:k+2]=[str(target/p.name),'-o',str(target/name)]
+            subprocess.run(cmd,check=True);commands[name]=cmd
+        save(target/'build.json',dict(parent_build=sha(src/'build.json'),commands=commands,files={p.name:sha(p) for p in target.iterdir() if p.name!='build.json'}))
+        selected=read(PR/'parameters'/m/'selected.json');assert selected['mode']==2
+        runtime['environment'][m].update(RUNQ_R21_MODE='2',RUNQ_R21_FORMAT=str(PR/'parameters'/m/'formats.txt'))
+        for p in (src/'build.json',PR/'review'/m/'summary.json',PR/'parameters'/m/'selected.json',PR/'parameters'/m/'formats.txt'):
+            inputs[str(p.relative_to(ROOT))]=sha(p)
+        first=list(map(int,(ROOT/runtime['environment'][m]['RUNQ_RES15_FORMAT']).read_text().split()))
+        assert first[0]==32 and len(first)==29
+        second=[list(map(int,line.split())) for line in (PR/'parameters'/m/'formats.txt').read_text().splitlines()]
+        rows=[dict(layer=l,first_f=first[l+1],second_f=second[l][3]) for l in range(28)]
+        save(OUT/'parameters'/m/'formats.json',dict(rows=rows,candidates=BITS,fraction_policy='Unchanged from the matching Experiment21 branch',margin=1.25))
+    save(OUT/'audit/runtime.json',runtime)
+    sets=[{p.get('text',p.get('en')) for p in parent[k]} for k in ('calibration','validation','quality')]
+    assert all(not sets[i]&sets[j] for i in range(3) for j in range(i))
+    save(OUT/'protocol.json',dict(inputs=inputs,parent_protocol=sha(PR/'protocol.json'),calibration=parent['calibration'],validation=parent['validation'],quality=parent['quality'],generation=parent['generation'],rubric=parent['rubric'],margin=1.25,candidates=BITS,
+      selection='Choose the smallest 40/48-bit candidate with zero first/second residual operand and output clips on calibration and independently propagated numerical validation, covering 1.25 times calibration peak, and local mean/max absolute error <= 1e-5/1e-4 at each residual. Freeze before quality. Wider receiver failures remain separate and prevent claiming a full range pass.',
+      formats='Keep all Experiment21 per-layer fractional counts unchanged. Expand signed operand/output storage to 40/48 bits, with B+1-bit full addition. h has a dedicated int64_t container until the second residual. Nearest rounding with ties away from zero. No dynamic scales.',
+      scope='Both residuals in all28 layers. Layer0 embedding integer product feeds the wide skip without an int32 intermediate. FFN RMSNorm still receives its existing signed16 grid. W2 upstream format is unchanged. Completed second residual still reconstructs FP32 for unchanged next-layer/final-RMSNorm entry.',
+      diagnostics='32-bit implementation parity plus first-only, second-only and both widened numerical validation. All are independently propagated; ablations are not full quality-gated configurations.',
+      reference='Local error: represented fixed residual output versus FP64 sum of the identical upstream operands, before residual alignment/clipping. Not an unquantized whole-model reference.',
+      limits='No4096-token qualification. No claim that wider residuals repair inherited W2, RMSNorm or LUT range failures. Old data and accepted-baseline pointer remain unchanged.',
+      output_budget='Below300MiB expected, shared model/coefficients, compact layer counters and one worked element per layer/site, no vector dumps.'))
+
+def execute(m,stage,p,bits=40,mask=3,answer=False,observed=True):
+    dest=OUT/stage/m/(p['id']+'.json');dest.parent.mkdir(parents=True,exist_ok=True)
+    if dest.exists():
+        record=read(dest);assert record['meta']['protocol']==sha(OUT/'protocol.json') and record['meta']['bits']==bits and record['meta']['mask']==mask
+        return record
+    base=PR/('answers' if answer else 'validation')/m/('existing_chat_compare_01.json' if answer else 'val_short_umbrella.json')
+    binary='observed' if observed else 'source'
+    cmd=read(base)['meta']['argv'].copy();cmd[0]=str(OUT/'snapshot'/m/binary);cmd[cmd.index('-i')+1]=p['en'] if answer else p['text']
+    ev=os.environ|read(OUT/'audit/runtime.json')['environment'][m]
+    ev.update(RUNQ_R22_BITS=str(bits),RUNQ_R22_MASK=str(mask),RUNQ_R22_OUTPUT=str(dest.with_suffix('.probe')))
+    probes={};w2=dest.with_suffix('.w2.probe')
+    if observed and mask:
+        for k,v in OBS.items():probes[k]=dest.with_suffix('.'+k+'.probe');ev['RUNQ_'+v]=str(probes[k])
+        for k,v in [('silu19','RUNQ_S19_OUTPUT'),('ffn18','RUNQ_F18_OUTPUT')]:probes[k]=dest.with_suffix('.'+k+'.probe');ev[v]=str(probes[k])
+        if m=='static':probes['wo_input']=dest.with_suffix('.wo_input.probe');ev['RUNQ_WO_STATIC_OUTPUT']=str(probes['wo_input'])
+        ev['RUNQ_W20_OUTPUT']=str(w2)
+    started=time.monotonic();r=subprocess.run(cmd,input='\n' if answer else '',env=ev,capture_output=True,text=True,errors='replace',timeout=1800)
+    assert r.returncode==0,(m,stage,p['id'],r.stderr)
+    record=dict(id=p['id'],returncode=0,stdout=r.stdout,stderr=r.stderr,elapsed=time.monotonic()-started,measurement=read(dest.with_suffix('.probe')),meta=dict(argv=cmd,binary=sha(cmd[0]),protocol=sha(OUT/'protocol.json'),bits=bits,mask=mask,runtime=sha(OUT/'audit/runtime.json')))
+    dest.with_suffix('.probe').unlink()
+    if answer:
+        text=r.stdout.strip();prompt=p['en']
+        if prompt in text:text=text.split(prompt,1)[-1].strip()
+        if text.startswith('Assistant:'):text=text[len('Assistant:'):].strip()
+        for marker in ['\nUser:','\nQuestion:','<|eot_id|>','<|end_of_text|>']:text=text.split(marker,1)[0].strip()
+        assert text;record.update(response=text,answer_id=hashlib.sha256((prompt+'\0'+text+'\0'+'0').encode()).hexdigest())
+    if probes:
+        values={k:read(v) for k,v in probes.items()};w=read(w2);record['ranges']=compact(values,w)
+        record['range_layers']=[dict(layer=l,w2=w['rows'][l]['candidates'][7]['clips'],lut=values['silu19']['rows'][l]['candidates'][2]['outside'],product=values['silu19']['rows'][l]['candidates'][2]['stages'][1]['clips']) for l in range(28)]
+        for v in list(probes.values())+[w2]:v.unlink()
+    save(dest,record);print(m,stage,p['id'],round(record['elapsed'],1),flush=True);return record
+
+def summary(records):
+    rows=[]
+    for i in range(56):
+        rr=[r['measurement']['rows'][i] for r in records];n=sum(r['n'] for r in rr);r=rr[0]
+        rows.append(dict(layer=r['layer'],site=r['site'],bits=r['bits'],f=r['f'],rf=r['rf'],n=n,
+          clips=[sum(x['clips'][j] for x in rr) for j in range(3)],rms_clips=sum(x['rms_clips'] for x in rr),skip_checks=sum(x['skip_checks'] for x in rr),skip_mismatch=sum(x['skip_mismatch'] for x in rr),
+          low=[min(x['low'][j] for x in rr) for j in range(3)],high=[max(x['high'][j] for x in rr) for j in range(3)],
+          mean=sum(x['error_sum'] for x in rr)/n,max=max(x['error_max'] for x in rr)))
+    return dict(rows=rows,clips=[sum(r['clips'][j] for r in rows) for j in range(3)],rms_clips=sum(r['rms_clips'] for r in rows),
+      passed=all(not any(r['clips']) and r['mean']<=1e-5 and r['max']<=1e-4 for r in rows))
+
+def branch(m):
+    p=read(OUT/'protocol.json');case=p['quality'][0]
+    for stage,mask in [('reproduction',0),('parity32',3)]:
+        r=execute(m,stage,case,32,mask,True,False)
+        assert r['answer_id']==read(PR/'answers'/m/(case['id']+'.json'))['answer_id'],('parent parity',stage,m)
+    cal=summary([execute(m,'calibration',c) for c in p['calibration']]);save(OUT/'summary'/m/'calibration.json',cal)
+    choices=[]
+    for bits in BITS:
+        ss=summary([execute(m,f'validation{bits}',c,bits) for c in p['validation']]);save(OUT/'summary'/m/f'validation{bits}.json',ss)
+        guarded=all(max(map(abs,r['low']+r['high']))*1.25<=((1<<(bits-1))-1)/(1<<r['f']) for r in cal['rows'])
+        if ss['passed'] and cal['passed'] and guarded:choices.append(bits)
+    assert choices,('No residual candidate passed',m)
+    selected=dict(bits=min(choices),mask=3,formats=sha(OUT/'parameters'/m/'formats.json'),reason=p['selection'])
+    save(OUT/'parameters'/m/'selected.json',selected);print(m,'SELECTED',selected,flush=True)
+    for name,mask in [('first_only',1),('second_only',2)]:
+        ss=summary([execute(m,name,c,selected['bits'],mask) for c in p['validation']]);save(OUT/'summary'/m/(name+'.json'),ss)
+    check=execute(m,'candidate_reproduction',case,selected['bits'],3,True,False)
+    for c in p['quality']:
+        r=execute(m,'answers',c,selected['bits'],3,True)
+        if c['id']==case['id']:assert check['answer_id']==r['answer_id'],('observer changed answer',m)
+    print(m,'COMPLETE',flush=True)
+
+if __name__=='__main__':
+    prepare()
+    if len(sys.argv)>1 and sys.argv[1]=='run':
+        for m in sys.argv[2:] or MODES:branch(m)

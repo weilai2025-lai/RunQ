@@ -1,0 +1,152 @@
+{
+  "positions": 4096,
+  "pairs_per_head": 64,
+  "head_size": 128,
+  "base": 500000,
+  "address": "pos * 64 + (head_local_element_index >> 1)",
+  "layout": "row-major [position][pair][cos,sin], signed little-endian packed codes",
+  "tables": {
+    "16": {
+      "bits": 16,
+      "fractional": 14,
+      "integer": 1,
+      "path": "tools/runq_precision_experiments/runs/rope_integer_20261013/parameters/coefficients_b16.bin",
+      "sha256": "44eb3e958815f80f49c6e19483f23e0852ae7727ed87d151eda16c3d269a2ba6",
+      "bytes": 1048576,
+      "entries": 262144,
+      "values": 524288,
+      "minimum": -16384,
+      "maximum": 16384,
+      "coefficient_max_error": 3.0517578125e-05,
+      "product_bits": 32,
+      "sum_bits": 32,
+      "product_bound": 536870912,
+      "sum_bound": 1073741824,
+      "examples": [
+        {
+          "pos": 0,
+          "index": 0,
+          "address": 0,
+          "c": 16384,
+          "s": 0,
+          "ref_c": 1.0,
+          "ref_s": 0.0
+        },
+        {
+          "pos": 1,
+          "index": 2,
+          "address": 65,
+          "c": 11242,
+          "s": 11919,
+          "ref_c": 0.6861469149589539,
+          "ref_s": 0.7274630069732666
+        },
+        {
+          "pos": 4095,
+          "index": 126,
+          "address": 262143,
+          "c": 16383,
+          "s": 165,
+          "ref_c": 0.9999494552612305,
+          "ref_s": 0.010053631849586964
+        }
+      ]
+    },
+    "24": {
+      "bits": 24,
+      "fractional": 22,
+      "integer": 1,
+      "path": "tools/runq_precision_experiments/runs/rope_integer_20261013/parameters/coefficients_b24.bin",
+      "sha256": "f996d2cacbe78a9ea37059c0b8f9b4d65b066ffcad0b96af97bbdc44f96129a4",
+      "bytes": 1572864,
+      "entries": 262144,
+      "values": 524288,
+      "minimum": -4194304,
+      "maximum": 4194304,
+      "coefficient_max_error": 1.1920928955078125e-07,
+      "product_bits": 40,
+      "sum_bits": 40,
+      "product_bound": 137438953472,
+      "sum_bound": 274877906944,
+      "examples": [
+        {
+          "pos": 0,
+          "index": 0,
+          "address": 0,
+          "c": 4194304,
+          "s": 0,
+          "ref_c": 1.0,
+          "ref_s": 0.0
+        },
+        {
+          "pos": 1,
+          "index": 2,
+          "address": 65,
+          "c": 2877909,
+          "s": 3051201,
+          "ref_c": 0.6861469149589539,
+          "ref_s": 0.7274630069732666
+        },
+        {
+          "pos": 4095,
+          "index": 126,
+          "address": 262143,
+          "c": 4194092,
+          "s": 42168,
+          "ref_c": 0.9999494552612305,
+          "ref_s": 0.010053631849586964
+        }
+      ]
+    },
+    "32": {
+      "bits": 32,
+      "fractional": 30,
+      "integer": 1,
+      "path": "tools/runq_precision_experiments/runs/rope_integer_20261013/parameters/coefficients_b32.bin",
+      "sha256": "a562921332beed82a87b545ac6c8d52700343f69deb75395a15ca379b07a6b80",
+      "bytes": 2097152,
+      "entries": 262144,
+      "values": 524288,
+      "minimum": -1073741824,
+      "maximum": 1073741824,
+      "coefficient_max_error": 4.656612873077393e-10,
+      "product_bits": 48,
+      "sum_bits": 48,
+      "product_bound": 35184372088832,
+      "sum_bound": 70368744177664,
+      "examples": [
+        {
+          "pos": 0,
+          "index": 0,
+          "address": 0,
+          "c": 1073741824,
+          "s": 0,
+          "ref_c": 1.0,
+          "ref_s": 0.0
+        },
+        {
+          "pos": 1,
+          "index": 2,
+          "address": 65,
+          "c": 736744640,
+          "s": 781107456,
+          "ref_c": 0.6861469149589539,
+          "ref_s": 0.7274630069732666
+        },
+        {
+          "pos": 4095,
+          "index": 126,
+          "address": 262143,
+          "c": 1073687552,
+          "s": 10795005,
+          "ref_c": 0.9999494552612305,
+          "ref_s": 0.010053631849586964
+        }
+      ]
+    }
+  },
+  "reference": {
+    "path": "tools/runq_precision_experiments/runs/rope_integer_20261013/parameters/reference_fp32.bin",
+    "sha256": "61b969cf9c479b6e7f72ae2acdfc1ba403b7f54cd1e54c90b0746299499e9e75"
+  }
+}
