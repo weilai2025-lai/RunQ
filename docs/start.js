@@ -18,6 +18,7 @@ function initRoute(){
    group:hw&&/^\d+$/.test(c)?Math.min(47,Number(c)):0,position:18,lane:5,head:0,plane:0,
    question:i===27?(a==='direct24'?13:12):1,width:10,kind:'quality',art:'q002',phase:'all', workstep:0};
  if(i)state.workstep=number('workstep',walkthrough(i,state.branch).steps.length,0);
+ if(page==='explorer')Explorer.init(p,b);
  if(page==='config'&&['cache','branch'].includes(p.get('compare')))state.compare=p.get('compare');
  if(hw){
    const name=p.get('tensor');
@@ -40,6 +41,7 @@ function initRoute(){
 }
 function currentHash(detailed=false){
  let [k]=route;
+ if(k==='explorer')return Explorer.hash();
  if(k==='code')return `#code/${state.cfg}/${state.module}`;
  if(k==='config')return `#config/${state.cfg}/${state.l}`+(state.compare&&state.compare!=='full'?'?compare='+state.compare:'');
  const i=expNo(),p=new URLSearchParams();
@@ -70,7 +72,7 @@ function setHash(){
 function render(reset=false){
  const n=expNo();
  if(reset)chrome();
- $('#main').innerHTML=n?lesson(n):({overview,code:codeGuide,experiments:indexPage,config,rtl,reproduce,access})[route[0]]();
+ $('#main').innerHTML=n?lesson(n):({overview,code:codeGuide,experiments:indexPage,config,rtl,reproduce,access,explorer:Explorer.frame})[route[0]]();
  setHash(); lastURL=location.href;
 }
 function showMenu(flag=false){
@@ -124,6 +126,9 @@ function change(key,val){
  refresh(()=>{
  if(key==='lang'){
  zh=val==='zh';save('language',val);
+ }else if(route[0]==='explorer'){
+   if(key==='cfg'){state.cfg=val;state.branch=val.split('_')[0]}
+   else Explorer.set(key,val);
  }else if(key==='branch'){
  state.branch=val;
  state.cfg=val+'_'+state.cfg.split('_')[1];
@@ -135,6 +140,7 @@ function change(key,val){
  else if(['module','workstep','width','question','l','wait','rtlLayer','row','group','head','lane','position','plane'].includes(key))state[key]=Number(val);
  else state[key]=val;
  },key==='lang');
+ if(route[0]==='explorer'&&['xjump','xlook','xparam'].includes(key))window.scrollTo(0,0);
  if(locationInLesson>=0)window.scrollBy(0,$$(sections)[locationInLesson].getBoundingClientRect().top-top);
  if(['kind','art','lang'].includes(key))revealArticle();
 }

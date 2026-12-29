@@ -6,6 +6,14 @@
 
 **先閱讀，再決定是否需要模型。** 手冊、程式和歷史結果都不需要權重。執行推論使用本頁的 7 份檔案，長文題目與參考答案須另依資料集條款取得。
 
+**Inspect without inference.** [Weights & parameters](https://weilai2025-lai.github.io/RunQ/#explorer/static_kv10/1) includes a reference row for every matrix, the RMSNorm gains, format maps and lookup tables. To open every row, review the terms below and select **Local files**. Either choose the folder prepared by `prepare.py release`, or extract the three release ZIPs and select both checkpoint parts and the five coefficient files. Keep the two `wo.bin` files in separate folders. They can be selected one at a time. The tokenizer is only needed for inference.
+
+**只查數值，不執行推論。** [權重與量化參數](https://weilai2025-lai.github.io/RunQ/#explorer/static_kv10/1)內附各矩陣第 0 列、RMSNorm 增益、格式與查找表。查詢其他列前請先閱讀下方授權，再按「本機檔案」選取 `prepare.py release` 安裝好的資料夾。也可先解壓縮 3 份 Release 檔案，再選取 2 份權重分卷和 5 份係數檔。兩份 `wo.bin` 請保留在各自的資料夾，可以分次選取。查看數值不需要分詞器。
+
+The reader checks the first block and each requested 1 MiB block against the pinned release. This is not a full-file verification. Files are read locally and disconnected on reload. A copied page link records the coordinates, not access to the files.
+
+手冊按區塊核對檔案開頭與實際讀取的部分，每塊 1 MiB，並非逐一檢查整份檔案。資料不會上傳，重新整理後須再選取。分享的頁面連結只包含座標，不包含本機檔案的存取權。
+
 ## 1. Runtime files · 推論檔案
 
 The [Llama 3.2 3B Instruct model card](https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct) is the starting point for the upstream terms. Read the [Community License](notices/Llama-3.2-LICENSE.txt), [acceptable use policy](notices/Llama-3.2-USE_POLICY.md) and [notices](Notice.txt). The original model repository does **not** supply this particular RunQ checkpoint and all of its derived tables. Do not rename another export to match.

@@ -1,6 +1,6 @@
 # RunQ · Llama 3.2 3B Instruct 固定點推論
 
-**[開啟互動手冊](https://weilai2025-lai.github.io/RunQ/)** · [4 版 C 導讀](https://weilai2025-lai.github.io/RunQ/#code/static_kv10) · [模型與權重](https://weilai2025-lai.github.io/RunQ/#access) · [GitHub Releases](https://github.com/weilai2025-lai/RunQ/releases/tag/v1.0.0)
+**[開啟互動手冊](https://weilai2025-lai.github.io/RunQ/)** · [權重與量化參數](https://weilai2025-lai.github.io/RunQ/#explorer/static_kv10/1) · [4 版 C 導讀](https://weilai2025-lai.github.io/RunQ/#code/static_kv10) · [模型與權重](https://weilai2025-lai.github.io/RunQ/#access) · [GitHub Releases](https://github.com/weilai2025-lai/RunQ/releases/tag/v1.0.0)
 
 [English](README.md) · **繁體中文** &nbsp; | &nbsp; [28 項實驗](workflow/GUIDE.zh-TW.md) · [4 個配置](#4-個配置) · [C 到 RTL](rtl/INDEX.md) · [資料取得](ACCESS.md)
 
@@ -23,14 +23,22 @@
 
 | 設定檔 | Wo 輸入 × 權重 | 組和縮放係數 | 每個 K 或 V 元素 | 最終 C 程式 |
 |:---|:---|:---|:---|:---|
-| [`static_kv8`](decoder/configs/static_kv8.json) | 8 × 8 位元 | U0.32 | 8 位元 | [導讀](decoder/src/static_kv8/README.zh-TW.md) · [前向運算](decoder/src/static_kv8/forward.h) · [逐層資料](https://weilai2025-lai.github.io/RunQ/#config/static_kv8/0) |
-| [`static_kv10`](decoder/configs/static_kv10.json) | 8 × 8 位元 | U0.32 | 10 位元 | [導讀](decoder/src/static_kv10/README.zh-TW.md) · [前向運算](decoder/src/static_kv10/forward.h) · [逐層資料](https://weilai2025-lai.github.io/RunQ/#config/static_kv10/0) |
-| [`direct24_kv8`](decoder/configs/direct24_kv8.json) | 24 × 8 位元 | U0.24 | 8 位元 | [導讀](decoder/src/direct24_kv8/README.zh-TW.md) · [前向運算](decoder/src/direct24_kv8/forward.h) · [逐層資料](https://weilai2025-lai.github.io/RunQ/#config/direct24_kv8/0) |
-| [`direct24_kv10`](decoder/configs/direct24_kv10.json) | 24 × 8 位元 | U0.24 | 10 位元 | [導讀](decoder/src/direct24_kv10/README.zh-TW.md) · [前向運算](decoder/src/direct24_kv10/forward.h) · [逐層資料](https://weilai2025-lai.github.io/RunQ/#config/direct24_kv10/0) |
+| [`static_kv8`](decoder/configs/static_kv8.json) | 8 × 8 位元 | U0.32 | 8 位元 | [導讀](decoder/src/static_kv8/README.zh-TW.md) · [前向運算](decoder/src/static_kv8/forward.h) · [逐層資料](https://weilai2025-lai.github.io/RunQ/#config/static_kv8/0) · [Wo 數值](https://weilai2025-lai.github.io/RunQ/#explorer/static_kv8/1?tensor=Wo) |
+| [`static_kv10`](decoder/configs/static_kv10.json) | 8 × 8 位元 | U0.32 | 10 位元 | [導讀](decoder/src/static_kv10/README.zh-TW.md) · [前向運算](decoder/src/static_kv10/forward.h) · [逐層資料](https://weilai2025-lai.github.io/RunQ/#config/static_kv10/0) · [Wo 數值](https://weilai2025-lai.github.io/RunQ/#explorer/static_kv10/1?tensor=Wo) |
+| [`direct24_kv8`](decoder/configs/direct24_kv8.json) | 24 × 8 位元 | U0.24 | 8 位元 | [導讀](decoder/src/direct24_kv8/README.zh-TW.md) · [前向運算](decoder/src/direct24_kv8/forward.h) · [逐層資料](https://weilai2025-lai.github.io/RunQ/#config/direct24_kv8/0) · [Wo 數值](https://weilai2025-lai.github.io/RunQ/#explorer/direct24_kv8/1?tensor=Wo) |
+| [`direct24_kv10`](decoder/configs/direct24_kv10.json) | 24 × 8 位元 | U0.24 | 10 位元 | [導讀](decoder/src/direct24_kv10/README.zh-TW.md) · [前向運算](decoder/src/direct24_kv10/forward.h) · [逐層資料](https://weilai2025-lai.github.io/RunQ/#config/direct24_kv10/0) · [Wo 數值](https://weilai2025-lai.github.io/RunQ/#explorer/direct24_kv10/1?tensor=Wo) |
 
 U0.32 和 U0.24 是分別保留 32 和 24 個小數位的無號係數，用來縮放**每組點積的結果**，不是將 Wo 輸入編成 int8 的係數。請依配置和層號（0–27）查閱[逐層參數](decoder/layers.csv)，再透過[檔案對照表](decoder/bindings.json)找出所需資料。4 個配置共用同一份模型權重。
 
 **推論環境：原生 Apple Silicon Mac（arm64）。** 使用 ARM NEON 點積和 macOS 的 dispatch，不支援 x86 或 Rosetta。專案可以放在任意目錄。從 [C 模組索引](decoder/README.md) 選一版，編譯不需要權重。
+
+## 查閱實際數值
+
+直接開啟[權重與量化參數](https://weilai2025-lai.github.io/RunQ/#explorer/static_kv10/1)，起點是 Wq 第 1 層、第 0 列。第 0 欄的權重為 `-115`（`0x8D`）。點選第 0 組與第 1 組，兩組的**組和縮放係數**分別是 `96,829` 與 `81,744`。色格逐一列出權重，長條圖則每組顯示 1 個係數。展開「RTL 列映像」可核對每個位元組在 32 位元字組中的位置。這是資料排列方式，並非硬體模擬結果。
+
+- [同一層比較 4 個配置](https://weilai2025-lai.github.io/RunQ/#explorer/static_kv10/1?view=tables&table=kv)：切換模組可查格式、尺度、倒數編碼和參數檔原值。
+- [查閱完整查找表](https://weilai2025-lai.github.io/RunQ/#explorer/static_kv10/1?view=lut&lut=rope)：指定索引，或在 RoPE 選取詞元位置與頻率組，即可對照編碼與還原值。
+- **不用安裝**即可瀏覽各層每個矩陣的第 0 列、所有 RMSNorm 增益、參數表和完整查找表。要看**其他任一列**，請按「本機檔案」，選取已安裝的 RunQ 資料夾，或[解壓縮後的檔案](ACCESS.md)。瀏覽器只在本機分頁讀取，不上傳檔案，不需要分詞器，也不執行推論。
 
 ## 取得模型與參數
 

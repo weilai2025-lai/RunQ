@@ -68,7 +68,7 @@ function config(){
  <div class="control"><span>${T('Cache','快取')}</span>${tabs('KV','cache',Number(r.cache_bits),[[8,'KV8'],[10,'KV10']])}</div>
  ${opt(T('Layer','層號'),'l',l,over28())}</div>
  <div class="filebar"><strong>${mono(key)}</strong><div>${btn('save-config',icon('Download',15)+' JSON','quiet')}${btn('save-map',icon('Download',15)+T('28 layers · CSV','28 層 · CSV'),'quiet')}</div></div></div>
- <div class="guideLinks">${arrow("code/"+key+"/8",T("Follow this version in C","查看此版的 C 導讀"))}${anchor("access",T("Get model files","取得模型檔案"))}${fileLink("decoder/configs/"+key+".json",0,T("Configuration file","配置檔"))}</div>
+ <div class="guideLinks">${arrow("explorer/"+key+"/"+l+"?view=tables",T("Inspect values","查看量化數值"))}${arrow("code/"+key+"/8",T("Follow this version in C","查看此版的 C 導讀"))}${anchor("access",T("Get model files","取得模型檔案"))}${fileLink("decoder/configs/"+key+".json",0,T("Configuration file","配置檔"))}</div>
  <p>${isStatic?T('The encoder converts weighted V to int8. The group coefficient combines the Wo input scale and the weight scale.','編碼器將 V 加權和轉成 int8。組和係數合併 Wo 輸入尺度與權重尺度。'):T('The input bypasses the int8 encoder. Its fractional bits stay with the weighted-V code, so the group coefficient represents the weight scale alone.','輸入繞過 int8 編碼器。V 加權和的編碼保留原有小數位，因此組和係數只需表示權重尺度。')}</p>
  <div class="diffMode">${tabs(T('Parameter comparison','參數對照'),'compare',diff,[['full',T('Layer map','逐層參數')],['cache',T('KV8 vs KV10','快取差異')],['branch',T('Wo branches','分支差異')]])}</div>
  ${diff==='full'?fieldsMap(r,groups):comparedFields(key,l,diff)}
@@ -189,6 +189,8 @@ function rtl(){
  return `<article>${title(T('Hardware · Design proposal','硬體 · 設計提案'),T('From C to RTL','從 C 到 RTL'),T('Trace an operand from its file, through a device-visible buffer and a real memory port, to the cycle in which hardware consumes it.','從檔案中的運算元出發，經過硬體可讀取的緩衝區和真實的記憶體介面，追到電路實際接收該筆資料的週期。'))}
  ${rtlFlow()}<div class="fields hw-options">${opt(T('Configuration','配置'),'cfg',state.cfg,options.map(c=>[c,cfgName(c)]))}${arrow('config/'+state.cfg+'/'+state.rtlLayer,T('Layer map','逐層參數'))}</div>
  <div class="tabnav">${sections.map(([k,v])=>`<button data-select="part" data-value="${k}" aria-pressed="${state.part===k}">${v}</button>`).join('')}</div>
+ ${state.part==='row'?arrow('explorer/'+state.cfg+'/'+state.rtlLayer+'?tensor='+state.tensor+'&amp;row='+state.row+'&amp;group='+state.group,T('Inspect these 64 weights','查看這 64 個權重')):''}
+ ${state.part==='lut'?arrow('explorer/'+state.cfg+'/'+state.rtlLayer+'?view=lut',T('Inspect lookup entries','查看查找表內容')):''}
  ${render[state.part]()}
  <h2>${T('Evidence for a hardware claim','硬體實作需要的證據')}</h2>
  ${note(T('Examples, not sign-off','範例不代表驗收完成'),T('The supplied SystemVerilog is a starting point. No integrated decoder, successful synthesis, timing closure or board result is claimed.','隨附 SystemVerilog 是實作起點。沒有宣稱已完成整機整合、合成、時序收斂或板端測試。'),'warn')}
@@ -222,6 +224,7 @@ function reproduce(){
 function access(){
  return `<article class="assets">${title(T('Model files · v1.0.0','模型檔案 · v1.0.0'),T('Model & weights','模型與權重'),T('One Llama 3.2 3B Instruct Q8 export serves all four C editions. The handbook and source code work without downloading it.','4 個 C 版本使用同一份 Llama 3.2 3B Instruct Q8 權重。不下載模型也可以閱讀手冊與程式。'))}
  <div class="guideLinks">${ext(repoUrl+'/releases/tag/'+D.release.tag,'GitHub Releases')}${fileLink('notices/Llama-3.2-LICENSE.txt',0,T('Llama 3.2 license','Llama 3.2 授權'))}${fileLink('notices/Llama-3.2-USE_POLICY.md',0,T('Acceptable use policy','使用政策'))}${fileLink('Notice.txt',0,'Notice')}</div>
+ <div class="guideLinks">${arrow("explorer",T("Browse the weights and parameters","瀏覽權重與量化參數"))}</div>
  <h2>${T('Install all seven files','安裝 7 份檔案')}</h2>
  <p>${T('Built with Llama. Read and accept the license and use policy before installing. In the extracted ','Built with Llama。請先閱讀並同意授權與使用政策。從解壓縮後的')}${ext(repoUrl,T('source tree','原始碼專案'))}${T(', run this command. It checks all three archives, joins the two weight parts in order and verifies each installed file. No model is run.','根目錄執行下列指令。程式會核對 3 個壓縮檔、依序合併兩段權重，再核對各安裝檔案。安裝不會啟動推論。')}</p>
  ${codeBox('python3 prepare.py release --accept-llama-license')}

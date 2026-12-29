@@ -31,7 +31,8 @@ const navList=()=>[
  ['overview','BookOpen',T('Overview','總覽')],['experiments','ListTree',T('Experiment index','實驗索引')],
  ['config','SlidersHorizontal',T('Four configurations','4 個最終配置')],['rtl','Cpu',T('From C to RTL','從 C 到 RTL')],
  ['reproduce','Workflow',T('Reproduction guide','重現指南')],['access','Download',T('Model & weights','模型與權重')],
- ['code','CodeXml',T('C walkthrough','C 程式導讀')]];
+ ['code','CodeXml',T('C walkthrough','C 程式導讀')],
+ ['explorer','LayoutGrid',T('Weights & parameters','權重與量化參數')]];
 const direction=(link,name,before=false)=>`<a href="#${link}">${before?icon('ArrowLeft'):''}<span><small>${before?T('Previous','上一節'):T('Continue','下一節')}</small>${name}</span>${before?'':icon('ArrowRight')}</a>`;
 const footer=(a,b)=>`<nav class="pager">${a?direction(...a,true):'<i></i>'}${b?direction(...b):'<i></i>'}</nav><footer>RunQ · Wei In Lai <span>Northwestern University · 2026</span></footer>`;
 const expNo=()=>/^e(0[1-9]|1[0-9]|2[0-8])$/.test(route[0])?Number(route[0].slice(1)):0;
@@ -49,7 +50,7 @@ function chrome(){
  <div class="tools">${btn('search',icon('Search',16)+'<span>'+T('Search','搜尋')+'</span>','search') }${ico('link','Link',location.protocol==='file:'?T('Copy handbook reference','複製手冊定位碼'):T('Copy page link','複製本頁連結'))}
  ${tabs(T('Language','語言'),'lang',zh?'zh':'en',[['en','EN'],['zh','繁中']])}</div></div>`;
  const old=new Set($$('#side details[open]').map(el=>Number(el.dataset.idx)));
- $('#side').innerHTML=`<nav aria-label="${T('Handbook','研究手冊')}"><div class="navlist">${[0,1,2,6,3,4,5].map(i=>navList()[i]).map(([path,ic,name])=>`<a href="#${path}" ${route[0]===path?'aria-current="page"':''}>${icon(ic)}${name}</a>`).join('')}</div>
+ $('#side').innerHTML=`<nav aria-label="${T('Handbook','研究手冊')}"><div class="navlist">${[0,1,2,7,6,3,4,5].map(i=>navList()[i]).map(([path,ic,name])=>`<a href="#${path}" ${route[0]===path?'aria-current="page"':''}>${icon(ic)}${name}</a>`).join('')}</div>
  <div class="subhead">${T('Experiments','實驗流程')}<span>01–28</span></div>
  ${phaseInfo.map((p,j)=>`<details data-idx="${j}" ${(j===phase||phase<0&&(old.size?old.has(j):j===0||j===1))?'open':''}><summary><span>${pad(p[0])}–${pad(p[1])}</span><b>${phaseName(p)}</b>${icon('ChevronDown',14)}</summary>
  ${Array.from({length:p[1]-p[0]+1},(_,k)=>k+p[0]).map(i=>`<a href="#${id(i)}" ${n===i?'aria-current="page"':''}><span>${pad(i)}</span>${ename(i)}</a>`).join('')}</details>`).join('')}</nav>
@@ -78,7 +79,7 @@ function roadmap(){
 function overview(){
  return `<article class="home">${title(T('Computer engineering · Research handbook','電腦工程 · 研究操作手冊'),T('Fixed-point inference with RunQ','RunQ 固定點推論'),T('How 28 experiments turned a decoder with integer weights and floating-point operations into four fixed-point configurations for hardware design.','以 28 項實驗逐步將 RunQ 原本仍需浮點運算的部分改為固定點，最後保留 4 個配置，供硬體設計使用。'))}
  <div class="credit">Wei In Lai <i></i> Northwestern University <i></i> Llama 3.2 3B Instruct</div>
- <div class="guideLinks">${ext(repoUrl,'GitHub')}${anchor('code/static_kv10',T('C walkthrough','C 程式導讀'))}${anchor('access',T('Weights and parameters','權重與量化參數'))}${ext(repoUrl+'/blob/main/AGENTS.md',T('Agent guide','AI 交接說明'))}</div>
+ <div class="guideLinks">${ext(repoUrl,'GitHub')}${anchor('code/static_kv10',T('C walkthrough','C 程式導讀'))}${anchor('explorer',T('Weights and parameters','權重與量化參數'))}${ext(repoUrl+'/blob/main/AGENTS.md',T('Agent guide','AI 交接說明'))}</div>
  ${roadmap()}
  <div class="entrylinks">${[['e01','BookOpen',T('Start with experiment 01','從第 01 章開始'),T('28 guided examples and their results','28 章算例、實測與設計取捨')],['config','Layers',T('Inspect the four paths','查看 4 個配置'),T('Formats and scales for each layer','逐層數值格式與尺度')],['rtl','Cpu',T('Start the RTL handoff','接手 RTL 設計'),T('C operators, memory and timing','C 運算、記憶體與時序')]].map(([path,ic,name,sub])=>`<a href="#${path}">${icon(ic,21)}<div><strong>${name}</strong><small>${sub}</small></div>${icon('ArrowRight',17)}</a>`).join('')}</div>
  <h2>${T('From one operation to a complete answer','從一次運算到完整作答')}</h2>
@@ -114,7 +115,7 @@ function indexList(q='',group='all',brief=false){
   const row=D.roster[query.toLowerCase()];
   return `<a href="#e28?art=${row.question_id}"><span class="num">E28</span><b>${row.question_id} · ${row.dataset==='quality'?'QuALITY':'MultiFieldQA-en'}</b>${icon('ArrowRight')}</a>`;
  }
- if(/^#(?:e(?:0[1-9]|1\d|2[0-8])|overview|rtl|config|code|reproduce|access|experiments)(?:[/?][a-zA-Z0-9_./?%+&=-]*)?$/.test(query)){
+ if(/^#(?:e(?:0[1-9]|1\d|2[0-8])|overview|rtl|config|code|explorer|reproduce|access|experiments)(?:[/?][a-zA-Z0-9_./?%+&=-]*)?$/.test(query)){
   const key=query.split(/[/?]/)[0].slice(1);
   const desc=navList().find(x=>x[0]===key)?.[2]||eTitle(Number(key.slice(1)));
   return `<a href="${e(query)}">${icon('Link')}<b>${desc}</b>${icon('ArrowRight')}</a>`;

@@ -1,6 +1,6 @@
 # RunQ · Fixed-point inference for Llama 3.2 3B Instruct
 
-**[Open the interactive handbook](https://weilai2025-lai.github.io/RunQ/)** · [Explore the C code](https://weilai2025-lai.github.io/RunQ/#code/static_kv10) · [Get model files](https://weilai2025-lai.github.io/RunQ/#access) · [GitHub Releases](https://github.com/weilai2025-lai/RunQ/releases/tag/v1.0.0)
+**[Open the interactive handbook](https://weilai2025-lai.github.io/RunQ/)** · [Inspect values](https://weilai2025-lai.github.io/RunQ/#explorer/static_kv10/1) · [Explore the C code](https://weilai2025-lai.github.io/RunQ/#code/static_kv10) · [Get model files](https://weilai2025-lai.github.io/RunQ/#access) · [GitHub Releases](https://github.com/weilai2025-lai/RunQ/releases/tag/v1.0.0)
 
 **English** · [繁體中文](README.zh-TW.md) &nbsp; | &nbsp; [28 experiments](workflow/GUIDE.md) · [Four configurations](#four-configurations) · [C to RTL](rtl/INDEX.md) · [Access](ACCESS.md)
 
@@ -23,14 +23,22 @@ The attention output projection, **Wo**, receives a 24-bit weighted sum of value
 
 | Configuration file | Wo input × weight | Group coefficient | K or V element | Integrated C |
 |:---|:---|:---|:---|:---|
-| [`static_kv8`](decoder/configs/static_kv8.json) | 8 × 8 bits | U0.32 | 8 bits | [Guide](decoder/src/static_kv8/) · [Forward](decoder/src/static_kv8/forward.h) · [Layers](https://weilai2025-lai.github.io/RunQ/#config/static_kv8/0) |
-| [`static_kv10`](decoder/configs/static_kv10.json) | 8 × 8 bits | U0.32 | 10 bits | [Guide](decoder/src/static_kv10/) · [Forward](decoder/src/static_kv10/forward.h) · [Layers](https://weilai2025-lai.github.io/RunQ/#config/static_kv10/0) |
-| [`direct24_kv8`](decoder/configs/direct24_kv8.json) | 24 × 8 bits | U0.24 | 8 bits | [Guide](decoder/src/direct24_kv8/) · [Forward](decoder/src/direct24_kv8/forward.h) · [Layers](https://weilai2025-lai.github.io/RunQ/#config/direct24_kv8/0) |
-| [`direct24_kv10`](decoder/configs/direct24_kv10.json) | 24 × 8 bits | U0.24 | 10 bits | [Guide](decoder/src/direct24_kv10/) · [Forward](decoder/src/direct24_kv10/forward.h) · [Layers](https://weilai2025-lai.github.io/RunQ/#config/direct24_kv10/0) |
+| [`static_kv8`](decoder/configs/static_kv8.json) | 8 × 8 bits | U0.32 | 8 bits | [Guide](decoder/src/static_kv8/) · [Forward](decoder/src/static_kv8/forward.h) · [Layers](https://weilai2025-lai.github.io/RunQ/#config/static_kv8/0) · [Wo values](https://weilai2025-lai.github.io/RunQ/#explorer/static_kv8/1?tensor=Wo) |
+| [`static_kv10`](decoder/configs/static_kv10.json) | 8 × 8 bits | U0.32 | 10 bits | [Guide](decoder/src/static_kv10/) · [Forward](decoder/src/static_kv10/forward.h) · [Layers](https://weilai2025-lai.github.io/RunQ/#config/static_kv10/0) · [Wo values](https://weilai2025-lai.github.io/RunQ/#explorer/static_kv10/1?tensor=Wo) |
+| [`direct24_kv8`](decoder/configs/direct24_kv8.json) | 24 × 8 bits | U0.24 | 8 bits | [Guide](decoder/src/direct24_kv8/) · [Forward](decoder/src/direct24_kv8/forward.h) · [Layers](https://weilai2025-lai.github.io/RunQ/#config/direct24_kv8/0) · [Wo values](https://weilai2025-lai.github.io/RunQ/#explorer/direct24_kv8/1?tensor=Wo) |
+| [`direct24_kv10`](decoder/configs/direct24_kv10.json) | 24 × 8 bits | U0.24 | 10 bits | [Guide](decoder/src/direct24_kv10/) · [Forward](decoder/src/direct24_kv10/forward.h) · [Layers](https://weilai2025-lai.github.io/RunQ/#config/direct24_kv10/0) · [Wo values](https://weilai2025-lai.github.io/RunQ/#explorer/direct24_kv10/1?tensor=Wo) |
 
 U0.32 and U0.24 denote unsigned coefficients with 32 and 24 fractional bits. They rescale **group sums**, not the vector entering Wo. Consult the [layer map](decoder/layers.csv) for the selected configuration and layer (0–27). The [binding manifest](decoder/bindings.json) identifies the matching files. The configurations share a checkpoint; they are not four separate model downloads.
 
 **Execution target: a native Apple Silicon Mac (arm64).** The fixed kernels use ARM NEON dot products and macOS dispatch. x86 and Rosetta are unsupported. Choose one [C edition](decoder/README.md) and build it without downloading weights.
+
+## Inspect actual values
+
+Open [Weights & parameters](https://weilai2025-lai.github.io/RunQ/#explorer/static_kv10/1) at Wq, layer 1, row 0. Column 0 holds `-115` (`0x8D`). Select group 0 and then group 1: the **group multipliers** are `96,829` and `81,744`. The heat map shows individual weights; the bar chart shows one multiplier per group. Expand **RTL row image** for the packed word and byte lanes. These are data layouts, not a hardware simulation.
+
+- [Compare all four configurations](https://weilai2025-lai.github.io/RunQ/#explorer/static_kv10/1?view=tables&table=kv) at the same layer. Switch modules for formats, scales, reciprocal codes, and source records.
+- [Inspect lookup tables](https://weilai2025-lai.github.io/RunQ/#explorer/static_kv10/1?view=lut&lut=rope) by index, or by position and frequency pair for RoPE. Each selected entry shows the stored code and decoded value.
+- **Without installing anything**, inspect row 0 of every matrix at every layer, all RMSNorm gains, parameter tables and complete lookup banks. **For any other row**, open **Local files** and select the installed RunQ folder or the [extracted release files](ACCESS.md). Reading stays in the browser tab. No model execution or tokenizer is needed.
 
 ## Model files
 

@@ -23,6 +23,16 @@ function codeGuide(){
  const tip=branch==='static'?T('Weighted V is encoded once more before Wo.','V 加權和在 Wo 之前重新編成 int8。'):T('The original 24-bit weighted-V codes enter Wo directly.','V 加權和保留 24 位元編碼，直接送入 Wo。');
  const root='decoder/src/'+cfg+'/';
  const path=row.path.slice(root.length);
+ const inspect={
+   4:'tensor=Wq',5:'tensor=Wq',8:'table=layer',9:'tensor=token',10:'table=res',
+   11:'tensor=attention_norm',12:'lut=rsqrt',13:'table=input',14:'tensor=Wq',
+   15:'table=qk',16:'lut=rope',17:'table=kv',18:'table=attention',19:'table=attention',
+   20:'lut=exp',21:'table=attention',22:'table=attention',23:'table=wo',24:'tensor=Wo',
+   25:'table=res',26:'tensor=ffn_norm',27:'table=ffn',28:'lut=silu',29:'tensor=W2',
+   30:'table=res',31:'tensor=final_norm',32:'tensor=classifier',33:'table=final'
+ }[module]||'table=settings';
+ const view=inspect.startsWith('table=')?'tables':inspect.startsWith('lut=')?'lut':'weights';
+ const values=`explorer/${cfg}/1?view=${view}&amp;${inspect}`;
  const step=row.step?id(row.step)+(row.step>=13&&row.step<28?'/'+branch:''):'';
  return `<article class="codeGuide ${branch==='direct24'?'direct':''}">
  ${title(T('Implementation · C','軟體實作 · C'),T('C walkthrough','C 程式導讀'),T('One token moves through 28 layers. Start at the layer loop or follow a single operation from its C source to the recorded experiment.','一個詞元經過 28 層。可以從逐層運算開始，也可以選定一個模組，對照實作與當時的實驗。'))}
@@ -41,7 +51,7 @@ function codeGuide(){
  <div class="codeFile">${fileLink(row.path,row.line,mono(path+':'+row.line))}<small>${T('Source excerpt','程式節錄')}</small></div>
  ${codeBox(D.extracts[cfg][module-1],'source')}
  </section>
- <div class="guideLinks">${anchor('rtl/ops/0/0/'+cfg,T('C to RTL','從 C 到 RTL'))}${anchor('access',T('Model and tables','模型與表格'))}${fileLink('decoder/configs/'+cfg+'.json',0,T('Configuration JSON','配置 JSON'))}${fileLink('decoder/src/origin/forward.h',0,T('Original RunQ','原始 RunQ'))}</div>
+ <div class="guideLinks">${anchor(values,T('Inspect values','查看數值'))}${anchor('rtl/ops/0/0/'+cfg,T('C to RTL','從 C 到 RTL'))}${anchor('access',T('Model and tables','模型與表格'))}${fileLink('decoder/configs/'+cfg+'.json',0,T('Configuration JSON','配置 JSON'))}${fileLink('decoder/src/origin/forward.h',0,T('Original RunQ','原始 RunQ'))}</div>
  <h2>${T('Build this edition','編譯這一版')}</h2>
  <p>${T('Native Apple Silicon macOS only. Compiling requires Clang, Python 3.10+ and PCRE 1, but no weights. The executable goes to','限原生 Apple Silicon Mac。編譯需要 Clang、Python 3.10 以上版本和 PCRE 1，不需要模型。執行檔會放在')} ${mono('work/bin/'+cfg)}.</p>
  ${codeBox('python3 runq.py build --config '+cfg)}
